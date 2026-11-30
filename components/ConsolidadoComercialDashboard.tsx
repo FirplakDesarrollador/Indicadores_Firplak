@@ -198,7 +198,7 @@ function stageStatus(row: CommercialRow, withDueDate = false) {
     return { main: row.validity || "—", detail: withDueDate && row.validUntil ? `Vence ${fullDate(row.validUntil)} · ${state}` : state };
   }
   if (row.stage === "B_OV") {
-    const blocked = row.orderBlock || (row.lineBlocked ? "Línea bloqueada" : "");
+    const blocked = row.orderBlock || (row.lineBlocked ? ((row.lines ?? 1) > 1 ? "Alguna línea bloqueada" : "Línea bloqueada") : "");
     return { main: row.orderTypeName || row.orderType || "Sin tipo de OV", detail: blocked || "Sin bloqueo" };
   }
   return { main: row.deliveryStatusName || row.deliveryStatus || "Sin status", detail: row.projectedBillingDate ? `ProyFAC ${formatDate(row.projectedBillingDate)}` : "Sin fecha ProyFAC" };
@@ -225,6 +225,7 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
   const [filterOptions, setFilterOptions] = useState<CommercialFilterOptions | null>(null);
   const [period, setPeriod] = useState<CommercialPayload["period"] | null>(null);
   const [detailTotal, setDetailTotal] = useState<CommercialPayload["detailTotal"] | null>(null);
+  const [allGrouped, setAllGrouped] = useState(false);
   const [pagination, setPagination] = useState({ page: 1, pageSize, total: 0, totalPages: 1 });
   const [loadedAt, setLoadedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -263,6 +264,7 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
       setFilterOptions(payload.filterOptions ?? null);
       setPeriod(payload.period ?? null);
       setDetailTotal(payload.detailTotal ?? null);
+      setAllGrouped(payload.detailGroupedBy === "documento");
       setPagination(payload.pagination ?? { page: targetPage, pageSize, total: payload.rows.length, totalPages: 1 });
       setLoadedAt(payload.loadedAt);
       setError("");
@@ -397,7 +399,7 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
   // Filas de cada pestaña: ofertas por documento (si la API ya agrupa); OV y tránsito por línea.
   const tabCount = (stage: CommercialOpenStage) => {
     const totals = stageTotals.get(stage);
-    return (stage === "A_OFERTA" && offersGrouped ? totals?.documents : totals?.lines) ?? 0;
+    return ((allGrouped || (stage === "A_OFERTA" && offersGrouped)) ? totals?.documents : totals?.lines) ?? 0;
   };
   // Ofertas que suman según la tarjeta A. En modo selección: las elegidas que están en la vista actual.
   const selectionCount = Object.keys(offerSelection).length;
@@ -511,14 +513,14 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
           <div><dt>Estado de la oferta</dt><dd>{selectedRow.offerStateName || selectedRow.offerState || "Sin estado"}</dd></div>
         </>}
         {selectedRow.stage !== "A_OFERTA" && <div><dt>Tipo OV</dt><dd>{selectedRow.orderTypeName || selectedRow.orderType || "Sin tipo de OV"}</dd></div>}
-        {selectedRow.stage === "B_OV" && <div><dt>Bloqueo</dt><dd>{selectedRow.orderBlock || "Sin bloqueo de OV"}{selectedRow.lineBlocked ? " · línea bloqueada" : ""}</dd></div>}
+        {selectedRow.stage === "B_OV" && <div><dt>Bloqueo</dt><dd>{selectedRow.orderBlock || "Sin bloqueo de OV"}{selectedRow.lineBlocked ? ((selectedRow.lines ?? 1) > 1 ? " · alguna línea bloqueada" : " · línea bloqueada") : ""}</dd></div>}
         {selectedRow.stage === "C_TRANSITO" && <>
           <div><dt>Status entrega</dt><dd>{selectedRow.deliveryStatusName || selectedRow.deliveryStatus || "Sin status"}</dd></div>
           <div><dt>Fecha ProyFAC</dt><dd>{fullDate(selectedRow.projectedBillingDate)}</dd></div>
         </>}
         {selectedRow.stage !== "A_OFERTA" && <div><dt>Fecha de despacho</dt><dd>{fullDate(selectedRow.dispatchDate)}</dd></div>}
         {(selectedRow.lines ?? 1) === 1 && <div><dt>Artículo</dt><dd>{selectedRow.itemCode || "—"}{selectedRow.description ? ` · ${selectedRow.description}` : ""}</dd></div>}
-        {(selectedRow.lines ?? 1) > 1 ? <div><dt>Líneas de la oferta</dt><dd>{formatNumber(selectedRow.lines ?? 1)} artículos con saldo abierto</dd></div> : <div><dt>Cantidad abierta</dt><dd>{formatNumber(selectedRow.openQuantity)} de {formatNumber(selectedRow.quantity)}</dd></div>}
+        {(selectedRow.lines ?? 1) > 1 ? <div><dt>Líneas del documento</dt><dd>{formatNumber(selectedRow.lines ?? 1)} artículos con saldo abierto</dd></div> : <div><dt>Cantidad abierta</dt><dd>{formatNumber(selectedRow.openQuantity)} de {formatNumber(selectedRow.quantity)}</dd></div>}
         {(selectedRow.lines ?? 1) > 1 ? <div><dt>DocEntry</dt><dd>{selectedRow.docEntry}</dd></div> : <div><dt>DocEntry · LineNum</dt><dd>{selectedRow.docEntry} · {selectedRow.lineNum}</dd></div>}
       </dl>
     </aside></>;
@@ -582,7 +584,7 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
       </div>
     </>}
 
-    {isDetailView && <section className="billing-panel cc-table-panel"><div className="billing-table-heading"><div><span className="billing-panel-kicker">DETALLE</span><h2>Saldos abiertos</h2><p>{formatNumber(pagination.total)} registros{offersGrouped ? " (ofertas por documento; OV y tránsito por línea)" : ""} · página {pagination.page} de {pagination.totalPages} · {viewNote} {period?.dateFilter ? periodNote : ""}</p></div><div className="billing-table-actions"><a className="billing-secondary-button small billing-download-button" href={exportHref} download aria-label="Descargar en Excel las filas del detalle con los filtros aplicados"><Download size={15} /> Exportar a Excel</a><button className="billing-secondary-button small" onClick={() => void loadData(pagination.page)} disabled={loading}><RefreshCw size={15} className={loading ? "billing-spin" : ""} /> Actualizar</button></div></div>
+    {isDetailView && <section className="billing-panel cc-table-panel"><div className="billing-table-heading"><div><span className="billing-panel-kicker">DETALLE</span><h2>Saldos abiertos</h2><p>{formatNumber(pagination.total)} registros{allGrouped ? " (uno por documento)" : offersGrouped ? " (ofertas por documento; OV y tránsito por línea)" : ""} · página {pagination.page} de {pagination.totalPages} · {viewNote} {period?.dateFilter ? periodNote : ""}</p></div><div className="billing-table-actions"><a className="billing-secondary-button small billing-download-button" href={exportHref} download aria-label="Descargar en Excel las filas del detalle con los filtros aplicados"><Download size={15} /> Exportar a Excel</a><button className="billing-secondary-button small" onClick={() => void loadData(pagination.page)} disabled={loading}><RefreshCw size={15} className={loading ? "billing-spin" : ""} /> Actualizar</button></div></div>
       <div className="billing-tabs" role="tablist">{(["Todas", ...openStages] as StageTab[]).map((tab) => {
         const count = tab === "Todas" ? openStages.reduce((sum, stage) => sum + tabCount(stage), 0) : tabCount(tab);
         return <button key={tab} type="button" className={stageTab === tab ? "active" : ""} onClick={() => setStageTab(tab)} role="tab" aria-selected={stageTab === tab} disabled={loading}>{tab === "Todas" ? "Todas" : stageInfo[tab].short}{summary && <span>{formatNumber(count)}</span>}</button>;

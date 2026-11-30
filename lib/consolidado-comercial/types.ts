@@ -64,7 +64,7 @@ export type CommercialRow = {
   lineValue: number;
   balance: number;
   inDefault: boolean;
-  // Líneas de SAP que reúne la fila: las ofertas van una fila por documento. Opcional: API anterior (1).
+  // Líneas de SAP que reúne la fila (una fila por documento). Opcional: API anterior (1).
   lines?: number;
 };
 
@@ -95,6 +95,9 @@ export type CommercialPayload = {
   period: { from: string; to: string; openTo?: string; dateFilter?: boolean };
   // Líneas y saldo de todo el detalle filtrado (todas las páginas), con etapa y búsqueda. Opcional: API anterior.
   detailTotal?: { rows?: number; lines: number; balance: number };
+  // "documento": el detalle va una fila por documento en las tres etapas. Sin el campo: API anterior (solo ofertas
+  // agrupadas si detailTotal.rows existe).
+  detailGroupedBy?: "documento";
   summary: CommercialSummary;
   filterOptions: CommercialFilterOptions;
   source: "sql-server";
