@@ -1,4 +1,4 @@
-import { Boxes, FileMinus, ShieldCheck, Table2, Target, TrendingUp, Truck, Wrench, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, CalendarRange, ChartColumnStacked, ClipboardList, Factory, FileMinus, Gauge, Handshake, ListOrdered, ShieldCheck, Table2, Target, TrendingUp, Truck, Wrench, type LucideIcon } from "lucide-react";
 
 export type DashboardNavItem = { href: string; label: string; icon: LucideIcon };
 export type DashboardNavGroup = { label: string; items: DashboardNavItem[] };
@@ -26,6 +26,11 @@ export const creditNoteNavigation: DashboardNavGroup[] = [
   { label: "ANÁLISIS", items: [{ href: "/notas-credito/detalle", label: "Detalle de notas crédito", icon: Table2 }] },
 ];
 
+export const commercialNavigation: DashboardNavGroup[] = [
+  { label: "MENÚ PRINCIPAL", items: [{ href: "/consolidado-comercial", label: "Consolidado comercial", icon: Handshake }] },
+  { label: "ANÁLISIS", items: [{ href: "/consolidado-comercial/detalle", label: "Detalle de ofertas, OV y tránsito", icon: Table2 }] },
+];
+
 // Costo de PT tiene una sola vista: el detalle es la lista de materiales del producto elegido.
 export const productCostNavigation: DashboardNavGroup[] = [
   { label: "MENÚ PRINCIPAL", items: [{ href: "/costo-actual-pt", label: "Costo de producto", icon: Boxes }] },
@@ -34,6 +39,36 @@ export const productCostNavigation: DashboardNavGroup[] = [
 export const moldesNavigation: DashboardNavGroup[] = [
   { label: "MENÚ PRINCIPAL", items: [{ href: "/moldes", label: "Indicadores de moldes", icon: Wrench }] },
   { label: "ANÁLISIS", items: [{ href: "/moldes/detalle", label: "Historial y auditoría", icon: Table2 }] },
+];
+
+export const nsPlantsNavigation: DashboardNavGroup[] = [
+  { label: "MENÚ PRINCIPAL", items: [{ href: "/ns-plantas", label: "Nivel de servicio", icon: Factory }] },
+  { label: "ANÁLISIS", items: [{ href: "/ns-plantas/detalle", label: "Detalle de órdenes", icon: Table2 }] },
+];
+
+// PKT: la matriz con las tarjetas en la vista principal y las gráficas en su propia página.
+export const pktNavigation: DashboardNavGroup[] = [
+  { label: "MENÚ PRINCIPAL", items: [{ href: "/pkt", label: "PKT", icon: Gauge }] },
+  { label: "ANÁLISIS", items: [{ href: "/pkt/graficas", label: "Gráficas del PKT", icon: BarChart3 }] },
+];
+
+// Las 5 páginas del Power BI, en el mismo orden.
+export const releaseNavigation: DashboardNavGroup[] = [
+  {
+    label: "MENÚ PRINCIPAL",
+    items: [
+      { href: "/liberacion", label: "Cumplimiento liberación", icon: ChartColumnStacked },
+      { href: "/liberacion/acumulado", label: "Cumplimiento acumulado", icon: CalendarRange },
+    ],
+  },
+  {
+    label: "ANÁLISIS",
+    items: [
+      { href: "/liberacion/razones-dia", label: "Razones por día", icon: ListOrdered },
+      { href: "/liberacion/razones", label: "Razones de incumplimiento", icon: BarChart3 },
+      { href: "/liberacion/control", label: "Control", icon: ClipboardList },
+    ],
+  },
 ];
 
 export const adminNavigation: DashboardNavGroup[] = [

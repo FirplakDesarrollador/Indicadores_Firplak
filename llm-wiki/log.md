@@ -417,6 +417,13 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - **Rollback:** está en la sección 7 de [la ficha](bi/notas-credito.md), separado para la API, el frontend y el SP.
 - La ficha pasa a `status: migrado` y `fase: 7`.
 
+## [2026-11-03] bi | Liberación: inventario y análisis (fases 0 y 1)
+
+- Nueva ficha [Liberación](bi/liberacion.md), a partir del proyecto `bi-origen/bi-liberacion/PBI liberacion act.pbip`. Dueño de negocio: Logística; desarrollador responsable: Milton Rendón; prioridad media; uso diario. Rama `bi/liberacion` en este repositorio y en `reporting-api`.
+- Se agregó `bi-origen/bi-liberacion/.gitignore` para no subir `.pbi/cache.abf` ni `.pbi/localSettings.json`.
+- Hallazgos: la tabla principal sale de `Planos_Symphony.dbo.Indicador_Liberacion` (sin documentar aún) y las razones de incumplimiento de un Excel en SharePoint, que la API no puede leer. El calendario del BI termina el 2026-12-31.
+- `pendiente`: consultas de validación del desarrollador y respuestas de Logística a las 10 preguntas de la ficha.
+
 ## [2026-11-04] bi | Costo actual de producto terminado: inventario y análisis (fases 0 y 1)
 
 - Ficha nueva: [`bi/costo-actual-pt.md`](bi/costo-actual-pt.md). El dueño de negocio es Contabilidad, la prioridad es alta y el uso es diario. Rama `bi/costo-actual-pt`.
@@ -496,6 +503,19 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - El job `BI - Costo PT carga completa` quedó creado y funcionando (desarrollador). Fase 2 cerrada.
 - Contrato propuesto para `GET /api/v1/costo-actual-pt` en la [ficha](bi/costo-actual-pt.md#3-contrato-del-endpoint): selección de un producto por `codigo`, búsqueda de productos con `search`, lista completa sin paginar, resumen de costos y alertas, y composición sin CIF. Sin periodo; `loadedAt` muestra la última carga. Pendiente la aprobación.
 
+## [2026-11-04] bi | Liberación: resultados de las consultas de validación
+
+- `Planos_Symphony.dbo.Indicador_Liberacion` es una tabla con una fila por OP (30 323), desde el 2025-07-10. La escriben los SP `FPK_INDICADOR_LIBERACION` y `FPK_INDICADOR_LIBERACION_OPTIMIZADO` y la actualiza el job `Actualizacion Indicador Liberacion.Subplán_1`.
+- Sus 23 columnas son `nvarchar`, incluidas las fechas: es el punto a resolver en la fase 2.
+- Resultados y consultas siguientes (6 y 7: definición de los SP y horario del job) en [la ficha](bi/liberacion.md#resultados-ejecutadas-por-el-desarrollador-el-2026-11-04). Se agregaron las preguntas 11 (tipo O/S) y 12 (historia) para Logística.
+
+## [2026-11-04] bi | Liberación: análisis del SP de carga
+
+- El job ejecuta `Planos_Symphony.dbo.FPK_INDICADOR_LIBERACION` (lunes a viernes, 17:00, unos 15 s). Recalcula todo desde SAP (`OWOR`, `ORDR`/`RDR1`, amortiguadores, días de distribución y días no laborables) y hace `TRUNCATE` + `INSERT`, con una ventana de 365 días sobre la fecha prometida: la historia se pierde y los meses cerrados pueden cambiar.
+- `FPK_INDICADOR_LIBERACION_OPTIMIZADO` es una copia que escribe en `Indicador_Liberacion_Prueba`; no interviene en el BI.
+- Propuesta para la fase 2 (`pendiente` aprobación): no tocar el SP actual y agregar uno nuevo que copie a una tabla tipada con `MERGE`, para conservar historia. Detalle en [la ficha](bi/liberacion.md#cómo-se-carga-indicador_liberacion-código-compartido-por-el-desarrollador-2026-11-04).
+- Pregunta 11 resuelta en parte (O = `STANDARD`, S = `STOCK`); se agregó la pregunta 14 (regla de la fecha recomendada) para Logística.
+
 ## [2026-11-05] bi | Costo actual de PT: ajustes al contrato
 
 - Se mantienen las tarjetas de promedio del Power BI (`averageCost`, `averageCostWithoutOverhead`), visibles solo con un producto elegido.
@@ -528,6 +548,26 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 
 - A pedido del desarrollador se quitan las tarjetas "Costo promedio" y "Costo promedio sin CIF" del dashboard, porque con un producto elegido repetían el total. Quedan "Costo total" y "Costo sin CIF" en una cuadrícula de dos columnas.
 - La API no cambia: `summary.averageCost` y `averageCostWithoutOverhead` quedan sin uso en el portal.
+
+## [2026-11-05] bi | NS Plantas: inventario y análisis (fases 0 y 1)
+
+- Nueva ficha [NS Plantas](bi/ns-plantas.md), a partir del proyecto `bi-origen/bi-ns-plantas/BI NS plantas.pbip`. Dueño de negocio: Manufactura; desarrollador responsable: Milton Rendón; prioridad media; usuario inicial `hector.chinchilla@firplak.com`. Rama `bi/ns-plantas`.
+- Se agregó `bi-origen/bi-ns-plantas/.gitignore` para no subir `.pbi/cache.abf` ni `.pbi/localSettings.json`.
+- Hallazgos: una sola fuente SQL en `Firplak_SA` (SAP: `OWOR`, `ORDR`, `@FIR_FAM_SYMPH`, `@FIR_AMORTIGUADORES`, `@FIR_FECHAS_PROD`), con ventana móvil de 12 meses por fecha de creación. Indicador principal: `% CUMPLIMIENTO` (nivel de servicio), es decir, OP cerradas en o antes de la fecha ideal (liberación más amortiguador en días hábiles), contando solo las que ya vencieron. Sin RLS.
+- `pendiente`: consultas de validación del desarrollador y respuestas de Manufactura a las 10 preguntas de la ficha.
+
+## [2026-11-05] bi | NS Plantas: resultados de las consultas de validación
+
+- Script ejecutable en `bi-origen/bi-ns-plantas/sql/validacion-fase1.sql` (paso 0 con la tabla temporal `#ns`, consultas 1 a 8 y limpieza opcional).
+- Confirmado: 27 908 OP sin duplicados, ninguna sin fecha ideal; 18 familias con un amortiguador cada una, cuatro sin grupo (`ESPGAB`, `MBL CEFI`, `MBLP`, `PFZ-CEMA`); `@FIR_FECHAS_PROD` guarda días no laborables.
+- Nivel de servicio mensual entre 55 % y 84 % (tabla en [la ficha](bi/ns-plantas.md#resultados-ejecutadas-por-el-desarrollador-el-2026-11-05)); noviembre de 2025 incompleto por la ventana de 12 meses.
+- Hallazgos: solo 456 de 7 170 OP incumplidas tienen razón de retraso (pregunta 11). Hay demasiados sábados y domingos en `@FIR_FECHAS_PROD` para un año: `pendiente` la consulta 8 (fechas repetidas).
+
+## [2026-11-05] bi | NS Plantas: consulta 8 (calendario de días no laborables)
+
+- `@FIR_FECHAS_PROD` no tiene fechas repetidas: 268 filas y 268 fechas distintas entre el 2025-11-08 y el 2028-01-01. Los sábados y domingos de más de la consulta 7 son fechas futuras ya cargadas. No tiene columna de planta.
+- Nuevo riesgo en [la ficha](bi/ns-plantas.md): el calendario vence el 2028-01-01. Se amplió la pregunta 1 (quién lo mantiene).
+- Las consultas de validación de la fase 1 quedan completas; falta la validación de Manufactura.
 
 ## [2026-11-06] bi | Costo actual de PT: fase 5 cerrada y plan de conciliación (fase 6)
 
@@ -624,6 +664,30 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Ajuste del desarrollador (2026-11-10): CEFI vende en Nacional y en Exterior, así que Empresa CEFI + Mercado filtra por `TipoVentas` (`addFilters` y `addDeliveryFilters` en `reporting-api/src/db.ts`). Sin empresa, el mercado sigue excluyendo CEFI.
 - Decisión del desarrollador (2026-11-10): la meta de CEFI se divide en CEFI Nacional y CEFI Exterior ([`20261110_metas_cefi_mercado.sql`](../supabase/migrations/20261110_metas_cefi_mercado.sql), probada en PGlite). La pantalla de metas tiene cinco columnas y `segmentsFor` usa los segmentos de CEFI según el mercado.
 
+## [2026-11-10] proyecto | Consolidado comercial SAP: arranque
+
+- Proyecto nuevo (no es migración de BI), rama `proyecto/consolidado-comercial`. Ficha: [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md).
+- Decisiones: entregable en el portal; D desde `Informe_ventas`; queries de A, B y C se construyen desde cero; ubicación de objetos SQL pendiente de TI.
+- Se agregó el script de descubrimiento de solo lectura `proyectos/consolidado-comercial/sql/01-descubrimiento.sql` y el cuestionario para la solicitante.
+
+## [2026-11-10] proyecto | Consolidado comercial SAP: resultados del descubrimiento
+
+- El desarrollador ejecutó las 14 consultas de `01-descubrimiento.sql`; resultados y lectura en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md#resultados-del-descubrimiento).
+- Hallazgos: sin facturas de reserva ni descuentos de encabezado; NC ya negativas en `Informe_ventas`; canal = grupo de cliente (`OCRG`); Firplak Home = tres centros de costos; 96 % del saldo de ofertas abiertas está vencido.
+- Se agregaron `02-tablas-usuario.sql` (códigos de tablas de usuario, uso de campos, canal e IVA en `Informe_ventas`) y `03-diagnostico-saldo.sql` (diferencia `OpenSum` vs proporcional y posibles dobles conteos A–B y B–D).
+
+## [2026-11-10] proyecto | Consolidado comercial SAP: tablas de usuario y uso de campos
+
+- El desarrollador ejecutó `02-tablas-usuario.sql` completo; resultados en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md#resumen-de-02-tablas-usuariosql).
+- Confirmado: Tipo OV = `U_TipoPedidos`; Status entrega solo se llena en entregas (filtro aplica a C); B2C = subgrupos 106-xx; centro de costos con respaldo del cliente cubre el 100 %; `Informe_ventas.ValorTotal` = `LineTotal` sin IVA y el `SlpCode` se recupera al 100 % desde `OINV`.
+- `Firplak_SA` y `Planos_Symphony` están en nivel de compatibilidad 100: el SQL del proyecto no usa `TRY_CONVERT`.
+
+## [2026-11-10] proyecto | Consolidado comercial SAP: diagnóstico de saldos y dobles conteos
+
+- El desarrollador ejecutó `03-diagnostico-saldo.sql` (6 consultas); las versiones con CTE y `OUTER APPLY` fallaron con error de sintaxis y se reescribieron con subconsultas y `GO` por consulta.
+- Decisión técnica: el saldo abierto se calcula como `LineTotal * OpenQty / Quantity`; `OpenSum` no se reduce en líneas parciales (ofertas: 802 M de diferencia).
+- Doble conteo A–B: no hay por conversiones parciales y es despreciable por OV directas. Doble conteo B–D: hasta 25,7 M en 3 OV de un cliente de Constructores, pendiente de confirmar con la solicitante.
+
 ## [2026-11-11] ux | Una gráfica de acumulados y nuevo orden del resumen diario
 
 - Ventas y entregas acumuladas quedan en una sola gráfica ([`CumulativeChart.tsx`](../components/dashboard/CumulativeChart.tsx)): ventas en navy, entregas en ocre (`chartColors.delivery`); una sola meta acumulada punteada, porque es la misma para ventas y entregas.
@@ -647,3 +711,365 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Recuadro de la gráfica de acumulados con la diferencia entre la facturación neta y la meta.
 - Detalle en [Facturación diaria](bi/facturacion-diaria.md). Validación: `tsc` y ESLint sin errores; `pendiente` revisar en el navegador.
 - Resumen diario: cada meta queda junto a su facturación (Fac día neta, Meta día, Fac mes neta, Meta mes).
+
+## [2026-11-11] proyecto | Consolidado comercial SAP: respuestas de la solicitante
+
+- Daniela Castro respondió el cuestionario de 15 preguntas; resumen en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md#respuestas-de-la-solicitante-2026-11-11) y decisiones 5 a 16 en la ficha.
+- Cambios de alcance: solo Firplak; sin IVA; corte = estado actual (sin fotos diarias); A = todas las ofertas abiertas del Canal B2C, sin filtro de vigencia; MAC fuera; asesor = vendedor del documento, sin seguridad por cartera; nada se cierra en SAP.
+- Se revisa la decisión 3: sí existen los queries “Visor OV” y “Tránsito” (Logística), “Ofertas de venta” y “Facturación detallada”; se piden como referencia.
+- Se agregó `proyectos/consolidado-comercial/sql/04-ofertas-b2c.sql` para medir las ofertas B2C. Quedan 7 preguntas de seguimiento.
+
+## [2026-11-11] proyecto | Consolidado comercial SAP: ofertas B2C
+
+- El desarrollador ejecutó `04-ofertas-b2c.sql`; resultados en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md#04-ofertas-b2csql-ejecutado-por-el-desarrollador-el-2026-11-11).
+- Ofertas abiertas B2C: 45 ofertas, 163,1 M, todas en COP y desde 2025; A por defecto (sin MAC) ≈ 162,8 M. Las ofertas antiguas están en Distribución.
+- El Tipo OV está vacío en el 26 % del saldo de ofertas B2C: A no filtra por Tipo OV salvo como filtro opcional. Nueva pregunta de seguimiento 8 (tipo 15 en ofertas).
+
+## [2026-11-11] proyecto | Consolidado comercial SAP: query Visor OV
+
+- Se guardó el query “Visor OV” de Logística en `proyectos/consolidado-comercial/fuentes/visor-ov.sql` y se analizó en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md#query-visor-ov-de-logística-recibido-el-2026-11-11).
+- Confirma `RDR1.ShipDate` como fecha de despacho. Diferencias con B: el Visor no filtra por estado de línea, usa el vendedor de la línea y pierde líneas por `INNER JOIN`.
+- Se agregó `proyectos/consolidado-comercial/sql/05-contraste-visor-ov.sql` para medir esas diferencias y saber de qué vendedor sale `VendedorSenior` en `Informe_ventas`.
+
+## [2026-11-11] proyecto | Consolidado comercial SAP: contraste con el Visor OV
+
+- `05-contraste-visor-ov.sql` ejecutado completo (la 5 sin filas: la tabla de familias no duplica): el saldo de OV del Visor y el nuestro coinciden exacto; el Visor no pierde líneas relevantes por sus `INNER JOIN`; en B2C el vendedor del encabezado y el de la línea son iguales.
+- `VendedorSenior` de `Informe_ventas` no es ni el vendedor del encabezado ni el de la línea en todos los casos. Hipótesis tomada del query de facturas del repositorio: depende de `U_TIENDAS` de la línea. Se agregó `proyectos/consolidado-comercial/sql/06-vendedor-tienda.sql` para comprobarla.
+
+## [2026-11-11] proyecto | Consolidado comercial SAP: regla del asesor confirmada
+
+- Consulta 1 de `06-vendedor-tienda.sql`: la regla “sin tienda → vendedor del encabezado; con tienda → vendedor del cliente-tienda” reproduce `VendedorSenior` de `Informe_ventas` en las 5.070 líneas de factura revisadas. Se adopta para A, B y C.
+- Consultas 2 a 4 de `06`: `U_Tiendas` existe en ofertas, OV, entregas, facturas y NC. En OV y entregas B2C abiertas no se usa (la tienda se llena al facturar); la regla solo cambia 1 línea de 0,1 M en otros canales.
+
+## [2026-11-11] proyecto | Consolidado comercial SAP: query Tránsito
+
+- Se guardó el query “Tránsito” en `proyectos/consolidado-comercial/fuentes/transito.sql` y se analizó en la ficha. Fecha ProyFAC = `ODLN.U_FechaRadFAC`; centro de costos = `DLN1.CogsOcrCod`; asesor del encabezado.
+- El query suma `LineTotal` completo y repite filas por factura parcial. Se agregó `proyectos/consolidado-comercial/sql/07-contraste-transito.sql` para medir el valor, los filtros de Status entrega y Fecha ProyFAC, el Tipo OV, el centro de costos y el uso de campos.
+- `07-contraste-transito.sql` ejecutado completo. En B2C el método de Logística y el proporcional coinciden (73,14 M) y los filtros de Status entrega y Fecha ProyFAC hoy no quitan nada; la exclusión de Tipo OV quita el 55 % (40,2 M, sobre todo el tipo 15 de reabastecimiento a tiendas), dejando C B2C ≈ 32,9 M. `CogsOcrCod` = `OcrCode` cuando están llenos. Se agregaron las preguntas de seguimiento 10 a 12.
+
+## [2026-11-11] proyecto | Consolidado comercial SAP: destino de los objetos y query de B y C
+
+- Decisión 4 cerrada: patrón estándar del portal (tabla + SP en `Planos_Symphony`, script en este repositorio, endpoint en `reporting-api`). A–C se recargan completas en cada corrida.
+- Se agregó `proyectos/consolidado-comercial/sql/08-query-b-c.sql`: versión de validación (solo lectura, tabla temporal) del query de B y C con todas las reglas verificadas, columna `EnDefault` y 5 pestañas (embudo de filtros, asesor, centro de costos, controles y detalle).
+- `08-query-b-c.sql` validado (5 pestañas): default B2C B = 461,1 M (213 líneas) y C = 30,5 M (49 líneas); controles en cero; centro de costos y subgrupo coinciden. Hallazgos para la solicitante: 72 % de B bloqueado, una OV de 191,0 M (41 % de B) y 17,1 M con tipo de ventas “Excluido”.
+- Se agregó `proyectos/consolidado-comercial/sql/09-query-a.sql`: query de validación de A (ofertas) con las mismas columnas que B y C; default = B2C sin MAC y sin Donaciones, sin filtro de vigencia ni de Tipo OV.
+- El agente no tiene acceso a `Planos_Symphony` (inicio de sesión rechazado para `FIRPLAK\milton.rendon`, 2026-11-11). Se agregó `proyectos/consolidado-comercial/sql/10-inventario-planos.sql` para que el desarrollador revise si ya existen objetos de ofertas, OV o tránsito antes de crear la tabla del proyecto.
+- Inventario de `Planos_Symphony` (`10`, pestañas 1 a 4): nada lee ofertas; existen versiones del Visor OV de 2023–2024 y `Informe_entregas`, que es el query de Tránsito materializado. Se agregó `proyectos/consolidado-comercial/sql/11-contraste-informe-entregas.sql` para decidir si C se lee de esa tabla.
+- Pestaña 5 de `10`: los jobs del Agente SQL ejecutan `SP_Generar_Informe_Entregas` y `SP_Generar_Informe_Ventas` en modo completo e incremental; ningún job ejecuta los SP del Visor OV.
+
+## [2026-11-13] proyecto | Consolidado comercial SAP: validación del query de A
+
+- `09-query-a.sql`, pestañas 1 a 3: default A = 154,2 M (43 ofertas B2C). No hay ofertas sin cliente en el maestro; la diferencia `03`–`04` fue un cambio de datos entre días.
+- `GV-BH*` son centros de costos inhabilitados de Firplak Home (37,5 M de ofertas); se propone una columna “centro de costos vigente” que los traduzca a `GV-FH*`, pendiente de Contabilidad.
+- `09-query-a.sql` validado (controles en cero). Se corrigió el mapeo de `U_Estado_Oferta_Venta` (valores `01`–`03`). La oferta tipo 15 más grande es a la propia tienda Firplak Home Bogotá.
+- Segunda corrida de `09`: con el estado corregido, el default A se reparte en pendientes ≈ 126,9 M, confirmadas 27,0 M y canceladas 0,3 M.
+- `11`, consulta 1: `Informe_entregas` se carga al minuto (completa 02:15 + incrementales) y mezcla entregas, devoluciones y notas crédito de devolución; las consultas 2 a 5 se corrigieron para filtrar `TipoMovimiento = 'Entrega'`.
+- `11`, consultas 2 a 4: `Informe_entregas` agrega entregas nuevas pero no cierra en el día las facturadas (31 líneas). Se recomienda leer C de SAP en la misma carga que B; la tabla queda para conciliar.
+
+## [2026-11-13] proyecto | Consolidado comercial SAP: tabla de reporte y SP
+
+- Decisión 17: C se lee de SAP en la misma carga que A y B (aprobada por el desarrollador).
+- Se agregó `sql/consolidado-comercial/01_informe_consolidado_comercial.sql`: tabla `Informe_consolidado_comercial` (A, B y C por línea), SP de recarga completa con bitácora, índices, validación y job propuesto. Pendiente de revisión y ejecución por el desarrollador o TI.
+
+## [2026-11-17] proyecto | Consolidado comercial SAP: ejecución del paso 4
+
+- El desarrollador es también TI: las preguntas a TI pasan a ser tareas propias (crear tabla, SP, job y permiso de la API). Se entrega la lista de ejecución de `01_informe_consolidado_comercial.sql`.
+- Objetos creados en `Planos_Symphony` y primera carga: 4.217 filas, bitácora `OK`. Default: A 148,5 M, B 466,8 M, C 59,7 M; controles de nombres en cero. Falta cuadrar contra `08` y `09` del mismo momento.
+- Validación contra `08` y `09`: B y C exactos; A exacto en B2C y default, con 2 líneas (153.030) más en `09` fuera de B2C, probablemente ofertas nuevas entre corridas.
+- Las 2 líneas de A eran la oferta 7473, creada a las 11:17 (después de la carga de las 11:16). Tabla validada; faltan el job y el permiso de la API.
+- Job “BI - Consolidado comercial carga completa” creado y probado (corrida 11:31, 4.219 filas, OK). Decisión 8 cerrada: cada 30 min de 6:00 a 20:00. Script en `sql/consolidado-comercial/02_job_consolidado_comercial.sql`.
+- Permiso de la API: no aplica (la API corre en el servidor de la base). Paso 4 cerrado; sigue el endpoint en reporting-api.
+
+## [2026-11-17] proyecto | Consolidado comercial SAP: endpoint en reporting-api
+
+- `GET /api/v1/consolidado-comercial` en la rama `proyecto/consolidado-comercial` de `reporting-api` (sin commit): A–C de `Informe_consolidado_comercial`, D de `Informe_ventas` con el mismo default y filtros. Compila (`tsc`); falta probarlo contra SQL Server.
+- `12-validacion-endpoint.sql`: formato de `SubgrupoCliente` en D y cifras esperadas de A–D para comparar con el endpoint.
+
+## [2026-11-17] bi | NS Plantas: validación de Manufactura y propuesta de tabla (fases 1 y 2)
+
+- Respuestas de Manufactura registradas en [la ficha](bi/ns-plantas.md#respuestas-de-manufactura-recibidas-el-2026-11-17): se confirman la regla de la fecha ideal y la del sábado; historia completa; meta del 90 % por planta y general; se elimina la página duplicada; el filtro abre en el mes en curso; 8 plantas (4 grupos y 4 familias sin agrupar); solo OP con pedido; actualización a las 6:00 y a las 17:00; la gráfica de razones se conserva.
+- `pendiente`: aclarar la pregunta 3 (si las OP abiertas en plazo cuentan en el %) y la 11 (barra "Sin razón registrada"). No cambian la tabla.
+- Propuesta de la fase 2 en la ficha: `Planos_Symphony.dbo.Informe_ns_plantas`, una fila por OP (`DocEntry`), fecha ideal calculada por conjuntos, recarga de OP abiertas o modificadas en 7 días, completa semanal, bitácora `dbo.Cargas_Log`. Consultas previas en `bi-origen/bi-ns-plantas/sql/validacion-fase2-previa.sql`.
+
+## [2026-11-18] proyecto | Consolidado comercial SAP: dashboard en el portal
+
+- Se trajeron a la rama `proyecto/consolidado-comercial` los cambios de `origin/main` (avance rápido; conflicto solo en este log, se conservaron las dos partes).
+- Endpoint desplegado en el servidor por el desarrollador (paquete con `dist/` y dependencias de producción).
+- Dashboard nuevo: `/consolidado-comercial` (tarjetas A–D y total, composición, desglose por asesor, segmento y centro de costos) y `/consolidado-comercial/detalle` (líneas de A–C por etapa). Proxy `/api/consolidado-comercial`, informe `consolidado-comercial` en `lib/reports.ts`, estilos en `app/styles/commercial.css`.
+- Validación: `tsc`, ESLint y `next build` sin errores. `pendiente`: revisión en el navegador con datos reales y asignar el informe a la solicitante en `/admin/permisos`.
+
+- Dashboard probado por el desarrollador con `npm run dev` y datos reales: carga bien. Paso 6 funcional; sigue el paso 7 (conciliación y despliegue).
+- `12-validacion-endpoint.sql`, pestaña 1: `SubgrupoCliente` trae el nombre del subgrupo (Firplak Home, e-commerce, MAC); el endpoint ya lo homologa. D default esperada: unos 168,9 M (340 líneas) menos Donaciones.
+- Pestaña 2: D default esperada = 340 líneas, 162 documentos, 168.910.964,90 (cuadra con la pestaña 1; sin Donaciones en el mes). Falta compararla con el dashboard y la pestaña 3 (A–C).
+- Pestaña 3 y tarjetas del dashboard (carga 10:30:01): A, B, C, D y total cuadran exacto con SQL (836,43 M). Endpoint y dashboard validados. Ajuste: en el mes en curso el dashboard pide la facturación hasta hoy (antes mostraba el mes completo en la tarjeta D).
+- Se pasó la rama `Ale` a `main` (avance rápido, 07643ee) y se trajo `main` a `proyecto/consolidado-comercial`. El informe `carga` de `Ale` usa el icono `Layers`; el consolidado pasa a `Handshake` para distinguirlos. `tsc`, ESLint y `next build` sin errores con todo junto.
+
+## [2026-11-18] bi | NS Plantas: aclaraciones de Manufactura (preguntas 3 y 11)
+
+- Pregunta 3: el nivel de servicio se mide al llegar el plazo. El % cuenta solo las OP con fecha ideal vencida, como en el BI (84,15 % en noviembre al 2026-11-05).
+- Pregunta 11: la gráfica de razones de retraso agrega la barra "Sin razón de atraso" para las OP incumplidas sin razón registrada.
+- Calendario laboral: los días no laborables salen del calendario de Colombia (sábados, domingos y festivos de ley), generado por fórmula en `Planos_Symphony.dbo.Calendario_Laboral`, en lugar de `@FIR_FECHAS_PROD` (cargada solo hasta el 2028-01-01). El sábado sigue sin contar, como en el BI. Se agrega la consulta previa 5 para comparar los dos calendarios.
+
+## [2026-11-18] bi | NS Plantas: resultados de las consultas previas a la fase 2
+
+- 268 658 OP desde 2013, `DocEntry` y `DocNum` únicos; 396 abiertas. `UpdateDate` se mueve al cerrar, lo que confirma la carga incremental. Solo el 1,7 % de las OP tiene razón de retraso.
+- `@FIR_FECHAS_PROD` solo tiene 2025 a 2028. La fórmula de festivos de Colombia coincide con SAP en todos los festivos de ley; SAP trae 9 días propios de Firplak (24 y 31 de diciembre, 2 y 3 de enero de 2025, un lunes de julio).
+- Decisión: calendario laboral = sábados, domingos y festivos de Colombia ∪ `@FIR_FECHAS_PROD`, de 2013 a 2040.
+
+## [2026-11-18] bi | NS Plantas: scripts de la fase 2
+
+- Diseño de la tabla aprobado por el desarrollador.
+- `sql/ns-plantas/01_informe_ns_plantas.sql`: `dbo.Calendario_Laboral` (2013 a 2040, festivos de Colombia por fórmula ∪ `@FIR_FECHAS_PROD`), `dbo.Informe_ns_plantas` (una fila por OP), `dbo.sp_Actualizar_Calendario_Laboral`, `dbo.sp_Actualizar_Informe_ns_plantas` (incremental y completa, bitácora `dbo.Cargas_Log`) y consultas de validación, entre ellas la comparación de la fecha ideal contra el SQL original del BI.
+- `sql/ns-plantas/02_job_ns_plantas.sql`: jobs `BI - NS Plantas carga incremental` (lunes a sábado, 6:00 y 17:00) y `BI - NS Plantas carga completa` (domingo, 2:00).
+- Sin CTE, `APPLY`, `TRY_CONVERT`, `CREATE OR ALTER` ni `THROW` (nivel de compatibilidad 100). `pendiente`: ejecución, primera carga y validación por el desarrollador.
+
+## [2026-11-18] bi | NS Plantas: primera carga y validación de la fase 2
+
+- El desarrollador ejecutó `01_informe_ns_plantas.sql`. La carga completa insertó 268 658 OP en 13 s; la incremental recargó 943 OP en menos de 1 s.
+- La fecha ideal coincide con el SQL original del BI en las 27 737 OP comunes (0 diferencias). Las 99 OP solo en la tabla son del día del límite de 12 meses (2025-11-18).
+- Nivel de servicio de noviembre al 2026-11-18: 81,63 % (880 de 1 078). `pendiente`: compararlo con la tarjeta del BI y crear los jobs.
+- Nivel de servicio contra el BI: el BI actualizado muestra 81,60 %, igual que el SQL del BI con sus reglas DAX; la tabla da 81,63 % por 2 OP del día del límite de 12 meses. Validación de la fase 2 cerrada; `pendiente`: crear los jobs.
+- Jobs creados; corrida manual del job incremental a las 11:52 sin error (943 OP). Fase 2 aprobada por el desarrollador.
+
+## [2026-11-18] bi | NS Plantas: propuesta de contrato del endpoint (fase 3)
+
+- `GET /api/v1/ns-plantas` sobre `Informe_ns_plantas`: cumplimiento calculado en SQL con la fecha del servidor, resumen (`serviceLevel`, meta 0,9, medidas, cumplidas, incumplidas, en curso), series diaria y mensual, resumen por planta y razones de retraso con "Sin razón de atraso".
+- Decisiones para aprobar: incumplidas sin las OP en curso (el BI las sumaba), razones solo de OP medidas, gráfica mensual del año completo y resumen por planta nuevo.
+- Contrato aprobado por el desarrollador con las decisiones A a D.
+
+## [2026-11-18] bi | NS Plantas: endpoint en la API (fase 4)
+
+- `reporting-api`, rama `bi/ns-plantas`, commit `18be860`: `GET /api/v1/ns-plantas` según el contrato. Compila sin errores.
+- `pendiente`: paquete `dist` para el servidor (debe incluir también el consolidado comercial si ya está desplegado) y prueba en el servidor.
+- Paquete `reporting-api-dist-7a016a9.zip` desde la rama local `deploy/2026-11-18` (NS Plantas + consolidado comercial, que ya está en el servidor).
+
+## [2026-11-18] bi | NS Plantas: dashboard (fase 5)
+
+- Se trajo `main` a `bi/ns-plantas` (catálogo de informes, permisos por cargo y componentes comunes).
+- Dashboard `/ns-plantas` y `/ns-plantas/detalle` con proxy, tipos, estilos propios y registro en `lib/reports.ts` (área Operaciones). Lint y build sin errores.
+- `pendiente`: revisión visual con datos reales y permisos del usuario de Manufactura.
+
+## [2026-11-13] migracion | Inicio de la migración del BI PKT
+
+- Rama `bi/pkt` creada desde `main` en `Indicadores_Firplak`. La rama de `reporting-api` se crea en la fase 3.
+- Exportación del reporte en [`bi-origen/PKT/`](../bi-origen/PKT/).
+- Ficha [PKT](bi/pkt.md) en fase 0: dueño Dirección Financiera, desarrollador Daniel Jimenez, usuario direccionfinanciera@firplak.com, prioridad baja.
+- Alcance: páginas "General" y "Graficas"; "Duplicado de General" se descarta.
+
+## [2026-11-13] migracion | PKT, fase 1 (análisis)
+
+- Ficha [PKT](bi/pkt.md), sección 1: PKT = KTNO ÷ ventas proyectadas; KTNO = 5 conceptos de capital de trabajo + 7 de proveedores de bienes y servicios, con saldos de fin de mes de `Firplak_SA` (`JDT1`, `OJDT`, `OACT`); ventas netas de facturas y notas de Firplak.
+- Riesgos: consultas por año mantenidas a mano (`Cap_Trab_2020` a `2025`), `Cap_Trab_2024` en error en el archivo, posible duplicación de ventas por el cruce con `CostosGlobal`, proyección del mes en curso.
+- Sin RLS. Se agregó `.gitignore` a [`bi-origen/PKT/`](../bi-origen/PKT/) para excluir `localSettings.json` y `cache.abf`.
+- `pendiente`: validación de Dirección Financiera (8 preguntas) y resultados de las consultas V1 a V4.
+
+## [2026-11-19] decisión | PKT, respuestas de la fase 1
+
+- Decisiones D1 a D8 en la [ficha PKT](bi/pkt.md#respuestas-y-decisiones-2026-11-19): solo meses cerrados; comparativo fijo contra diciembre del año anterior; cuentas vigentes; se excluye el área de valoración "Local"; ventas desde `Informe_ventas` con las reglas del endpoint de facturación; eliminación de saldos entre Firplak y Viventta; desde 2020; dos gráficas.
+- Resultados: V1 sin duplicados en `CostosGlobal`; V2 con cinco áreas de valoración, todas con neto 0; V3 da un KTNO de 3.707.635.179,62 a octubre de 2026 (antes de la eliminación con Viventta); PKT calculado 6,05 % y PKT del año anterior 5,89 %.
+- `pendiente`: P1 (alcance de la eliminación entre compañías, consulta V5), P2 (Impuestos por pagar da 0) y P3 (diseño de las dos gráficas), y comparar V3 y V4 con Power BI.
+- V5b (corte 2026-10-31): el saldo recíproco cuadra (Firplak CXP Viventta 486.272.023,68 frente a Viventta 13050505 + 13809510 = 486.272.023,70). En Firplak ninguna cuenta del PKT tiene saldo con Viventta (23359530 ya se excluye); en Viventta sí (Clientes 475.284.445,19). Diferencia de 156.664,00 entre 13809515 de Firplak y 23359505 + 28050505 de Viventta (`pendiente`).
+- Comparación con Power BI: V3 cuadra exacto con la matriz (diciembre de 2025 y octubre de 2026), validado por el desarrollador. `Cap_Trab_2024` sí tiene datos en el BI publicado. Las ventas de `Informe_ventas` quedan 27.658 mil por debajo del BI en 2025 (0,047 %) y 5.420 mil de enero a octubre de 2026; el PKT redondeado no cambia. Consulta V6 para ubicar la diferencia (`pendiente`).
+- D9 a D13: PKT consolidado Firplak + Viventta restando solo los saldos recíprocos que coincidan, sin vista por compañía; ventas de Firplak a Viventta ya restadas en el BI (`pendiente` ubicar la regla, V7); Impuestos por pagar se mantiene (0 hasta el cierre fiscal); dos gráficas aprobadas; la tabla conserva la organización de la página General. El PKT consolidado no será igual al del BI: la conciliación se hará por compañía.
+
+## [2026-11-19] migracion | PKT, fase 1 cerrada
+
+- Claudia Duque (Dirección Financiera) valida las reglas D1 a D14, por medio del desarrollador.
+- D14: las ventas proyectadas incluyen Viventta. V7: no hay ventas entre compañías en `Informe_ventas` ni facturas de Firplak a Viventta desde 2025, así que no se resta nada en ventas.
+- Hallazgo abierto para la fase 6: las ventas del BI superan a las de `Informe_ventas` en 27.658 mil en 2025 (V6 sin ejecutar).
+
+## [2026-11-20] bi | Liberación: razones desde la app de Logística
+
+- El Excel `Razones incumplimiento lib.xlsx` se migró a la app de Logística (proyecto aparte, Supabase Manufactura, schema `logistica`): una razón por OP, 40 492 OP de histórico más lo que se registre en el formulario.
+- Decisión del desarrollador: opción A. Las razones vigentes se sincronizan a una tabla en `Planos_Symphony` y la API las cruza en SQL. Se descartó consultar Supabase en cada petición. Diseño y pendientes en [la ficha](bi/liberacion.md#razones-de-planeación-decisión-del-desarrollador-2026-11-20).
+- Pregunta 1 respondida en parte (falta la fecha de corte del Excel con Logística); la 8 ya no aplica. Nuevas preguntas 15 (cumple con cambio de fecha) y 16 (fecha programada de la app).
+- El script del SP quedó enlazado en la ficha: `bi-origen/bi-liberacion/sql/FPK_INDICADOR_LIBERACION.sql`.
+- Decisión del desarrollador: se construye con Supabase sin esperar la fecha de corte del Excel.
+
+## [2026-11-20] bi | Liberación: fase 2, scripts de tablas, envío de razones y endpoint
+
+- Plan aprobado por el desarrollador. Se avanza sin la validación de Logística de la fase 1: las tablas no guardan reglas de cumplimiento.
+- `sql/liberacion/01_informe_liberacion.sql`: `dbo.Informe_liberacion` con tipos reales y `dbo.sp_Actualizar_Informe_liberacion` (`MERGE` desde `Indicador_Liberacion`; conserva las OP que salen de la ventana de 365 días). `03_job_liberacion.sql`: job `BI - Liberacion carga`, lunes a viernes 17:15.
+- Razones: el desarrollador descartó un servidor vinculado o un driver en ITPLAKINFO. Supabase (`pg_cron` + `pg_net`) envía la vista `logistica.razones_lib_vigentes` a `POST /api/v1/liberacion/razones` cada 15 minutos si cambió. La API reemplaza `dbo.Informe_liberacion_razones` con `dbo.sp_Cargar_Informe_liberacion_razones` (`02_razones_liberacion.sql`). Token propio `LIBERACION_RAZONES_TOKEN`; el usuario de la API solo recibe `EXECUTE` sobre el SP y el tipo.
+- Validación hecha: la API compila; pruebas locales de la ruta (401 sin token o con otro token, 400 por JSON o versión inválidos, 413 por tamaño, 404 en GET); la vista probada en PGlite con un caso por regla; el JSON que arma Supabase pasa la validación de la API. Nada se ejecutó en SQL Server ni en Supabase.
+- `pendiente` (desarrollador): ejecutar los scripts y pegar los resultados de las consultas 0 y 4 en la ficha; desplegar la API con `LIBERACION_RAZONES_TOKEN`; aplicar la migración de Supabase y crear los secretos en Vault.
+- Rollback: al inicio de cada script y de la migración.
+- Consultas previas 0.1 a 0.3 de `01_informe_liberacion.sql` ejecutadas por el desarrollador: los nombres y el orden de las columnas coinciden, el formato de las 29 942 filas es válido y los textos caben. El SP no necesita cambios.
+- Primera carga de `Informe_liberacion` (29 942 OP en 3 s) y validaciones 4.1 a 4.4 correctas. Octubre de 2026 perdió 16 OP en el origen entre el 4 y el 20 de noviembre: los meses cerrados cambian en `Indicador_Liberacion` (pregunta 12). Detalle en la ficha.
+- El desarrollador ejecutó `02_razones_liberacion.sql`, los `GRANT EXECUTE` al usuario de la API (`informes`, que solo tenía `db_datareader`) y el job `BI - Liberacion carga`.
+- Rama local `deploy/2026-11-20` en `reporting-api`: `deploy/2026-11-19` (Estados Financieros, NS Plantas) más `bi/liberacion`. Conflictos de "ambos agregaron" en `src/server.ts` y `README.md`; compila y la ruta nueva responde. Sin push.
+- Paquete de despliegue de la API: `reporting-api-dist-2b6f75b.zip` (en el escritorio, fuera de los repositorios), desde la rama local `deploy/2026-11-20` = `deploy/2026-11-19` + `bi/liberacion`. Verificado: `dist/server.js` tiene la ruta `/api/v1/liberacion/razones` y las de NS Plantas, balance y consolidado comercial. Sin dependencias nuevas. Variable nueva en el servidor: `LIBERACION_RAZONES_TOKEN`.
+- API desplegada por el desarrollador (`reporting-api-dist-2b6f75b.zip`). Verificado desde fuera: `POST /api/v1/liberacion/razones` sin token responde 401 (la ruta existe y `LIBERACION_RAZONES_TOKEN` está configurado); `/health` 200; `/api/v1/ns-plantas` sin token 401, como antes.
+- Supabase: secretos en Vault, migración `20261120_logistica_razones_lib_envio_liberacion.sql` aplicada por el desarrollador y primer envío forzado: la API respondió 200 con `received` 40 492 y `replaced` 0 (tabla vacía). Desde ahora `pg_cron` envía cada 15 minutos si hubo cambios. `pendiente`: validaciones 5.1 a 5.3 de `02_razones_liberacion.sql`.
+- Validaciones 5.1 y 5.2 de las razones correctas: SQL Server y Supabase coinciden en las 44 razones (40 492 OP, 6 798 con cambio de fecha).
+- Validación 5.3: las OP del indicador cruzan con sus razones; en los meses cerrados la cobertura se acerca a las incumplidas por fechas. La fase 2 cierra con la primera ejecución programada del job (2026-11-20 17:15).
+- % de cumplimiento por mes con la regla completa del BI, calculado en SQL: agosto 85,4 %, septiembre 79,7 %, octubre 88,5 % de 2026. `pendiente`: compararlo con el Power BI.
+- Comparación con el Power BI: agosto (85,43 %) y septiembre (79,68 %) de 2026 iguales con dos decimales. Octubre: portal 88,52 %, Power BI 88,45 % (1 o 2 OP de diferencia); hipótesis de fotos distintas, `pendiente` de confirmar con la hora de actualización y los conteos del Power BI.
+- Power BI actualizado por el desarrollador antes de las 17:00: octubre de 2026 da 88,52 %, igual al portal (antes 88,45 %, por una actualización anterior). Agosto, septiembre y octubre coinciden con dos decimales.
+
+## [2026-11-20] bi | Liberación: borrador del contrato del endpoint (fase 3)
+
+- `GET /api/v1/liberacion` en la [ficha](bi/liberacion.md#3-contrato-del-endpoint): estado `ok`, `no`, `sinLiberar` o `noMedir` calculado en SQL con la regla validada; vistas `detalle`, `razones` (tabla de "Razones Día") y `control`; resumen con %, meta del 98 % (línea fija `0.98` en los visuales del Power BI), series diaria, mensual y anual, y cascada de razones de las OP `no`.
+- Decisiones A a E `pendiente` de aprobación del desarrollador; las respuestas de Logística pueden cambiar reglas después.
+- Contrato aprobado por el desarrollador (decisiones A a E).
+
+## [2026-11-20] bi | Liberación: endpoint GET /api/v1/liberacion (fase 4)
+
+- `reporting-api`, rama `bi/liberacion`: `src/liberacion.ts` con `buildReleaseQuery` y `getReleaseReport`; ruta en `src/server.ts`. Compila; prueba local de autenticación correcta.
+- `sql/liberacion/04_validacion_endpoint.sql`: la consulta del endpoint para octubre de 2026, para correrla en SSMS antes de desplegar.
+- Paquete `reporting-api-dist-d5a34f6.zip` desde `deploy/2026-11-20`. `pendiente`: validación en SSMS y despliegue.
+- Consulta del endpoint validada en SSMS por el desarrollador (octubre de 2026): totales, series diaria, mensual y anual y cascada de razones cuadran entre sí y con la comparación contra el Power BI.
+- API desplegada con `reporting-api-dist-d5a34f6.zip`. Verificado desde fuera: `GET /api/v1/liberacion` 401 sin token (la ruta existe); `POST /api/v1/liberacion/razones`, NS Plantas, balance y facturación 401; `/health` 200.
+
+## [2026-11-20] bi | Liberación: dashboard con las 5 páginas del Power BI (fase 5)
+
+- Pedido del desarrollador: lo más parecido posible al Power BI. Estructura tomada del `.pbip` y de sus capturas: columnas 100 % con "META: 98 %", acumulado por año, trimestre o mes, Pareto con línea del 80 % (la cascada del Power BI la tiene fija) y las tablas de Razones Día y Control.
+- Rutas `/liberacion`, `/acumulado`, `/razones`, `/razones-dia` y `/control`; proxy `/api/liberacion`; informe `liberacion` en el área Logística. Colores del manual de identidad, no los del Power BI.
+- Lint y build sin errores. `pendiente`: revisión con datos reales en 375, 820 y 1440 px y permiso en `/admin/permisos`.
+
+## [2026-11-20] bi | Liberación: conciliación con el Power BI (fase 6)
+
+- `sql/liberacion/05_conciliacion.sql`: % por mes y por día, Pareto por mes y OP sin razón, de septiembre a noviembre de 2026. Regla: comparar el mismo día antes de las 17:00.
+- Agosto, septiembre y octubre iguales al decimal. Hallazgo `pendiente`: la captura diaria de octubre difiere en 6 de 20 días por 1 a 3 OP; probablemente el Power BI se actualizó después de la recarga de las 17:00 y el portal seguía con la de las 12:12 (octubre habría cambiado en el origen en un día, pregunta 12).
+- Revisión responsive del dashboard aplazada por el desarrollador.
+
+## [2026-11-23] migracion | PKT, fase 2 (script de tabla y SP)
+
+- Scripts [`sql/pkt/01_informe_pkt.sql`](../sql/pkt/01_informe_pkt.sql) y [`02_job_pkt.sql`](../sql/pkt/02_job_pkt.sql): tablas `Informe_pkt_saldos` (fin de mes × compañía × concepto) e `Informe_pkt_intercompania`, SP `sp_Actualizar_Informe_pkt` con carga completa diaria y job `BI - PKT carga diaria` a la 1:00 p. m. Bitácora en `Cargas_Log`.
+- Viventta: tiene `U_HBT_AreVal` (se aplica el filtro D4) y usa los mismos prefijos de cuenta (sin `2105`).
+- Validación: consultas 4.1 a 4.6 contra V3 y V5b. Rollback: borrar el SP, las dos tablas y el job; no se tocan objetos existentes.
+- `pendiente`: ejecución por el desarrollador y resultados de la validación.
+- Primera carga ejecutada por el desarrollador (8 s, 2.047 filas, sin error). Validaciones 4.1 a 4.6 correctas: Firplak igual a V3 en los dos cortes, intercompañía igual a V5b (el filtro de área no cambia Viventta), 82 cortes con 24 filas. KTNO consolidado de octubre de 2026 = 3.685.648.698,30; PKT consolidado 6,00 %. `pendiente`: job creado y saldos 0 de inventario y proveedores en Viventta.
+
+## [2026-11-23] migracion | PKT, fase 3 (contrato propuesto)
+
+- Contrato de `GET /api/v1/pkt` en la [ficha](bi/pkt.md#3-contrato-del-endpoint): parámetros `anio` y `mes` (por defecto, el último corte), `period`, `periods`, `summary` (tarjetas de ventas y PKT), `statement` (matriz de la página General en su orden), `series.annualClose` y `series.monthly`. Sin `rows` ni paginación.
+- `pendiente`: aprobación del desarrollador.- Contrato aprobado por el desarrollador (2026-11-23). `Informe_ventas` empieza en 2020: para 2020 no hay año anterior. Rama `bi/pkt` creada en `reporting-api` desde `main` (`e422f7b`).
+
+## [2026-11-23] migracion | PKT, fase 4 (endpoint)
+
+- `GET /api/v1/pkt` en `reporting-api`, rama `bi/pkt`: tipos, `getPktReport()` (un lote de 5 consultas), ruta con validación de `anio`/`mes`, README y `.env.example` (`REPORT_PKT_TABLE_SCHEMA`, `REPORT_PKT_TABLE`). Documentado en [Reporting API](components/reporting-api.md) y en la [ficha](bi/pkt.md#4-endpoint).
+- Validación: `npm run build` sin errores; cálculo probado con datos simulados de octubre de 2026. `pendiente`: prueba del desarrollador contra la base.
+- Rollback: el endpoint es nuevo; no cambia los demás. Basta con no desplegarlo o revertir el commit.- Prueba en el servidor (copia en el puerto 8090): `200`, cifras de octubre de 2026 iguales a la consulta 4.5; PKT consolidado 6,0043 % y año anterior 5,82 %. Fase 4 cerrada. `pendiente`: ventas de Viventta de 2025 (7,2 millones) frente a 2026.
+
+## [2026-11-23] migracion | PKT, fase 5 (dashboard)
+
+- Página `/pkt` con proxy `/api/pkt`, tipos, estilos `pkt.css`, informe `pkt` en el área Financiera del catálogo y navegación propia. Detalle en la [ficha](bi/pkt.md#5-dashboard) y en [Frontend](components/frontend.md).
+- Validación: lint y build sin errores; revisión visual a 375, 820 y 1440 px con datos de prueba en una copia temporal (borrada).
+- `pendiente`: asignar el informe a direccionfinanciera@firplak.com en `/admin/permisos` y probar con sesión y datos reales.
+
+## [2026-11-23] ux | Contabilidad y finanzas en una categoría; gráficas del PKT aparte
+
+- Portal: las áreas "Informes de contabilidad" e "Informes financieros" pasan a ser una sola, "Informes de contabilidad y finanzas" (`contabilidad-finanzas` en [`lib/reports.ts`](../lib/reports.ts)), con Costo de producto terminado y PKT. Los permisos no cambian: se guardan por informe, no por área.
+- PKT: las gráficas pasan a `/pkt/graficas`; `/pkt` queda con las tarjetas, la matriz y el PKT. Menú lateral con las dos páginas. Detalle en la [ficha](bi/pkt.md#5-dashboard).
+- Validación: lint y build sin errores.
+- PKT: la barra de filtros usa la barra fija de Facturación (`billing-filterbar-sticky`) en `/pkt` y `/pkt/graficas`: queda bajo la barra superior al desplazarse desde 768 px. Lint y build sin errores.
+
+## [2026-11-23] migracion | PKT, fase 6 (conciliación preparada)
+
+- Script de solo lectura [`sql/pkt/03_conciliacion.sql`](../sql/pkt/03_conciliacion.sql) con seis resultados: saldos y tarjetas de Firplak frente al BI (parte A), Viventta, eliminación entre compañías y PKT consolidado (parte B), y ventas por mes con las reglas del BI frente a `Informe_ventas`.
+- [Ficha](bi/pkt.md#6-conciliación-con-power-bi), sección 6: octubre de 2026, septiembre de 2026 y diciembre de 2025. Octubre y diciembre ya tienen los valores del BI (capturas del 2026-11-19); los saldos cuadran y el PKT cuadra al redondear.
+- Hallazgos: H1 ventas de `Informe_ventas` frente al BI (−27.658 mil en 2025), H2 ventas de Viventta de 2025 (7,2 millones), H3 diferencia entre compañías de 156.664.
+- `pendiente`: el desarrollador ejecuta el script, llena septiembre y presenta a Dirección Financiera para la firma. Fase 5 con pendientes de permisos y prueba con sesión.
+- Capturas del 2026-11-23: el BI estaba en agosto de 2026 y el portal en septiembre, así que no se comparan entre sí. Se agrega agosto de 2026 como periodo de la conciliación (script y ficha) con los valores del BI. El portal carga con sesión y datos reales (PKT consolidado de septiembre 6,43 %).
+- Octubre de 2026 conciliado con capturas del portal y del BI: cada diferencia es el saldo de Viventta después de la eliminación (KTNO −21.986.481,32) o H1 en las ventas. PKT del portal 6,00 % frente a 6,1 % (6,05 %) del BI, explicado por la consolidación. Faltan agosto o septiembre de 2026 y diciembre de 2025 completos.
+- Diciembre de 2025 conciliado: 31 dic 2024 idéntico al BI (Viventta no existía) y ventas de 2024 iguales; diferencias de 2025 = Viventta y H1. Agosto de 2026: Clientes +475,8 M y PKT 7,17 % frente a 6,4 % (H4: la eliminación entre compañías no se aplicó porque el sentido no coincidía; `pendiente` confirmar con R4 y decisión de Dirección Financiera sobre la regla D9).
+- Dirección Financiera (Claudia Duque): H1 aceptada, H2 correcto (Viventta se creó a finales de 2025), H3 pendiente de revisión.
+- H4 confirmado con `Informe_pkt_intercompania` del 2026-08-31: diferencia de 239.900,02 en "Firplak debe a Viventta", por eso no se eliminan los 475.284.445,19 de Clientes de Viventta. Decisión: mantener la regla D9. Conciliación completa en octubre de 2026, agosto de 2026 y diciembre de 2025; `pendiente` la firma de Dirección Financiera.
+
+## [2026-11-23] migracion | PKT, fase 6 cerrada
+
+- Claudia Lorena Duque Alzate (Dirección Financiera) aprueba la conciliación por chat de Teams (2026-11-23, 2:46 p. m.). Periodos: octubre de 2026, agosto de 2026 y diciembre de 2025; hallazgos H1 a H4 en la [ficha](bi/pkt.md#hallazgos). H3 sigue pendiente de revisión por Contabilidad, sin efecto en el PKT.
+
+## [2026-11-24] bi | Liberación: cierre de la fase 2
+
+- El job `BI - Liberacion carga` corrió solo el 2026-11-20 y el 2026-11-23 a las 17:15, sin error (3 s; 5 y 2 OP borradas por salir del origen dentro de la ventana, es decir, canceladas o fuera de los filtros del SP de origen). Con eso queda cerrada la fase 2.
+
+## [2026-11-24] bi | Liberación: conciliación del mismo día
+
+- Septiembre (79,68 %) y octubre (88,56 %) de 2026 iguales al Power BI. Octubre cambió desde el 20 (88,52 %) en los dos sistemas: hallazgo del 20 resuelto y riesgo de la pregunta 12 confirmado.
+- Noviembre: portal 88,64 %, Power BI 90,51 %. Causa probable: razones registradas en el Excel después de la última carga a Supabase (2026-11-20 09:55). `pendiente`: recargar Supabase desde el Excel y comparar de nuevo.
+- Supabase recargado desde el Excel del 2026-11-23 12:44 (48 OP nuevas, 38 de ellas CUMPLE, y 1 editada). Confirma la causa de la diferencia de noviembre. `pendiente`: comparar de nuevo cuando Supabase envíe las razones al portal.
+- Supabase envió las razones a las 9:00 (`Cargas_Log` Id 4010, 40 540). Noviembre quedó en 90,51 % (1 593 OK / 167 NO), igual al Power BI. Septiembre, octubre y noviembre coinciden al decimal; falta la firma de Logística para cerrar la fase 6.
+
+## [2026-11-24] bi | Liberación: recarga automática y fase 7
+
+- Recarga automática del Excel de razones a Supabase en el equipo del desarrollador (lunes a viernes 16:30, con verificación antes de cargar); detalle en el log del proyecto Logística.
+- Fase 7 iniciada por decisión del desarrollador, con la firma de Logística pendiente. Ramas `bi/liberacion` subidas en los dos repositorios; el merge a `main` lo hace el desarrollador. [Reporting API](components/reporting-api.md) documentada. Estado, pendientes y rollback en la [ficha](bi/liberacion.md#7-despliegue-y-retiro).
+- VibeWorkFlow (FIRPLAK, área Logística): flujo estándar «Consulta del indicador de liberación» (`ac9788e4-83d4-4853-8d24-aac1722fe74b`), con 5 acciones encadenadas, responsables por rol y el KPI. Pendiente: revisión del desarrollador.
+
+## [2026-11-18] proyecto | Consolidado comercial SAP: dashboard en main
+
+- PR #12 unido a `main` (merge `7e6762b`). Falta asignar el informe en `/admin/permisos`, revisarlo en producción y la conciliación de la solicitante. reporting-api queda sin commit por decisión del desarrollador.
+
+## [2026-11-23] proyecto | Semáforo de producción: análisis, SP optimizado y contrato propuesto
+
+- Fuente: SP `Planos_Symphony.dbo.SEMAFORO`, copiado sin cambios en [`proyectos/semaforo-produccion/fuentes/SEMAFORO_original.sql`](../proyectos/semaforo-produccion/fuentes/SEMAFORO_original.sql). Rama `proyecto/semaforo-produccion`.
+- [Ficha](proyectos/semaforo-produccion.md): 12 problemas de lógica corregidos (L1–L12), 6 comportamientos conservados a confirmar (R1–R6) y 7 problemas de rendimiento (P1–P7).
+- Scripts en [`sql/semaforo-produccion/`](../sql/semaforo-produccion/): tabla `dbo.Informe_semaforo_produccion`, SP `dbo.sp_Actualizar_Informe_semaforo_produccion` (por conjuntos sobre `dbo.Calendario_Laboral`, sin cursor), job cada 15 min de 6:00 a 20:00 y a las 0:05, y validación contra el original.
+- `pendiente`: dueño de negocio, consultas previas (parte A), primera carga y comparación (parte B), aprobación del contrato de `/api/v1/semaforo-produccion`.
+- Parte A ejecutada por el desarrollador: sin claves repetidas, unión por `DocNum` correcta (R2 cerrado), 23 lotes vacíos, tipo de pedido 2 con 0 días de distribución (L6 afecta a 631 OP), 55 OP sin tipo de orden y calendario cubierto. A2 falló (error 130) y se corrigió en [`03_validacion.sql`](../sql/semaforo-produccion/03_validacion.sql); `pendiente` repetirla.
+- A2 repetida: 2.950 OP, 77 sin familia (23 sin pedido), 0 sin molde, amortiguador ni componentes: R1 y R4 cerrados. Primera carga del SP nuevo: 2.876 OP en 2 s, sin error (`Cargas_Log` 3924). La parte B falló por intercalación (tempdb `CP850` frente a `CP1` de `Planos_Symphony`, error 451); `#orig` pasa a `COLLATE DATABASE_DEFAULT`.
+- Parte B: nuevo 1,8 s frente a 8,6 s del original; mismas 2.876 OP; cantidades, molde y amortiguador idénticos. Fechas recomendadas (95 = 67 L2 + 28 L3), ideal (8, L1) y prometida (630, L6) cuadran con las causas. B4 se cortó en 500 filas: se agregan B5 (diferencias por columna y causa) y B6 (detalle de `Revisar`) en [`03_validacion.sql`](../sql/semaforo-produccion/03_validacion.sql).
+- Comparación cerrada (segunda corrida): 2.880 OP en los dos, nuevo 1,6 s frente a 7,3 s del original, B5 con todas las diferencias explicadas (L1, L2, L3, L6, L7, L8, L9 y derivadas) y 0 `Revisar`. Siguiente: job, validación de Manufactura y aprobación del contrato del endpoint.
+
+## [2026-11-24] proyecto | Semáforo de producción: job cada hora
+
+- El desarrollador cambia la frecuencia del job a cada hora de 6:00 a 20:00, y se mantiene la corrida de las 0:05. Actualizados [`02_job_semaforo_produccion.sql`](../sql/semaforo-produccion/02_job_semaforo_produccion.sql) (con `sp_update_schedule` por si el job ya existe) y la [ficha](proyectos/semaforo-produccion.md).
+- Job creado por el desarrollador. Contrato de `/api/v1/semaforo-produccion` aprobado, con descarga en Excel. Implementado en `reporting-api`, rama `proyecto/semaforo-produccion` (`src/semaforo.ts`, tipos, ruta, `.env.example` y README); `npm run build` sin errores. `pendiente`: prueba local contra SQL Server, commit y despliegue. Detalle en la [ficha](proyectos/semaforo-produccion.md#endpoint-implementación).
+- Paquete `reporting-api-dist-d4a4d32.zip` desde la rama local `deploy/2026-11-24` (deploy/2026-11-19 + `bi/pkt` + semáforo). Hallazgo: el zip de PKT del 2026-11-23 no incluía NS Plantas, consolidado ni estados financieros. Detalle en la [ficha](proyectos/semaforo-produccion.md#paquete-de-despliegue-2026-11-24).
+- Corrección: el `fetch` de la API había fallado por credenciales; con la sesión de `gh` aparecieron `deploy/2026-11-20`, `deploy/2026-11-23` y el endpoint de Liberación en `main`. El paquete `d4a4d32` (sin Liberación) se borró y se reemplazó por `reporting-api-dist-c8b0a42.zip` = `deploy/2026-11-23` + semáforo. La alerta sobre el zip de PKT no aplica: `deploy/2026-11-23` trae todos los endpoints. Rama del semáforo rebasada sobre el `main` nuevo de la API y `main` del portal unido en `proyecto/semaforo-produccion`.
+- Ramas subidas: `reporting-api` `proyecto/semaforo-produccion` y `deploy/2026-11-24`; portal `proyecto/semaforo-produccion`. PR abiertos: Firplak/firplak-reporting-api#7 y FirplakDesarrollador/Indicadores_Firplak#16.
+
+## [2026-11-24] proyecto | Consolidado comercial SAP: cierre
+
+- El desarrollador confirmó los cuatro pasos de cierre: despliegue en producción, permiso del informe `consolidado-comercial`, revisión en producción y conciliación con la solicitante. Paso 7 y proyecto cerrados; la ficha pasa a `status: active`.
+- Las preguntas de seguimiento quedan como estaban el 2026-11-11. Siguen ediciones de visualización del dashboard.
+
+## [2026-11-24] proyecto | Consolidado comercial SAP: filtros de selección múltiple y dependientes
+
+- Filtros avanzados con selección múltiple; cada lista muestra solo los valores que existen con los demás filtros y con la vista. API: parámetros repetidos y `filterOptions.combinations` (rama `proyecto/consolidado-comercial` de `reporting-api`, sin commit). Portal: `MultiSelectFilter`, `lib/consolidado-comercial/filters.ts`, proxy con `append`.
+- Paquete `reporting-api-dist-c8b0a42-consolidado-filtros.zip` (escritorio) = `deploy/2026-11-24` + este cambio; trae todas las rutas actuales del servidor. `pendiente`: despliegue y prueba con datos reales. Detalle en la [ficha](proyectos/consolidado-comercial.md#filtros-de-selección-múltiple-y-dependientes-2026-11-24).
+- Detalle: fila de total con líneas y saldo de todas las páginas (`detailTotal` en la API). Filtros del consolidado compartidos con el detalle en `sessionStorage`. Paquete de la API rehecho con el total.
+- Detalle: vencimiento de las ofertas (columna “Vence” en la pestaña Ofertas; debajo del estado en Todas). Solo portal.
+- Detalle: ofertas una fila por documento (saldo sumado de sus líneas); OV y tránsito siguen por línea. Agrupación en la API (`#commercialRows`); paquete rehecho.
+- API desplegada por el desarrollador y verificada: ofertas por documento = tarjeta A (42 docs, 137 líneas, 131,61 M), total del detalle = A + B + C, selección múltiple de asesores suma bien, combinaciones según la vista (71 / 398).
+- Tarjeta A: interruptor “Suma en el total” (por defecto encendido); apagado, el total comercial, la composición y el Total del desglose excluyen las ofertas. Solo portal.
+- Filtro de periodo opcional para A, B y C (interruptor, apagado por defecto): ofertas por fecha de entrega de la línea, OV por fecha de despacho de la línea, tránsito por Fecha ProyFAC; mes completo. Periodo también en el detalle. API `filtrarFecha=1`; paquete rehecho, `pendiente` despliegue.
+- Detalle: botón “Exportar a Excel” con los filtros aplicados (API `/api/v1/consolidado-comercial/export`; proxy con `append`). Paquete rehecho a las 16:19 con todo lo de hoy.
+- Verificación tras el despliegue: `filtrarFecha=1` respondía 502 (faltaban las comillas de `C_TRANSITO` en el SQL) y la exportación 404 (paquete anterior). Corregido; paquete rehecho a las 16:22, `pendiente` desplegar y verificar.
+- Verificación del despliegue de las 16:22: filtro de fecha y exportación correctos (Excel = pantalla en tres pruebas); demás rutas bien. Hallazgo: `QUT1.ShipDate` vacía en todas las ofertas abiertas, así que A sale en cero con el filtro de fecha. Script `13-fechas-ofertas.sql` para elegir la fecha.
+- Ofertas filtradas por fecha de cierre (`U_FechaCierre`, única fecha de oferta con datos: 566 de 1.432 líneas). Columna `FechaCierre` en la tabla y el SP (script 01, sección 2b) y en el filtro de la API; paquete rehecho a las 16:38. `pendiente`: correr 01, desplegar y verificar.
+- Verificado: con el filtro de fecha las ofertas salen por fecha de cierre (noviembre: 49 ofertas, 103,81 M en todos los canales; 6 / 9,64 M en la vista acordada). Detalle = A + B + C; exportación y demás rutas bien.
+- Commits y push: reporting-api `820848a` (`proyecto/consolidado-comercial`) y rama `deploy/2026-11-24b` (`90eb062`, idéntica al paquete desplegado); portal `76a4f63`. Los próximos despliegues de la API deben partir de `deploy/2026-11-24b`.
+
+## [2026-11-24] bi | Liberación: merge a main y permiso
+
+- Portal: `bi/liberacion` unida a `main` (PR #15). API: `bi/liberacion` unida a `main` (PR #6). Permiso `liberacion` asignado a Logística (`practiplaneacion@firplak.com`).
+- Ojo con la API: `main` no tiene NS Plantas, Estados Financieros ni el consolidado comercial, que sí están desplegados (`deploy/2026-11-20`). Un paquete armado solo desde `main` los quitaría.
+- Pendientes de Logística: firma de la conciliación (fase 6), las 16 preguntas y la fecha de retiro del Power BI. Pendiente del desarrollador: revisión del dashboard en 375 y 820 px.
+
+## [2026-11-25] fix | Liberación: gráfico por día en celular
+
+- Revisión del desarrollador en celular: las fechas del eje ("3 de nov") se montaban y los porcentajes dentro de las columnas se ocultaban por falta de ancho.
+- `components/LiberacionDashboard.tsx` (PR #19, en `main`): fecha corta en el eje (`3/11`) y completa en el tooltip; cada columna mide al menos lo que ocupa su etiqueta y 60 px; el porcentaje baja a 10 px antes de ocultarse y solo se oculta en tramos de menos de 16 px de alto. Si no caben las columnas, el gráfico se desplaza en horizontal.
+
+## [2026-11-25] bi | Liberación: conciliación firmada por Logística
+
+- Logística aprobó la conciliación (septiembre, octubre y noviembre de 2026 iguales al Power BI), según confirmó el desarrollador. Fase 6 cerrada.
+- Siguen abiertos: respuestas a las 16 preguntas, fecha de retiro del Power BI y paso del Excel a la app de Logística.
+
+## [2026-11-26] proyecto | Consolidado comercial SAP: contraste con el Visor OV del 25-nov y filtros sin botón
+
+- Visor OV de Logística (25-nov AM) contra el consolidado del 26-nov: C se reproduce exacto (14,13 M B2C) y la diferencia con el consolidado es de corte y de la regla de ProyFAC vacía (Logística la excluye; la guía la incluye). B: 426,73 M en el Visor frente a 420,17 M; TOTAL ATRASADO = saldo pendiente. 51 OV abiertas no aparecen en el Visor (hipótesis: no autorizadas); `14-contraste-visor-25nov.sql` para confirmarlo.
+- Filtros del consolidado sin botón “Aplicar filtros”: se aplican al elegirlos; la búsqueda con Enter o la lupa.
+- Resultado de `14`: las 50 OV solo del Visor se entregaron o cerraron el 25 y 26; las 51 solo del consolidado son OV de servicios (Tipo 5, canal Servicios) y llenado de FIRPLAK S A que el Visor no trae. La hoja OV PENDIENTES del Visor tenía un autofiltro en e-commerce (66 de 1.644 filas, 299,76 M). Sin pérdida de datos; pendiente la regla de ProyFAC vacía en C.
+
+## [2026-11-30] proyecto | Consolidado comercial SAP: reglas de ProyFAC y OV no autorizadas
+
+- Respuesta de la solicitante (2026-11-28): en tránsito no cuentan las entregas sin ProyFAC; sí las de meses pasados y del mes en curso (decisión 18). Las OV no autorizadas no cuentan (decisión 19). Cambio en el SP (`EnDefault` y `ProyFACFueraDeMes`), con dos conteos nuevos en la validación del script `01`. `pendiente`: correr `01` y verificar.
+- Script `01` corrido (carga 362, 2026-11-30 08:14) y verificado en la API: C acordado 0,75 M (8 líneas; 21,81 M de tránsito B2C sin ProyFAC quedan fuera); B sin cambio (ninguna OV B2C sin autorizar).
+- Ofertas elegidas: casillas en el detalle y tarjeta A con *Todas / Elegidas (N) / Ninguna*; el total comercial, la composición y el desglose suman solo las elegidas que pasan los filtros. Selección por sesión. Solo portal.
+- Detalle y Excel: una fila por documento también en OV y tránsito (API agrupa por Etapa + DocEntry; `detailGroupedBy`). Paquete `reporting-api-dist-90eb062-consolidado-documento.zip` sobre `deploy/2026-11-24b`; `pendiente` despliegue.
+- Detalle por documento desplegado y verificado: registros = documentos de cada tarjeta en las tres etapas y las dos vistas; Excel de OV 54 filas / 387,72 M.
+- Commits: reporting-api `a2ffe15` y rama `deploy/2026-11-30` (idéntica a lo desplegado; base para los próximos despliegues).
