@@ -1047,3 +1047,6 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Respuesta de la solicitante (2026-11-28): en tránsito no cuentan las entregas sin ProyFAC; sí las de meses pasados y del mes en curso (decisión 18). Las OV no autorizadas no cuentan (decisión 19). Cambio en el SP (`EnDefault` y `ProyFACFueraDeMes`), con dos conteos nuevos en la validación del script `01`. `pendiente`: correr `01` y verificar.
 - Script `01` corrido (carga 362, 2026-11-30 08:14) y verificado en la API: C acordado 0,75 M (8 líneas; 21,81 M de tránsito B2C sin ProyFAC quedan fuera); B sin cambio (ninguna OV B2C sin autorizar).
 - Ofertas elegidas: casillas en el detalle y tarjeta A con *Todas / Elegidas (N) / Ninguna*; el total comercial, la composición y el desglose suman solo las elegidas que pasan los filtros. Selección por sesión. Solo portal.
+- Detalle y Excel: una fila por documento también en OV y tránsito (API agrupa por Etapa + DocEntry; `detailGroupedBy`). Paquete `reporting-api-dist-90eb062-consolidado-documento.zip` sobre `deploy/2026-11-24b`; `pendiente` despliegue.
+- Detalle por documento desplegado y verificado: registros = documentos de cada tarjeta en las tres etapas y las dos vistas; Excel de OV 54 filas / 387,72 M.
+- Commits: reporting-api `a2ffe15` y rama `deploy/2026-11-30` (idéntica a lo desplegado; base para los próximos despliegues).
