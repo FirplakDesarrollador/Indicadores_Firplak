@@ -37,7 +37,6 @@ import {
   type ListFilters,
   parseCombinations,
   pruneSelections,
-  sameValues,
 } from "@/lib/consolidado-comercial/filters";
 import type {
   CodeName,
@@ -155,14 +154,7 @@ const listFilterFields: Array<{ key: ListFilterKey; label: string; emptyLabel: s
   { key: "validity", label: "Vigencia (ofertas)", emptyLabel: "Vigentes y vencidas" },
 ];
 
-function normalizeFilters(filters: DashboardFilters): DashboardFilters {
-  return { ...filters, search: filters.search.trim() };
-}
 
-function sameFilters(a: DashboardFilters, b: DashboardFilters) {
-  return a.year === b.year && a.month === b.month && a.view === b.view && a.search === b.search && a.dateFilter === b.dateFilter
-    && listFilterKeys.every((key) => sameValues(a[key], b[key]));
-}
 
 function codeNameOptions(items: CodeName[] | undefined): FilterOption[] {
   return (items ?? []).map((item) => ({ value: item.code, label: item.name && item.name !== item.code ? `${item.code} · ${item.name}` : item.code }));
@@ -329,7 +321,6 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
     return result;
   }, [catalogs]);
   const costCenterNames = useMemo(() => new Map((filterOptions?.costCenters ?? []).map((item) => [item.code, item.name])), [filterOptions]);
-  const hasPendingFilters = !sameFilters(normalizeFilters(draftFilters), appliedFilters);
 
   const stageTotals = useMemo(() => new Map((summary?.stages ?? []).map((stage) => [stage.stage, stage])), [summary]);
   // En la pestaña Ofertas el vencimiento va en su propia columna; en Todas, debajo del estado de la oferta.
@@ -375,24 +366,25 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
     return costCenterName && costCenterName !== name ? costCenterName : name;
   }, [breakdown, costCenterNames]);
 
-  const updateDraft = (key: "year" | "month" | "search") => (value: string) => setDraftFilters((current) => ({ ...current, [key]: value }));
+  // Los filtros se aplican al elegirlos (sin botón). La búsqueda de texto es la excepción: se aplica con Enter o la
+  // lupa, para no consultar la API con cada letra. Varios clics seguidos se agrupan en una consulta (espera de 250 ms).
+  const applyNow = (patch: Partial<DashboardFilters>) => {
+    setDraftFilters((current) => ({ ...current, ...patch }));
+    setAppliedFilters((current) => ({ ...current, ...patch }));
+  };
+  const updateSearch = (value: string) => setDraftFilters((current) => ({ ...current, search: value }));
   // Al cambiar un filtro de lista, los demás pierden los valores que ya no existen con la nueva selección.
-  const updateList = (key: ListFilterKey) => (values: string[]) => setDraftFilters((current) => {
-    const next = { ...current, [key]: values };
-    return combinations ? { ...next, ...pruneSelections(combinations, next, key) } : next;
-  });
-  // La vista cambia el universo de las listas: se aplica de inmediato, junto con lo que haya en borrador.
-  const changeView = (view: CommercialView) => {
-    const nextFilters = normalizeFilters({ ...draftFilters, view });
-    setDraftFilters(nextFilters);
-    setAppliedFilters(nextFilters);
+  const updateList = (key: ListFilterKey) => (values: string[]) => {
+    const next = { ...draftFilters, [key]: values };
+    const pruned: ListFilters = combinations ? pruneSelections(combinations, next, key) : next;
+    applyNow(Object.fromEntries(listFilterKeys.map((listKey) => [listKey, pruned[listKey]])) as ListFilters);
   };
   const resetFilters = () => { setDraftFilters(initialFilters); setAppliedFilters(initialFilters); setStageTab("Todas"); setIncludeOffers(true); };
-  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
+  const applySearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextFilters = normalizeFilters(draftFilters);
-    setDraftFilters(nextFilters);
-    if (!sameFilters(nextFilters, appliedFilters)) setAppliedFilters(nextFilters);
+    const search = draftFilters.search.trim();
+    setDraftFilters((current) => ({ ...current, search }));
+    if (search !== appliedFilters.search) setAppliedFilters((current) => ({ ...current, search }));
   };
   const changePage = (targetPage: number) => {
     if (targetPage < 1 || targetPage > pagination.totalPages || targetPage === pagination.page) return;
@@ -445,19 +437,18 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
   return <DashboardShell navigation={commercialNavigation} activeHref={isDetailView ? "/consolidado-comercial/detalle" : "/consolidado-comercial"} title={isDetailView ? "Detalle de ofertas, OV y tránsito" : "Consolidado comercial"} className="commercial-shell" overlay={detailDrawer}>
     <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> COMERCIAL</div><h1>{isDetailView ? "Detalle de ofertas, OV y tránsito" : "Consolidado comercial"}</h1><p>{isDetailView ? "Consulta cada línea abierta de ofertas, órdenes de venta y entregas pendientes de facturar." : "Ofertas abiertas, OV pendientes y tránsito al momento de la consulta, más la facturación neta del periodo."}</p></div><div className="billing-heading-actions"><button className="billing-secondary-button" onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters}><SlidersHorizontal size={16} /> Filtros</button></div></div>
 
-    <form className="billing-filterbar" onSubmit={applyFilters}>
+    <form className="billing-filterbar" onSubmit={applySearch}>
       <div className={`billing-filterbar-primary ${isDetailView ? "cc-filterbar-detail" : "cc-filterbar-primary"}`}>
-        <label><CalendarDays size={15} /><span>Periodo</span><select value={draftFilters.year} onChange={(event) => updateDraft("year")(event.target.value)}>{yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
-          <label><span>Mes</span><select value={draftFilters.month} onChange={(event) => updateDraft("month")(event.target.value)}><option value="Todos">Todo el año</option>{months.map((month) => <option key={month} value={String(month)}>{formatMonthName(month)}</option>)}</select></label>
-        <label><Eye size={15} /><span>Vista</span><select value={draftFilters.view} onChange={(event) => changeView(event.target.value as CommercialView)} disabled={loading}><option value="default">Acordada (B2C)</option><option value="todo">Todos los canales</option></select></label>
-        {isDetailView && <div className="billing-search" role="search"><button className="billing-search-button" type="submit" aria-label="Buscar" disabled={loading}><Search size={16} /></button><input type="search" value={draftFilters.search} onChange={(event) => updateDraft("search")(event.target.value)} placeholder="Buscar documento, cliente o artículo..." aria-label="Buscar documento, cliente o artículo" enterKeyHint="search" /></div>}
-        <div className="billing-filter-actions"><button className="billing-reset-button" type="button" onClick={resetFilters}>Limpiar</button><button className="billing-primary-button" type="submit" disabled={loading || !hasPendingFilters}>Aplicar filtros</button></div>
+        <label><CalendarDays size={15} /><span>Periodo</span><select value={draftFilters.year} onChange={(event) => applyNow({ year: event.target.value })}>{yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
+          <label><span>Mes</span><select value={draftFilters.month} onChange={(event) => applyNow({ month: event.target.value })}><option value="Todos">Todo el año</option>{months.map((month) => <option key={month} value={String(month)}>{formatMonthName(month)}</option>)}</select></label>
+        <label><Eye size={15} /><span>Vista</span><select value={draftFilters.view} onChange={(event) => applyNow({ view: event.target.value as CommercialView })}><option value="default">Acordada (B2C)</option><option value="todo">Todos los canales</option></select></label>
+        {isDetailView && <div className="billing-search" role="search"><button className="billing-search-button" type="submit" aria-label="Buscar" disabled={loading}><Search size={16} /></button><input type="search" value={draftFilters.search} onChange={(event) => updateSearch(event.target.value)} placeholder="Buscar documento, cliente o artículo..." aria-label="Buscar documento, cliente o artículo" enterKeyHint="search" /></div>}
+        <div className="billing-filter-actions"><button className="billing-reset-button" type="button" onClick={resetFilters}>Limpiar</button></div>
       </div>
-      <div className="cc-date-scope"><button type="button" role="switch" aria-checked={draftFilters.dateFilter} className="cc-switch" onClick={() => setDraftFilters((current) => ({ ...current, dateFilter: !current.dateFilter }))}><span className="cc-switch-track" aria-hidden="true"><span className="cc-switch-thumb" /></span>Filtrar ofertas, OV y tránsito por el periodo</button><small>{draftFilters.dateFilter ? "Ofertas por fecha de cierre, OV por fecha de despacho de la línea y tránsito por Fecha ProyFAC; sin esa fecha no entran. El mes se toma completo." : "Apagado: ofertas, OV y tránsito muestran todo el saldo abierto; el periodo solo filtra la facturación."}</small></div>
+      <div className="cc-date-scope"><button type="button" role="switch" aria-checked={draftFilters.dateFilter} className="cc-switch" onClick={() => applyNow({ dateFilter: !draftFilters.dateFilter })}><span className="cc-switch-track" aria-hidden="true"><span className="cc-switch-thumb" /></span>Filtrar ofertas, OV y tránsito por el periodo</button><small>{draftFilters.dateFilter ? "Ofertas por fecha de cierre, OV por fecha de despacho de la línea y tránsito por Fecha ProyFAC; sin esa fecha no entran. El mes se toma completo." : "Apagado: ofertas, OV y tránsito muestran todo el saldo abierto; el periodo solo filtra la facturación."}</small></div>
       {showFilters && <div className="billing-advanced-filters">
         <div className="billing-advanced-filters-heading"><div><Filter size={15} /><span>Filtros del consolidado</span></div><small>Puedes elegir varios valores; cada lista muestra solo lo que existe con los demás filtros</small></div>
         {listFilterFields.map(({ key, label, emptyLabel }) => <MultiSelectFilter key={key} label={label} values={draftFilters[key]} options={listOptions[key]} emptyLabel={emptyLabel} onChange={updateList(key)} labelFor={(value) => catalogLabels[key].get(value) ?? value} />)}
-        <div className="billing-advanced-filters-footer">{hasPendingFilters && <span>Hay cambios sin aplicar</span>}<button className="billing-primary-button" type="submit" disabled={loading || !hasPendingFilters}>Aplicar filtros</button></div>
       </div>}
     </form>
 

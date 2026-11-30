@@ -1035,3 +1035,14 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 
 - Logística aprobó la conciliación (septiembre, octubre y noviembre de 2026 iguales al Power BI), según confirmó el desarrollador. Fase 6 cerrada.
 - Siguen abiertos: respuestas a las 16 preguntas, fecha de retiro del Power BI y paso del Excel a la app de Logística.
+
+## [2026-11-26] proyecto | Consolidado comercial SAP: contraste con el Visor OV del 25-nov y filtros sin botón
+
+- Visor OV de Logística (25-nov AM) contra el consolidado del 26-nov: C se reproduce exacto (14,13 M B2C) y la diferencia con el consolidado es de corte y de la regla de ProyFAC vacía (Logística la excluye; la guía la incluye). B: 426,73 M en el Visor frente a 420,17 M; TOTAL ATRASADO = saldo pendiente. 51 OV abiertas no aparecen en el Visor (hipótesis: no autorizadas); `14-contraste-visor-25nov.sql` para confirmarlo.
+- Filtros del consolidado sin botón “Aplicar filtros”: se aplican al elegirlos; la búsqueda con Enter o la lupa.
+- Resultado de `14`: las 50 OV solo del Visor se entregaron o cerraron el 25 y 26; las 51 solo del consolidado son OV de servicios (Tipo 5, canal Servicios) y llenado de FIRPLAK S A que el Visor no trae. La hoja OV PENDIENTES del Visor tenía un autofiltro en e-commerce (66 de 1.644 filas, 299,76 M). Sin pérdida de datos; pendiente la regla de ProyFAC vacía en C.
+
+## [2026-11-30] proyecto | Consolidado comercial SAP: reglas de ProyFAC y OV no autorizadas
+
+- Respuesta de la solicitante (2026-11-28): en tránsito no cuentan las entregas sin ProyFAC; sí las de meses pasados y del mes en curso (decisión 18). Las OV no autorizadas no cuentan (decisión 19). Cambio en el SP (`EnDefault` y `ProyFACFueraDeMes`), con dos conteos nuevos en la validación del script `01`. `pendiente`: correr `01` y verificar.
+- Script `01` corrido (carga 362, 2026-11-30 08:14) y verificado en la API: C acordado 0,75 M (8 líneas; 21,81 M de tránsito B2C sin ProyFAC quedan fuera); B sin cambio (ninguna OV B2C sin autorizar).
