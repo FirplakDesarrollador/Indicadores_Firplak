@@ -1161,3 +1161,11 @@ Reclamo: la facturación cuadra “al pelo”, pero B y C no. Fuente: `VISOR OV 
 ### Filtros sin botón de aplicar (2026-11-26)
 
 Pedido del desarrollador: quitar “Aplicar filtros”. Periodo, mes, vista, interruptor de fecha y filtros avanzados se aplican al elegirlos (varios clics seguidos se agrupan en una consulta por la espera de 250 ms); la búsqueda de texto se aplica con Enter o la lupa. Queda “Limpiar”. Solo portal.
+
+### Elegir qué ofertas suman en el total (2026-11-30)
+
+Pedido del desarrollador: además de sumar todas las ofertas o ninguna, poder elegir en el detalle cuáles suman. Decisiones: la tarjeta A muestra **solo lo elegido** cuando se usa la selección; la selección es **por usuario y por sesión** (como los filtros); suman solo las elegidas **que pasan los filtros** actuales.
+
+- **Tarjeta A:** el interruptor pasa a tres opciones: *Todas*, *Elegidas (N)* y *Ninguna*. Con *Elegidas*, la tarjeta, el total comercial, la composición y la columna Ofertas y Total del desglose usan solo las ofertas elegidas; el consolidado lee las ofertas de la vista (mismos filtros, sin búsqueda) para tomar su saldo actual. La tarjeta dice cuántas de las elegidas quedan fuera de los filtros.
+- **Detalle:** casilla por oferta (y en el encabezado, para las ofertas de la página); filas elegidas resaltadas; barra con cuántas van elegidas, su saldo, si están sumando, “Sumar solo las elegidas” y “Quitar selección”. Al elegir la primera, la tarjeta A pasa a *Elegidas*; al quitarlas todas vuelve a *Todas*. *Limpiar* también borra la selección.
+- Se guarda en `sessionStorage` con los filtros. Solo portal. `pendiente`: revisión en el navegador.

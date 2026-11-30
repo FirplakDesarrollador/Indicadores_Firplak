@@ -76,3 +76,22 @@
 /* Interruptor del filtro de fecha de A, B y C, bajo la barra principal. */
 .cc-date-scope { align-items: center; border-top: 1px solid var(--color-border); display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); padding-top: var(--space-2); }
 .cc-date-scope small { color: var(--color-text-muted); font-size: .8125rem; line-height: 1.5; max-width: 90ch; }
+
+/* Tarjeta A: qué ofertas suman en el total (Todas / Elegidas / Ninguna). El texto lleva el significado. */
+.cc-offer-mode { display: flex; flex-direction: column; gap: var(--space-2); }
+.cc-offer-mode > span { color: var(--color-text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.cc-offer-mode > div { background: var(--color-surface-muted); border-radius: var(--radius-sm); display: grid; gap: 2px; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px; }
+.cc-offer-mode button { background: transparent; border: 0; border-radius: calc(var(--radius-sm) - 2px); color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: .75rem; font-weight: 600; min-height: 36px; overflow: hidden; padding: 0 var(--space-1); text-overflow: ellipsis; white-space: nowrap; }
+.cc-offer-mode button:hover:not(:disabled) { color: var(--color-text); }
+.cc-offer-mode button.active { background: var(--color-surface); box-shadow: var(--shadow-sm); color: var(--color-text-strong); }
+.cc-offer-mode button:disabled { cursor: not-allowed; opacity: .5; }
+.cc-offer-mode button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+
+/* Detalle: casilla para elegir ofertas y barra con lo elegido. */
+.cc-select-cell { text-align: center; width: 44px; }
+.cc-select-cell input { accent-color: var(--navy-700); cursor: pointer; height: 18px; width: 18px; }
+.cc-row-chosen td { background: var(--navy-50); }
+.cc-selection-bar { align-items: center; background: var(--navy-50); border-bottom: 1px solid var(--color-border); border-top: 1px solid var(--color-border); display: flex; flex-wrap: wrap; font-size: .8125rem; gap: var(--space-2) var(--space-4); justify-content: space-between; padding: var(--space-2) var(--space-4); }
+.cc-selection-bar strong { color: var(--color-text-strong); font-weight: 600; }
+.cc-selection-bar > div { align-items: center; display: flex; gap: var(--space-2); }
+@media (min-width: 640px) { .cc-selection-bar { padding: var(--space-2) var(--space-5); } }
