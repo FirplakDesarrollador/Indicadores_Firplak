@@ -1046,3 +1046,4 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 
 - Respuesta de la solicitante (2026-11-28): en tránsito no cuentan las entregas sin ProyFAC; sí las de meses pasados y del mes en curso (decisión 18). Las OV no autorizadas no cuentan (decisión 19). Cambio en el SP (`EnDefault` y `ProyFACFueraDeMes`), con dos conteos nuevos en la validación del script `01`. `pendiente`: correr `01` y verificar.
 - Script `01` corrido (carga 362, 2026-11-30 08:14) y verificado en la API: C acordado 0,75 M (8 líneas; 21,81 M de tránsito B2C sin ProyFAC quedan fuera); B sin cambio (ninguna OV B2C sin autorizar).
+- Ofertas elegidas: casillas en el detalle y tarjeta A con *Todas / Elegidas (N) / Ninguna*; el total comercial, la composición y el desglose suman solo las elegidas que pasan los filtros. Selección por sesión. Solo portal.
