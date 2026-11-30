@@ -91,7 +91,7 @@ BEGIN
         -- Marcas de los filtros por defecto (1 = la regla de la guía excluye la fila)
         TipoOVExcluido        bit            NOT NULL,   -- 4, 6, 7, 9, 12, 15 (en A no se aplica al default)
         StatusExcluido        bit            NOT NULL,   -- solo C: 3, 4, 9
-        ProyFACFueraDeMes     bit            NOT NULL,   -- solo C: fecha fuera del mes en curso (vacía = 0)
+        ProyFACFueraDeMes     bit            NOT NULL,   -- solo C: 1 = sin ProyFAC o ProyFAC de meses siguientes (2026-11-28)
         Donacion              bit            NOT NULL,
         EnDefault             bit            NOT NULL,   -- B2C sin MAC + reglas de la etapa
         -- Auditoría
@@ -176,6 +176,8 @@ BEGIN
                   AND (Y.Etapa = 'A_OFERTA' OR Y.TipoOVExcluido = 0)
                   AND Y.StatusExcluido = 0
                   AND Y.ProyFACFueraDeMes = 0
+                  -- 2026-11-28 (solicitante): las OV no autorizadas no cuentan.
+                  AND (Y.Etapa <> 'B_OV' OR Y.Autorizada = 'Y')
                  THEN 1 ELSE 0 END
         FROM (
             SELECT X.*,
@@ -183,8 +185,11 @@ BEGIN
                                          WHEN N'106-04' THEN N'MAC' ELSE N'Otro' END AS SegmentoB2C,
                    CASE WHEN X.TipoOV IN (N'4', N'6', N'7', N'9', N'12', N'15') THEN 1 ELSE 0 END AS TipoOVExcluido,
                    CASE WHEN X.StatusEntrega IN (N'3', N'4', N'9') THEN 1 ELSE 0 END AS StatusExcluido,
-                   CASE WHEN X.FechaProyFAC IS NULL THEN 0
-                        WHEN X.FechaProyFAC >= @InicioMes AND X.FechaProyFAC < @InicioMesSiguiente THEN 0
+                   -- Solo C. 2026-11-28 (solicitante): cuentan las entregas con ProyFAC de meses pasados y del mes en
+                   -- curso; sin ProyFAC o con ProyFAC de meses siguientes no cuentan (igual que el Visor de Logística).
+                   CASE WHEN X.Etapa <> 'C_TRANSITO' THEN 0
+                        WHEN X.FechaProyFAC IS NULL THEN 1
+                        WHEN X.FechaProyFAC < @InicioMesSiguiente THEN 0
                         ELSE 1 END AS ProyFACFueraDeMes,
                    CASE WHEN X.TipoVentas = N'Donaciones' THEN 1 ELSE 0 END AS Donacion
             FROM (
@@ -326,6 +331,9 @@ SELECT Etapa,
        SUM(CASE WHEN EstadoOferta IS NOT NULL AND EstadoOfertaNombre IS NULL THEN 1 ELSE 0 END) AS EstadoSinNombre_0,
        SUM(CASE WHEN TipoOV IS NOT NULL AND TipoOVNombre IS NULL THEN 1 ELSE 0 END) AS TipoOVSinNombre_0,
        SUM(CASE WHEN FechaCierre IS NOT NULL THEN 1 ELSE 0 END) AS ConFechaCierre,
+       -- Reglas del 2026-11-28: saldo B2C que dejan fuera de la vista acordada.
+       SUM(CASE WHEN Etapa = 'B_OV' AND Autorizada <> 'Y' AND GrupoCodigo = 113 THEN Saldo ELSE 0 END) AS B2COVNoAutorizadas,
+       SUM(CASE WHEN Etapa = 'C_TRANSITO' AND FechaProyFAC IS NULL AND GrupoCodigo = 113 THEN Saldo ELSE 0 END) AS B2CTransitoSinProyFAC,
        MAX(FechaCarga) AS FechaCarga
 FROM dbo.Informe_consolidado_comercial
 GROUP BY Etapa
