@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-24
+updated: 2026-11-30
 sources:
   - https://github.com/Firplak/firplak-reporting-api/blob/main/src/server.ts
   - https://github.com/Firplak/firplak-reporting-api/blob/main/src/db.ts
@@ -13,6 +13,12 @@ sources:
 ## Responsabilidad
 
 Servicio Node.js que permanece cerca de SQL Server. Valida el token compartido, transforma columnas de `Informe_ventas`, aplica filtros y devuelve una página más agregados.
+
+## Base de despliegue vigente (2026-11-30)
+
+La [ficha del consolidado comercial](../proyectos/consolidado-comercial.md#detalle-por-documento-en-ov-y-tránsito-2026-11-30) registra `origin/deploy/2026-11-30` (`f45f6a1`) como la versión publicada y base de los próximos despliegues. Incluye 17 rutas y el detalle del consolidado agrupado por documento. No preparar actualizaciones desde `deploy/2026-11-24`, porque omitirían cambios ya publicados.
+
+La rama local `deploy/2026-11-30-facturacion-refresh` integra esa base y `origin/main` (`af91a90`), conservando el refresco incremental local. El paquete vigente es `reporting-api-facturacion-refresh-20261130-sincronizada.zip`, con `VERSION.json` para identificar sus commits y rutas. Compilación, pruebas y preservación de las 17 rutas comprobadas; no se desplegó en el servidor en esta sesión. Instalación, permisos, SQL, validación y rollback en el [runbook de facturación](../../docs/facturacion-refresh.md).
 
 ## Endpoints
 
