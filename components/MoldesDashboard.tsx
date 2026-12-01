@@ -37,9 +37,10 @@ import {
   YAxis,
 } from "recharts";
 import DashboardShell from "@/components/dashboard/DashboardShell";
-import FilterSelect from "@/components/dashboard/FilterSelect";
+import SearchableSelect from "@/components/dashboard/SearchableSelect";
 import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import TablePager from "@/components/dashboard/TablePager";
+import DailySpecialIndicators from "@/components/moldes/DailySpecialIndicators";
 import { chartColors, chartTooltipStyle } from "@/lib/brand";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import {
@@ -109,6 +110,25 @@ const OVERVIEW_TABS: Array<{ id: OverviewTab; label: string }> = [
   { id: "indisponibilidad", label: "Índice de Indisponibilidad" },
   { id: "vueltas", label: "Vueltas y Programación" },
 ];
+
+type ItemFilters = { status: string; tag: string; compliant: string };
+
+const initialItemFilters: ItemFilters = { status: "Todos", tag: "Todos", compliant: "Todos" };
+
+const ITEM_TAG_OPTIONS = [
+  { value: "comprometido", label: "Comprometido" },
+  { value: "entregado", label: "Entregado" },
+  { value: "ambos", label: "Ambos (comprometido y entregado)" },
+];
+
+const ITEM_COMPLIANT_OPTIONS = [
+  { value: "si", label: "A tiempo" },
+  { value: "no", label: "Atrasado" },
+];
+
+function sameItemFilters(a: ItemFilters, b: ItemFilters) {
+  return a.status === b.status && a.tag === b.tag && a.compliant === b.compliant;
+}
 
 function normalizeFilters(filters: DashboardFilters): DashboardFilters {
   return { ...filters, search: filters.search.trim() };
@@ -313,6 +333,35 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
   const statuses = useMemo(() => toOptions(filterOptions?.statuses ?? []), [filterOptions]);
   const defects = useMemo(() => toOptions(filterOptions?.defects ?? []), [filterOptions]);
   const responsibles = useMemo(() => toOptions(filterOptions?.responsibles ?? []), [filterOptions]);
+  const referenceOptions = useMemo(() => toOptions(summary?.referencias ?? []), [summary]);
+
+  // Filtros de visualización de la tabla "Comprometidos y entregados" (en el navegador, sin recargar datos).
+  const [itemFilters, setItemFilters] = useState(initialItemFilters);
+  const [itemPage, setItemPage] = useState(1);
+  const itemStatusOptions = useMemo(
+    () => toOptions(Array.from(new Set(periodRows.map((r) => r.status))).sort((a, b) => a.localeCompare(b, "es"))),
+    [periodRows],
+  );
+  const filteredItems = useMemo(
+    () =>
+      periodRows.filter(
+        (r) =>
+          (itemFilters.status === "Todos" || r.status === itemFilters.status) &&
+          (itemFilters.tag === "Todos" || r.tag === itemFilters.tag) &&
+          (itemFilters.compliant === "Todos" || (itemFilters.compliant === "si") === r.isCompliant),
+      ),
+    [periodRows, itemFilters],
+  );
+  const itemTotalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const currentItemPage = Math.min(itemPage, itemTotalPages);
+  const visibleItems = filteredItems.slice((currentItemPage - 1) * pageSize, currentItemPage * pageSize);
+  const hasItemFilters = !sameItemFilters(itemFilters, initialItemFilters);
+  const updateItemFilter = (key: keyof ItemFilters) => (value: string) => {
+    setItemFilters((prev) => ({ ...prev, [key]: value }));
+    setItemPage(1);
+  };
+  useEffect(() => setItemPage(1), [periodRows]);
+
   const hasPendingFilters = !sameFilters(normalizeFilters(draftFilters), appliedFilters);
 
   const isRapidaMode = appliedFilters.category === "REPARACION_RAPIDA";
@@ -337,7 +386,7 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
         enReparacionActual: 0,
         totalDiasFuera: 0,
         promedioDiasFuera: 0,
-        daysInMonth: 30,
+        diasPeriodo: 0,
         indice: 0,
       }
     );
@@ -532,10 +581,10 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
               <div><Filter size={15} /><span>Filtros avanzados</span></div>
               <small>Todos los filtros se aplican en el servidor</small>
             </div>
-            <FilterSelect label="Planta" value={draftFilters.plant} emptyValue="Todos" emptyLabel="Todas las plantas" options={plants} onChange={updateDraft("plant")} />
-            <FilterSelect label="Estado" value={draftFilters.status} emptyValue="Todos" emptyLabel="Todos los estados" options={statuses} onChange={updateDraft("status")} />
-            <FilterSelect label="Defecto" value={draftFilters.defect} emptyValue="Todos" emptyLabel="Todos los defectos" options={defects} onChange={updateDraft("defect")} />
-            <FilterSelect label="Responsable" value={draftFilters.responsible} emptyValue="Todos" emptyLabel="Todos los responsables" options={responsibles} onChange={updateDraft("responsible")} />
+            <SearchableSelect label="Planta" value={draftFilters.plant} emptyValue="Todos" emptyLabel="Todas las plantas" options={plants} onChange={updateDraft("plant")} />
+            <SearchableSelect label="Estado" value={draftFilters.status} emptyValue="Todos" emptyLabel="Todos los estados" options={statuses} onChange={updateDraft("status")} />
+            <SearchableSelect label="Defecto" value={draftFilters.defect} emptyValue="Todos" emptyLabel="Todos los defectos" options={defects} onChange={updateDraft("defect")} />
+            <SearchableSelect label="Responsable" value={draftFilters.responsible} emptyValue="Todos" emptyLabel="Todos los responsables" options={responsibles} onChange={updateDraft("responsible")} />
             <div className="billing-advanced-filters-footer">
               {hasPendingFilters && <span>Hay cambios sin aplicar</span>}
               <button className="billing-primary-button" type="submit" disabled={loading || !hasPendingFilters}>
@@ -645,6 +694,10 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
                 </section>
               </div>
 
+              {appliedFilters.category === "REPARACION_ESPECIAL" && (
+                <DailySpecialIndicators start={appliedFilters.startDate} end={appliedFilters.endDate} />
+              )}
+
               <section className="billing-panel">
                 <div className="billing-panel-heading">
                   <div>
@@ -692,8 +745,29 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
                   <div>
                     <span className="billing-panel-kicker">DETALLE DEL PERIODO</span>
                     <h2>Comprometidos y entregados</h2>
-                    <p>Mostrando {formatNumber(periodRows.length)} órdenes del periodo (clic para ver detalle).</p>
+                    <p>
+                      {hasItemFilters
+                        ? `${formatNumber(filteredItems.length)} de ${formatNumber(periodRows.length)} órdenes del periodo`
+                        : `${formatNumber(periodRows.length)} órdenes del periodo`}{" "}
+                      (clic para ver detalle).
+                    </p>
                   </div>
+                </div>
+                <div className="moldes-item-filters">
+                  <SearchableSelect label="Estado" value={itemFilters.status} emptyValue="Todos" emptyLabel="Todos los estados" options={itemStatusOptions} onChange={updateItemFilter("status")} />
+                  <SearchableSelect label="Etiqueta" value={itemFilters.tag} emptyValue="Todos" emptyLabel="Todas las etiquetas" options={ITEM_TAG_OPTIONS} onChange={updateItemFilter("tag")} />
+                  <SearchableSelect label="Cumple" value={itemFilters.compliant} emptyValue="Todos" emptyLabel="Todos" options={ITEM_COMPLIANT_OPTIONS} onChange={updateItemFilter("compliant")} />
+                  <button
+                    type="button"
+                    className="billing-secondary-button"
+                    onClick={() => {
+                      setItemFilters(initialItemFilters);
+                      setItemPage(1);
+                    }}
+                    disabled={!hasItemFilters}
+                  >
+                    Limpiar
+                  </button>
                 </div>
                 <div className="billing-table-scroll">
                   <table className="billing-data-table">
@@ -714,8 +788,8 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
                         Array.from({ length: 5 }, (_, idx) => (
                           <tr key={idx} className="billing-skeleton-row"><td colSpan={8}><span className="billing-skeleton billing-skeleton-row-fill" /></td></tr>
                         ))
-                      ) : periodRows.length ? (
-                        periodRows.slice(0, 50).map((row) => (
+                      ) : visibleItems.length ? (
+                        visibleItems.map((row) => (
                           <tr
                             key={row.id}
                             tabIndex={0}
@@ -747,6 +821,17 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
                     </tbody>
                   </table>
                 </div>
+                {filteredItems.length > pageSize && (
+                  <TablePager
+                    shown={visibleItems.length}
+                    total={filteredItems.length}
+                    page={currentItemPage}
+                    totalPages={itemTotalPages}
+                    loading={loading}
+                    noun="órdenes"
+                    onPageChange={setItemPage}
+                  />
+                )}
               </section>
             </>
           )}
@@ -900,28 +985,28 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
                   </div>
                 </div>
                 <div className="moldes-ref-selector">
-                  <label>
-                    <span className="moldes-cat-label">Referencia (nombre_articulo)</span>
-                    <select value={selectedRef} onChange={(e) => setSelectedRef(e.target.value)}>
-                      <option value="">Selecciona una referencia...</option>
-                      {(summary?.referencias ?? []).map((ref) => (
-                        <option key={ref} value={ref}>{ref}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <SearchableSelect
+                    className="searchable-select-ref"
+                    label="Referencia (nombre_articulo)"
+                    value={selectedRef}
+                    emptyValue=""
+                    emptyLabel="Selecciona una referencia..."
+                    options={referenceOptions}
+                    onChange={setSelectedRef}
+                  />
                 </div>
                 {selectedRefStats && (
                   <div className="moldes-metrics-grid" style={{ marginTop: "1rem" }}>
                     <MetricCard
                       label="Índice de indisponibilidad"
                       value={formatRate(selectedRefStats.indice)}
-                      detail={`Sobre ${selectedRefStats.daysInMonth} días del mes`}
+                      detail={`Promedio días fuera / ${selectedRefStats.diasPeriodo} días del período`}
                       icon={Gauge}
                     />
                     <MetricCard
                       label="Promedio días fuera"
                       value={formatDecimal(selectedRefStats.promedioDiasFuera)}
-                      detail={`${formatNumber(selectedRefStats.totalDiasFuera)} días totales solapados`}
+                      detail={`${formatNumber(selectedRefStats.totalDiasFuera)} días-calendario fuera (sin repetir días)`}
                       icon={Activity}
                     />
                     <MetricCard
@@ -1121,6 +1206,51 @@ export default function MoldesDashboard({ mode = "overview" }: { mode?: "overvie
                         ))
                       ) : (
                         <tr><td colSpan={8} className="billing-table-state"><strong>Sin moldes disponibles</strong></td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section className="billing-panel moldes-table-panel">
+                <div className="billing-table-heading">
+                  <div>
+                    <span className="billing-panel-kicker">DESMANCHADO</span>
+                    <h2>Moldes próximos a desmanchar</h2>
+                    <p className="moldes-rule-note">
+                      Moldes a los que les falta una vuelta para alcanzar su límite de desmanchado (vueltas actuales = límite − 1), en cualquier estado.
+                      {summary ? ` ${formatNumber(summary.proximosDesmanchar.length)} moldes.` : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="billing-table-scroll">
+                  <table className="billing-data-table">
+                    <thead>
+                      <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Estado</th>
+                        <th className="align-right">Vueltas actuales</th>
+                        <th className="align-right">Límite de desmanchado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {loading ? (
+                        Array.from({ length: 3 }, (_, idx) => (
+                          <tr key={idx} className="billing-skeleton-row"><td colSpan={5}><span className="billing-skeleton billing-skeleton-row-fill" /></td></tr>
+                        ))
+                      ) : summary?.proximosDesmanchar.length ? (
+                        summary.proximosDesmanchar.map((mold) => (
+                          <tr key={mold.id}>
+                            <td><strong className="billing-docnum">{mold.serial}</strong></td>
+                            <td>{mold.name}</td>
+                            <td>{mold.status}</td>
+                            <td className="align-right">{formatNumber(mold.currentTurns)}</td>
+                            <td className="align-right number-cell">{formatNumber(mold.desmanchadoLimit)}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr><td colSpan={5} className="billing-table-state"><strong>No hay moldes a una vuelta del límite de desmanchado</strong></td></tr>
                       )}
                     </tbody>
                   </table>

@@ -8,6 +8,7 @@ import type {
   MoldOrderRow,
   MoldParetoItem,
   MoldPayload,
+  MoldProximoDesmanchado,
   MoldRapidaSummary,
   MoldSummary,
 } from "@/lib/moldes/types";
@@ -51,6 +52,7 @@ type RawMoldeMaster = {
   vueltas_acumuladas: number | null;
   nombre_articulo: string | null;
   descripcion_molde: string | null;
+  Vueltas_Desmanchado: number | null;
 };
 
 type RawPlantaMolde = {
@@ -174,10 +176,38 @@ function diffDaysOut(startIso: string | null, endIso: string | null): number {
   return days <= 0 ? 0.5 : days;
 }
 
-function daysInMonthOf(dateIso: string): number {
-  const [y, m] = dateIso.split("-").map(Number);
-  if (!y || !m) return 30;
-  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+const DAY_MS = 86_400_000;
+const toDay = (iso: string) => Math.round(new Date(`${iso}T00:00:00Z`).getTime() / DAY_MS);
+
+/**
+ * Días-calendario distintos que un molde estuvo fuera dentro del período (App_Moldes).
+ * Los intervalos se unen, así un mismo día nunca se cuenta dos veces.
+ * - "En reparación"/"En espera": desde la entrada hasta la entrega, o hasta hoy si sigue abierto.
+ * - "Entregado" con fecha de entrega: desde la entrada hasta la entrega.
+ */
+function diasFueraMolde(events: MoldOrderRow[], periodo: { start: number; end: number }, today: string): number {
+  const intervals: [number, number][] = [];
+  for (const ev of events) {
+    if (!ev.entryDate) continue;
+    const st = ev.status.toLowerCase();
+    const abierto = st.includes("reparacion") || st.includes("reparación") || st.includes("espera");
+    const entregado = st.includes("entregado") && Boolean(ev.deliveryDate);
+    if (!abierto && !entregado) continue;
+    const from = Math.max(toDay(ev.entryDate), periodo.start);
+    const to = Math.min(toDay(ev.deliveryDate ?? today), periodo.end);
+    if (to >= from) intervals.push([from, to]);
+  }
+  intervals.sort((a, b) => a[0] - b[0]);
+  let dias = 0;
+  let current: [number, number] | null = null;
+  for (const [s, e] of intervals) {
+    if (!current || s > current[1] + 1) {
+      if (current) dias += current[1] - current[0] + 1;
+      current = [s, e];
+    } else if (e > current[1]) current[1] = e;
+  }
+  if (current) dias += current[1] - current[0] + 1;
+  return dias;
 }
 
 /**
@@ -426,7 +456,12 @@ function computeIndisponibilityByRef(
   dateRange: { start: string; end: string },
 ): { rows: MoldIndisponibilityRefRow[]; referencias: string[] } {
   const today = new Date().toISOString().slice(0, 10);
-  const daysInMonth = daysInMonthOf(dateRange.end);
+  // Los días posteriores a hoy aún no pueden contarse: el período termina en min(fin, hoy).
+  const periodo = {
+    start: toDay(dateRange.start),
+    end: Math.min(toDay(dateRange.end), toDay(today)),
+  };
+  const diasPeriodo = Math.max(0, periodo.end - periodo.start + 1);
 
   const refMap = new Map<string, string[]>();
   for (const m of moldRows) {
@@ -471,21 +506,11 @@ function computeIndisponibilityByRef(
     for (const serial of serials) {
       if (activosSet.has(serial)) enReparacionActual += 1;
 
-      for (const ev of eventsBySerial.get(serial) ?? []) {
-        const st = ev.status.toLowerCase();
-        // En App_Moldes solo suman días los eventos en reparación / espera (o que estuvieron en taller durante el rango)
-        if (!ev.entryDate) continue;
-        if (!(st.includes("reparacion") || st.includes("reparación") || st.includes("espera"))) continue;
-        const endRaw = ev.deliveryDate ?? today;
-        const overlapStart = ev.entryDate > dateRange.start ? ev.entryDate : dateRange.start;
-        const overlapEnd = endRaw < dateRange.end ? endRaw : dateRange.end;
-        if (overlapEnd < overlapStart) continue;
-        totalDiasFuera += diffDaysInclusive(overlapStart, overlapEnd);
-      }
+      totalDiasFuera += diasFueraMolde(eventsBySerial.get(serial) ?? [], periodo, today);
     }
 
     const promedioDiasFuera = totalDiasFuera / totalMoldes;
-    const indice = (promedioDiasFuera / daysInMonth) * 100;
+    const indice = diasPeriodo > 0 ? (promedioDiasFuera / diasPeriodo) * 100 : 0;
     if (indice > 0 || enReparacionActual > 0) {
       result.push({
         referencia,
@@ -493,7 +518,7 @@ function computeIndisponibilityByRef(
         enReparacionActual,
         totalDiasFuera,
         promedioDiasFuera: Number(promedioDiasFuera.toFixed(2)),
-        daysInMonth,
+        diasPeriodo,
         indice: Number(indice.toFixed(2)),
       });
     }
@@ -503,6 +528,35 @@ function computeIndisponibilityByRef(
     rows: result.sort((a, b) => b.indice - a.indice),
     referencias: Array.from(refMap.keys()).sort((a, b) => a.localeCompare(b, "es")),
   };
+}
+
+const HIST_SELECT =
+  "select=id,pk_id,titulo,codigo_molde,defectos_a_reparar,fecha_entrada,fecha_esperada,fecha_entrega,estado,observaciones,responsable,tipo_de_reparacion,tipo";
+
+/**
+ * Reparaciones especiales del período para el registro diario (App_Moldes, dailyIndicators.service.ts):
+ * - comprometidos: fecha esperada dentro del rango.
+ * - entregados: fecha de entrega dentro del rango (o Destruido con fecha esperada en rango).
+ * Sin filtros de planta/estado/defecto: la planta registrada es siempre PRINCIPAL.
+ */
+export async function getEspecialesDelPeriodo(startDate: string, endDate: string) {
+  const histLookbackYear = Math.max(2021, Number(startDate.slice(0, 4)) - 1);
+  const histRows = await fetchAllSupabaseRows<RawHistoricoRow>(
+    "base_datos_historico_moldes",
+    `${HIST_SELECT}&fecha_entrada=gte.${histLookbackYear}-01-01`,
+  );
+  const especiales = deduplicateHistorico(histRows, new Map(), new Map()).filter(
+    (r) => r.category === "REPARACION_ESPECIAL",
+  );
+  const committed = especiales.filter(
+    (r) => Boolean(r.expectedDate && r.expectedDate >= startDate && r.expectedDate <= endDate),
+  );
+  const delivered = especiales.filter((r) => {
+    const isDestruido = r.status.toLowerCase().includes("destruido");
+    const refDate = r.deliveryDate || (isDestruido ? r.expectedDate : null);
+    return Boolean(refDate && refDate >= startDate && refDate <= endDate);
+  });
+  return { committed, delivered };
 }
 
 export async function getMoldesData(params: MoldQueryParams): Promise<MoldPayload> {
@@ -533,11 +587,11 @@ export async function getMoldesData(params: MoldQueryParams): Promise<MoldPayloa
     fetchAllSupabaseRows<RawBdMoldesRow>("BD_moldes", `select=${bdSelect}`),
     fetchAllSupabaseRows<RawHistoricoRow>(
       "base_datos_historico_moldes",
-      `select=id,pk_id,titulo,codigo_molde,defectos_a_reparar,fecha_entrada,fecha_esperada,fecha_entrega,estado,observaciones,responsable,tipo_de_reparacion,tipo&fecha_entrada=gte.${histLookbackYear}-01-01`,
+      `${HIST_SELECT}&fecha_entrada=gte.${histLookbackYear}-01-01`,
     ),
     fetchAllSupabaseRows<RawMoldeMaster>(
       "moldes",
-      "select=id,serial,estado,vueltas_actuales,vueltas_acumuladas,nombre_articulo,descripcion_molde",
+      "select=id,serial,estado,vueltas_actuales,vueltas_acumuladas,nombre_articulo,descripcion_molde,Vueltas_Desmanchado",
     ),
     fetchAllSupabaseRows<RawPlantaMolde>("planta_moldes", "select=numero_de_serie,planta"),
     fetchAllSupabaseRows<RawOrdenFabricacion>(
@@ -720,7 +774,25 @@ export async function getMoldesData(params: MoldQueryParams): Promise<MoldPayloa
     .filter((m) => (params.plant && params.plant !== "Todos" ? m.plant === params.plant : true))
     .sort((a, b) => b.accumulatedTurns - a.accumulatedTurns);
 
-  const availableMoldsCount = moldMasters.filter((m) => m.status === "Disponible").length;
+  // Próximos a desmanchar (App_Moldes): vueltas actuales = límite de desmanchado − 1,
+  // límite > 0 y distinto de 12, en cualquier estado del molde.
+  const proximosDesmanchar: MoldProximoDesmanchado[] = moldRows
+    .filter((m) => {
+      const limit = m.Vueltas_Desmanchado;
+      const turns = m.vueltas_actuales;
+      return limit !== null && turns !== null && limit > 0 && limit !== 12 && turns === limit - 1;
+    })
+    .map((m) => ({
+      id: m.id,
+      serial: cleanText(m.serial) || "Sin código",
+      name: cleanText(m.nombre_articulo) || "Sin nombre",
+      status: cleanText(m.estado) || "Indefinido",
+      currentTurns: Number(m.vueltas_actuales),
+      desmanchadoLimit: Number(m.Vueltas_Desmanchado),
+    }))
+    .sort((a, b) => a.serial.localeCompare(b.serial));
+
+  const availableMoldsCount =moldMasters.filter((m) => m.status === "Disponible").length;
   const activeMoldsCount = moldMasters.filter((m) => !m.status.toLowerCase().includes("destruido")).length;
   const totalAccumulatedTurns = moldMasters.reduce((sum, m) => sum + m.accumulatedTurns, 0);
   const turnsPerRepair = periodRows.length > 0 ? totalAccumulatedTurns / periodRows.length : 0;
@@ -815,11 +887,13 @@ export async function getMoldesData(params: MoldQueryParams): Promise<MoldPayloa
     fabricatedUnits,
     monthly,
     topCriticalMolds: moldMasters.slice(0, 30),
+    proximosDesmanchar,
   };
 
   return {
     rows: sortedForDetail.slice(startIdx, startIdx + pageSize),
-    periodRows: sortedForDetail.slice(0, 200),
+    // Todas las órdenes del período (tope de seguridad) para que los filtros de la tabla las recorran completas.
+    periodRows: sortedForDetail.slice(0, 2000),
     molds: moldMasters.slice(0, 50),
     years,
     pagination: { page, pageSize, total, totalPages },

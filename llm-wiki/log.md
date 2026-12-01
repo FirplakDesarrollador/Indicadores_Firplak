@@ -1,5 +1,13 @@
 # Registro de mantenimiento
 
+## [2026-11-30] feat | Paridad BI Moldes con App_Moldes
+
+- Índice de indisponibilidad alineado con App_Moldes: unión de días-calendario fuera, incluye `Entregado` y denominador = días del período hasta hoy (`diasPeriodo`). Ver [bi/moldes.md](bi/moldes.md) D5.
+- Nueva tabla "Moldes próximos a desmanchar" (`moldes.Vueltas_Desmanchado`) en la pestaña Vueltas y Programación.
+- Nuevo registro diario de reparación especial (`indicadores_fabricacion_moldes`) con sesión del responsable para respetar RLS: `lib/moldes/diarios.ts`, `app/api/moldes/diarios/`, `components/moldes/DailySpecialIndicators.tsx`.
+- Todos los desplegables de `/moldes` usan `components/dashboard/SearchableSelect.tsx` (selección única con buscador, sin tildes ni mayúsculas).
+- La tabla "Comprometidos y entregados" tiene filtros de visualización por Estado, Etiqueta y Cumple, con paginación de 50; el API envía hasta 2.000 órdenes del período (`periodRows`) para que los filtros las recorran completas.
+
 ## [2026-11-18] refactor | Remodelación BI Moldes con referencia App_Moldes
 
 - Se alineó `lib/moldes/` (`types.ts`, `service.ts`), `app/api/moldes/route.ts` y `components/MoldesDashboard.tsx` con la lógica vigente de `FirplakDesarrollador/App_Moldes` (`indicators.service.ts`).

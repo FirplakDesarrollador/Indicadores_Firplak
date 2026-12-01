@@ -57,8 +57,19 @@ export type MoldIndisponibilityRefRow = {
   enReparacionActual: number;
   totalDiasFuera: number;
   promedioDiasFuera: number;
-  daysInMonth: number;
+  /** Días del período evaluado (inicio → min(fin, hoy)): denominador del índice. */
+  diasPeriodo: number;
   indice: number;
+};
+
+/** Molde al que le falta una vuelta para alcanzar su límite de desmanchado (App_Moldes). */
+export type MoldProximoDesmanchado = {
+  id: number;
+  serial: string;
+  name: string;
+  status: string;
+  currentTurns: number;
+  desmanchadoLimit: number;
 };
 
 export type MoldRapidaSummary = {
@@ -113,6 +124,7 @@ export type MoldSummary = {
   fabricatedUnits: number;
   monthly: MoldMonthlyItem[];
   topCriticalMolds: MoldMasterRow[];
+  proximosDesmanchar: MoldProximoDesmanchado[];
 };
 
 export type MoldFilterOptions = {

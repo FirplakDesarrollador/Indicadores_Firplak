@@ -163,6 +163,12 @@ El reporte tiene **14 páginas visibles**:
   - **Índice de Indisponibilidad por referencia** (`nombre_articulo` sobre moldes no destruidos, días solapados en rango).
   - **Pareto de defectos** Top 10 con curva `% acumulado`.
 
+- **D5 (2026-11-30):** Paridad con App_Moldes revisada contra `indicators.service.ts`, `dailyIndicators.service.ts` y `molds.service.ts`:
+  - **Índice de indisponibilidad** corregido: días-calendario distintos fuera (unión de intervalos, sin contar un día dos veces), incluye eventos `Entregado` con fecha de entrega y divide entre los días del período (inicio → min(fin, hoy)), no entre los días del mes. Campo `diasPeriodo`.
+  - **Moldes próximos a desmanchar** (`summary.proximosDesmanchar`): `vueltas_actuales = Vueltas_Desmanchado − 1`, límite > 0 y ≠ 12, en cualquier estado. Pestaña "Vueltas y Programación".
+  - **Registro diario de reparación especial** en `indicadores_fabricacion_moldes` (planta `PRINCIPAL`), visible con la categoría "Reparación especial". Se guarda con la sesión de Supabase Auth del responsable (clave anon + JWT), nunca con la service role, para que apliquen RLS y el trigger `atribuir_guardado_indicadores_moldes` (solo Sara Aguilar y Brian Sánchez). Rango máximo 62 días.
+  - Se mantienen dos diferencias deliberadas frente a App_Moldes: en Rápida los entregados exigen entrega dentro del rango (App_Moldes no tiene límite inferior) y el nivel de servicio sin comprometidos se muestra como N/D en vez de 100 %.
+
 **Validación del dueño de negocio:** Alejandro Isaza — 2026-11-18 — Aprobadas D1, D2, D3, D4, peso `1/3` y unión en solo lectura.
 
 ## 2. Tabla de reporte y carga incremental
@@ -184,6 +190,7 @@ Parámetros: `anio`, `mes`, `planta`, `tipoReparacion`, `estado`, `defecto`, `re
 ## 4. Endpoint
 
 - Archivos tocados: `lib/moldes/types.ts`, `lib/moldes/supabase.ts`, `lib/moldes/service.ts`, `app/api/moldes/route.ts`.
+- Registro diario (D5): `lib/moldes/diarios.ts`, `app/api/moldes/diarios/route.ts` (`GET` operarios guardados, `POST` calcular y guardar) y `app/api/moldes/diarios/sesion/route.ts` (`POST` login del responsable, `GET` verificar, `DELETE` cerrar). Requiere `SUPABASE_MOLDES_ANON_KEY`. Guardado end-to-end: `pendiente` de prueba por un responsable.
 - Variables nuevas en `.env.example`: `SUPABASE_MOLDES_URL`, `SUPABASE_MOLDES_ANON_KEY`, `SUPABASE_MOLDES_SERVICE_ROLE_KEY`.
 - Prueba contra la base: 2026-11-18 — `SERVICE_ROLE_KEY` validada (`200 OK`) contra `vuiuorjzonpyobpelyld.supabase.co`.
 
