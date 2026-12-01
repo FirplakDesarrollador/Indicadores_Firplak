@@ -1,7 +1,10 @@
 ---
 status: active
-updated: 2026-11-11
+updated: 2026-11-30
 sources:
+  - ../../sql/facturacion-diaria/02_refresh_bajo_demanda.sql
+  - ../../docs/facturacion-refresh.md
+  - ../../../reporting-api/src/report-refresh.ts
   - ../../components/FacturacionDashboard.tsx
   - ../../components/EntregasDetalleDashboard.tsx
   - ../../components/MetasComercialesDashboard.tsx
@@ -31,6 +34,14 @@ Cambios pedidos por el desarrollador (Daniel Jimenez) el 2026-11-09 sobre `/fact
 | 7 | Detalle de entregas | `/facturacion-diaria/entregas`: líneas paginadas con filtros (periodo, mes, búsqueda, empresa, subgrupo, grupo) y panel lateral. |
 | 8 | Devoluciones y NC de devoluciones en entregas | Nuevo `SP_Generar_Informe_Entregas` ([script](../../sql/facturacion-diaria/01_informe_entregas_devoluciones.sql)); ver [Entregas con devoluciones](#entregas-con-devoluciones). Ejecución `pendiente`. |
 | 9 | Quitar Cliente, agregar Subgrupo de cliente (después de Grupo de cliente) | `SubgrupoCliente` en `Informe_ventas` y, con el punto 8, en `Informe_entregas`. Parámetro `subgrupoCliente` en los dos endpoints. |
+
+## Actualización bajo demanda (2026-11-30)
+
+Cambio autorizado por el desarrollador: refresco incremental por petición con vigencia de 60 segundos para facturación y entregas, compartiendo cargas simultáneas. SQL conserva el estado UTC y serializa la carga con los jobs cuando estos se cambien a los coordinadores. El frontend agrega **Actualizar** a la vista principal y distingue la hora de consulta (`updatedAt`) de la última carga exitosa (`loadedAt`). Las descargas también solicitan refresco.
+
+La hora se presenta debajo del título con [`DataFreshnessStatus`](../../components/dashboard/DataFreshnessStatus.tsx): un único mensaje compacto con fecha y segundos en hora de Colombia, usando la carga más antigua de facturación y entregas. Cada detalle usa su fuente. Por solicitud del desarrollador se retiran tarjetas, horas separadas y hora de consulta. Maneja carga en curso, error y hora no disponible si alguna fuente no informa una carga válida. Paquete vigente `reporting-api-facturacion-refresh-20261130-sincronizada.zip`, basado en la versión publicada `deploy/2026-11-30` más `origin/main` y el refresco local. El ZIP anterior queda obsoleto porque partía del 24 de noviembre. Contenido y pasos en el [runbook](../../docs/facturacion-refresh.md#paquete-para-subir-al-servidor-2026-11-30).
+
+**Pendiente de ejecutar y validar en el servidor:** instalar el [script SQL](../../sql/facturacion-diaria/02_refresh_bajo_demanda.sql), verificar los SP instalados, coordinar todos los jobs y llamadas manuales, conceder `EXECUTE`, desplegar y habilitar `REPORT_COMMERCIAL_REFRESH_ENABLED=true` en la API. Sin esa variable, la API mantiene la carga programada anterior. Validación, diagnóstico y rollback en el [runbook de actualización](../../docs/facturacion-refresh.md). No se afirma funcionamiento en producción.
 
 ## Metas por segmento (Nacional / Exterior)
 

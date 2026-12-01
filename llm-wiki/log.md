@@ -1050,3 +1050,50 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Detalle y Excel: una fila por documento también en OV y tránsito (API agrupa por Etapa + DocEntry; `detailGroupedBy`). Paquete `reporting-api-dist-90eb062-consolidado-documento.zip` sobre `deploy/2026-11-24b`; `pendiente` despliegue.
 - Detalle por documento desplegado y verificado: registros = documentos de cada tarjeta en las tres etapas y las dos vistas; Excel de OV 54 filas / 387,72 M.
 - Commits: reporting-api `a2ffe15` y rama `deploy/2026-11-30` (idéntica a lo desplegado; base para los próximos despliegues).
+
+## [2026-11-30] implementación | Actualización de facturación bajo demanda
+
+- Autorizado por el desarrollador: refrescar facturación y entregas por petición con vigencia de 60 segundos y coordinación de cargas simultáneas.
+- API: nuevo `src/report-refresh.ts`, integrado después de autenticación y antes de consultas/descargas; estado de carga y bloqueo entre procesos en SQL. Variables de habilitación y vigencia en `.env.example`. Cambios aplicados al repositorio vecino con permiso de escritura; sin commit ni despliegue.
+- SQL preparado: [`02_refresh_bajo_demanda.sql`](../sql/facturacion-diaria/02_refresh_bajo_demanda.sql), con tabla de estado, transacción, `sp_getapplock`, SP coordinador y wrappers para los jobs. No ejecutado. Es obligatorio cambiar las llamadas de jobs y manuales para compartir el bloqueo.
+- Portal: botón **Actualizar** en la vista principal; `loadedAt` separado de la hora de consulta, compatibilidad con la API anterior y protección contra respuestas de consultas anteriores que llegan tarde.
+- Validación local: TypeScript del frontend/API, cuatro pruebas Node de concurrencia y errores y lint del portal aprobados. El lint excluye el checkout temporal ignorado de la API (contenía un warning previo en `xlsx.ts`). Sin prueba contra SQL Server ni medición de la incremental instalada.
+- Activación pendiente: revisar contratos de los SP instalados, coordinar jobs, conceder permisos, medir duración y desplegar/habilitar la API. Validación, diagnóstico y rollback en [`docs/facturacion-refresh.md`](../docs/facturacion-refresh.md); ficha actualizada en [Facturación diaria](bi/facturacion-diaria.md).
+
+## [2026-11-30] entrega | ZIP de API y hora de carga visible
+
+- Por solicitud del desarrollador, se prepara `reporting-api-facturacion-refresh-20261130.zip`: `dist/` compilado desde el repositorio vecino, fuentes, pruebas, paquetes, `.env.example`, SQL, instrucciones y manifiesto SHA-256. Se excluyen secretos, `.env` reales y dependencias instaladas. El paquete conserva todas las rutas de la copia local actual; no se despliega desde esta sesión.
+- Nuevo [`DataFreshnessStatus`](../components/dashboard/DataFreshnessStatus.tsx) debajo del título del dashboard y sus detalles: carga por fuente, fecha y segundos en hora de Colombia; estados de consulta en curso, error y hora no disponible. Se retiran las horas duplicadas del pie de página.
+- Validación: compilación de API y TypeScript del portal, lint del portal y cuatro pruebas de API aprobadas. Se genera una vista estática con el componente real; la revisión visual por navegador no pudo realizarse porque el servicio nativo de Computer Use no estaba disponible. Activación y pruebas contra SQL Server siguen pendientes.
+
+## [2026-11-30] diagnostico | Cambio visual ausente en localhost
+
+- El desarrollador confirma que revisa localhost. El puerto 3000 servia una compilacion del 24 de noviembre sin el componente nuevo; el manifiesto HTTP coincidia exactamente con `.next/static/<BUILD_ID>/_buildManifest.js` de este repositorio.
+- Se detuvo exclusivamente ese servidor Node y se inicio `next dev --port 3000` desde el proyecto. Comprobacion HTTP: `/login` responde 200 con cliente de desarrollo de Next.js. La vista autenticada queda pendiente de recarga y comprobacion en la sesion del desarrollador; no se afirma revision visual.
+- Documentada la diferencia entre `npm start` (compilacion previa) y `npm run dev` en [la guia](../docs/facturacion-refresh.md#si-no-aparece-en-localhost). No se publico ni se modifico la API o SQL en este diagnostico.
+
+## [2026-11-30] sincronizacion | Base publicada antes del refresco de facturacion
+
+- A solicitud del desarrollador, se descargaron los remotos vigentes. Portal: 19 commits integrados por fast-forward hasta `desarrollador/main` (`0a16420`); se conservaron los cambios de facturacion. El remoto antiguo `origin` del portal devuelve Repository not found; `desarrollador` es el remoto vigente accesible.
+- API: seis commits desde `c8b0a42` hasta la base publicada `origin/deploy/2026-11-30` (`f45f6a1`). Nueva rama local `deploy/2026-11-30-facturacion-refresh`; se integra tambien `origin/main` (`af91a90`) con merge `5543845`, sin modificar el SQL de consultas de la base publicada. El refresco de facturacion permanece como cambio local.
+- Se guardaron stashes de respaldo de los cambios de esta tarea, sin secretos ni los Excel/pbi_LdeM del desarrollador. Al reaplicar, el unico conflicto fue `llm-wiki/log.md`: se conservaron ambas secuencias de entradas.
+- Se sustituye como entrega vigente el ZIP anterior por `reporting-api-facturacion-refresh-20261130-sincronizada.zip`. Incluye API compilada, fuentes, pruebas, SQL, instrucciones, `VERSION.json` y `MANIFEST.sha256`; conserva las 17 rutas de la base publicada y `detailGroupedBy: documento`. El ZIP anterior queda obsoleto y se conserva como respaldo.
+- Validacion: compilacion de la API, TypeScript y lint del portal y cuatro pruebas sobre el ZIP extraido aprobados. Pendientes: ejecucion del SQL, permisos, coordinacion de jobs y despliegue en el servidor. No se hizo push ni publicacion.
+
+## [2026-11-30] diagnostico | Permiso EXECUTE del refresco comercial
+
+- Log aportado por el desarrollador desde `C:\Apps\reporting-api` en ITPLAKINFO: primero error 2812 (SP no encontrado); las ultimas entradas son error 229, permiso EXECUTE denegado sobre `Planos_Symphony.dbo.sp_Refrescar_Informe_Comercial`. Afecta facturacion y entregas.
+- El ejemplo GRANT del SQL de instalacion esta comentado. Se indica conceder EXECUTE al usuario real de la API con una cuenta administradora; `informes` es el nombre documentado, pendiente de confirmar en ese servidor. Actualizado el [diagnostico](../docs/facturacion-refresh.md#diagnostico-y-rollback). No se ejecutaron comandos en SQL Server; resolucion pendiente de comprobacion por el desarrollador.
+
+## [2026-11-30] ajuste | Una sola hora de actualizacion en el portal
+
+- El desarrollador confirma que el error de permisos del refresco quedo resuelto. No se hizo una comprobacion independiente contra SQL Server.
+- Por su solicitud, `DataFreshnessStatus` pasa a un solo mensaje compacto de fecha y hora de Colombia, sin tarjetas ni hora de consulta. Usa la carga mas antigua entre las fuentes mostradas; si alguna no informa una fecha valida, no presenta una hora comun. Cada detalle usa su propia fuente.
+- Cambios solo en el frontend; no requiere un ZIP nuevo de API ni cambios de SQL. TypeScript y lint del portal aprobados. Actualizadas [la ficha](bi/facturacion-diaria.md) y [la guia](../docs/facturacion-refresh.md).
+
+## [2026-11-30] entrega | Cambios de facturacion en GitHub
+
+- El desarrollador autoriza subir los cambios de facturacion y el ZIP vigente; los siete Excel preexistentes quedan locales, junto con el ZIP obsoleto.
+- API: commit `c35b356` subido a [deploy/2026-11-30-facturacion-refresh](https://github.com/Firplak/firplak-reporting-api/tree/deploy/2026-11-30-facturacion-refresh), con fuentes, pruebas, `.env.example`, SQL, guia y ZIP sincronizado.
+- Portal: entrega preparada en `feat/facturacion-refresh`, con la hora compacta, carga y errores, contratos y wiki. Destino: remoto `desarrollador` del portal. La publicacion de ramas no implica merge a main ni despliegue del frontend.
+- TypeScript y lint del portal y compilacion/cuatro pruebas de la API aprobados antes de subir. No se incluyen configuraciones secretas ni dependencias instaladas.
