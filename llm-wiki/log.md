@@ -1081,3 +1081,12 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Detalle y Excel: una fila por documento también en OV y tránsito (API agrupa por Etapa + DocEntry; `detailGroupedBy`). Paquete `reporting-api-dist-90eb062-consolidado-documento.zip` sobre `deploy/2026-11-24b`; `pendiente` despliegue.
 - Detalle por documento desplegado y verificado: registros = documentos de cada tarjeta en las tres etapas y las dos vistas; Excel de OV 54 filas / 387,72 M.
 - Commits: reporting-api `a2ffe15` y rama `deploy/2026-11-30` (idéntica a lo desplegado; base para los próximos despliegues).
+
+## [2026-12-01] fix | Validación local del portal y plantilla de entorno
+
+- Se excluyó `reporting-api/` del lint y TypeScript del frontend: la copia local del repositorio independiente provocaba 4 errores y 5 advertencias ajenos al portal.
+- Se completó `.env.example` con autenticación del portal, variables específicas de Planner y el alias heredado `SUPABASE_SERVICE_ROLE_KEY`, sin valores secretos.
+- Validación: `npm run lint` y `npm run build` terminaron correctamente. El build inicial falló con `no direct app page entry found for /_not-found`; al detener el `next dev` que compartía `.next`, el build completo pasó. Servidor reiniciado en `http://127.0.0.1:3000`.
+- Pruebas HTTP locales: 15 correctas; login 200 con botón Microsoft, portal/Moldes/callback sin código redirigen al login y 11 APIs devuelven 401 sin sesión.
+- Pendiente: inicio de sesión Microsoft y consultas autenticadas a Supabase/Reporting API; estas pruebas no verifican credenciales remotas, permisos por usuario ni conciliación de datos. No se inspeccionaron ni modificaron valores de `.env.local`.
+- Evidencia: [configuración ESLint](../eslint.config.mjs), [TypeScript](../tsconfig.json), [plantilla](../.env.example) y [runbook](operations/runbook.md).
