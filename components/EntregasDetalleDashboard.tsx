@@ -1,13 +1,14 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronRight, Database, Download, Filter, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import DataFreshnessStatus from "@/components/dashboard/DataFreshnessStatus";
 import FilterSelect from "@/components/dashboard/FilterSelect";
 import TablePager from "@/components/dashboard/TablePager";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { billingNavigation } from "@/lib/dashboard/navigation";
-import { dateValue, formatCurrency, formatDate, formatDateTime, formatMonthName, formatNumber } from "@/lib/dashboard/format";
+import { dateValue, formatCurrency, formatDate, formatMonthName, formatNumber } from "@/lib/dashboard/format";
 import { toOptions, uniqueSorted } from "@/lib/dashboard/options";
 import { type DeliveryPayload, type DeliveryRow, type DeliverySummary, deliveryNet } from "@/lib/facturacion/types";
 import { companies } from "@/lib/metas/targets";
@@ -64,7 +65,8 @@ export default function EntregasDetalleDashboard() {
   const [availableYears, setAvailableYears] = useState<number[]>([]);
   const [options, setOptions] = useState<DeliveryPayload["filterOptions"] | null>(null);
   const [pagination, setPagination] = useState({ page: 1, pageSize, total: 0, totalPages: 1 });
-  const [lastUpdated, setLastUpdated] = useState("");
+  const loadSequence = useRef(0);
+  const [loadedAt, setLoadedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [appliedFilters, setAppliedFilters] = useState<DeliveryFilters>(initialFilters);
@@ -73,28 +75,32 @@ export default function EntregasDetalleDashboard() {
   const [selectedRow, setSelectedRow] = useState<DeliveryRow | null>(null);
 
   const loadData = useCallback(async (targetPage = 1) => {
+    const sequence = ++loadSequence.current;
     setLoading(true);
+    setLoadedAt(null);
     try {
       const params = filterParams(appliedFilters);
       params.set("page", String(targetPage));
       params.set("pageSize", String(pageSize));
       const response = await fetch(`/api/entregas?${params.toString()}`, { cache: "no-store" });
       const payload = await readJsonPayload<DeliveryPayload & { error?: string }>(response, "La API de entregas");
+      if (sequence !== loadSequence.current) return;
       if (!response.ok) throw new Error(payload.error ?? "No fue posible cargar las entregas.");
       setRows(payload.rows);
       setSummary(payload.summary ?? null);
       setAvailableYears(payload.years ?? []);
       setOptions(payload.filterOptions ?? null);
       setPagination(payload.pagination ?? { page: targetPage, pageSize, total: payload.rows.length, totalPages: 1 });
-      setLastUpdated(payload.updatedAt);
+      setLoadedAt(payload.loadedAt ?? null);
       setError("");
     } catch (loadError) {
+      if (sequence !== loadSequence.current) return;
       setRows([]);
       setSummary(null);
       setPagination({ page: 1, pageSize, total: 0, totalPages: 1 });
       setError(loadError instanceof Error ? loadError.message : "No fue posible cargar las entregas.");
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }, [appliedFilters]);
 
@@ -167,6 +173,7 @@ export default function EntregasDetalleDashboard() {
 
   return <DashboardShell navigation={billingNavigation} activeHref="/facturacion-diaria/entregas" title="Detalle de entregas" className="billing-shell-detail" overlay={detailDrawer}>
     <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> COMERCIAL</div><h1>Detalle de entregas</h1><p>Entregas, devoluciones y notas crédito de devolución por línea, con su valor sin IVA.</p></div><div className="billing-heading-actions"><a className="billing-secondary-button billing-download-button" href={exportHref} download aria-label="Descargar en Excel las entregas con los filtros aplicados"><Download size={16} /> Descargar</a><button className="billing-secondary-button" onClick={() => setShowFilters((visible) => !visible)}><SlidersHorizontal size={16} /> Filtros</button></div></div>
+    <DataFreshnessStatus reports={[{ label: "Entregas", loadedAt }]} loading={loading} error={Boolean(error)} />
     <form className="billing-filterbar" onSubmit={applyFilters}>
       <div className="billing-filterbar-primary">
         <label><CalendarDays size={15} /><span>Periodo</span><select value={draftFilters.year} onChange={(event) => updateDraft("year")(event.target.value)}><option value="Todos">Todos los años</option>{years.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
@@ -202,6 +209,6 @@ export default function EntregasDetalleDashboard() {
       </table></div>
       <TablePager shown={rows.length} total={pagination.total} page={pagination.page} totalPages={pagination.totalPages} loading={loading} noun="líneas" onPageChange={changePage} />
     </section>
-    <footer className="billing-footer"><span>{lastUpdated ? `Actualizado ${formatDateTime(lastUpdated)}` : "Actualización automática"}</span><span>Firplak · Portal interno</span></footer>
+    <footer className="billing-footer"><span>Firplak · Portal interno</span></footer>
   </DashboardShell>;
 }
