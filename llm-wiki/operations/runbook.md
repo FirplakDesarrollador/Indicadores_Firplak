@@ -1,8 +1,11 @@
 ---
 status: active
-updated: 2026-10-26
+updated: 2026-12-01
 sources:
   - ../../README.md
+  - ../../.env.example
+  - ../../eslint.config.mjs
+  - ../../tsconfig.json
   - https://github.com/Firplak/firplak-reporting-api/blob/main/README.md
   - ../../app/api/facturacion-diaria/route.ts
 ---
@@ -17,6 +20,16 @@ Frontend:
 npm install
 npm run dev
 ```
+
+La plantilla [`.env.example`](../../.env.example) enumera la configuración de autenticación del portal, Planner, Reporting API y Moldes. Los valores reales permanecen en `.env.local`, excluido de Git. Las variables públicas de autenticación usan `NEXT_PUBLIC_`; las claves de servicio y el token de la API permanecen en el servidor. El alias `SUPABASE_SERVICE_ROLE_KEY` se usa como fallback de Planner en [`lib/supabase.ts`](../../lib/supabase.ts); preferir `SUPABASE_PLANNER_SERVICE_ROLE_KEY` para identificar su proyecto.
+
+### Validación local
+
+Ejecutar `npm run lint` y `npm run build`. Antes de compilar, detener `npm run dev`: ambos procesos usan `.next` y pueden interferir, causando errores internos como `no direct app page entry found for /_not-found`. Reiniciar el servidor de desarrollo al terminar. El lint y TypeScript excluyen `reporting-api/`, que pertenece al repositorio independiente y debe validarse allí.
+
+Un build correcto no verifica los datos remotos ni los permisos de una sesión. Para la validación funcional, iniciar sesión con Microsoft y comprobar los informes autorizados, las consultas de Moldes y el registro diario con una cuenta responsable. No guardar datos de prueba en producción.
+
+Rollback de esta configuración: revertir el commit que modifica `eslint.config.mjs`, `tsconfig.json` y `.env.example`; no reemplazar `.env.local` ni los valores configurados en Vercel. Si reaparecen errores de archivos bajo `reporting-api/`, comprobar las exclusiones de ambos validadores.
 
 Reporting API, si se ejecuta localmente, desde su repositorio separado:
 

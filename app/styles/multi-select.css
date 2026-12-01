@@ -32,3 +32,10 @@
 .multi-select-footer button { background: transparent; border: 0; border-radius: var(--radius-sm); color: var(--color-accent-text); cursor: pointer; font: inherit; font-size: .8125rem; font-weight: 600; min-height: 36px; padding: 0 var(--space-2); }
 .multi-select-footer button:hover:not(:disabled) { background: var(--color-surface-muted); }
 .multi-select-footer button:disabled { cursor: default; opacity: .45; }
+
+/* Selección única con buscador (components/dashboard/SearchableSelect.tsx) */
+.searchable-select-option { align-items: center; border-radius: var(--radius-sm); color: var(--color-text); cursor: pointer; display: flex; font-size: .875rem; gap: var(--space-2); justify-content: space-between; min-height: var(--control-height); padding: var(--space-1) var(--space-2); }
+.searchable-select-option.is-active { background: var(--color-surface-muted); }
+.searchable-select-option.is-selected { color: var(--navy-700); font-weight: 600; }
+.searchable-select-option svg { color: var(--navy-700); flex: none; }
+.searchable-select-ref { min-width: 260px; max-width: 100%; }

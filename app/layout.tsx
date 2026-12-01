@@ -6,6 +6,7 @@ import "./styles/portal.css";
 import "./styles/billing.css";
 import "./styles/credit-notes.css";
 import "./styles/product-cost.css";
+import "./styles/moldes.css";
 import "./styles/commercial.css";
 import "./styles/multi-select.css";
 import "./styles/ns-plants.css";

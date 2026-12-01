@@ -1,5 +1,36 @@
 # Registro de mantenimiento
 
+## [2026-11-30] feat | Paridad BI Moldes con App_Moldes
+
+- Índice de indisponibilidad alineado con App_Moldes: unión de días-calendario fuera, incluye `Entregado` y denominador = días del período hasta hoy (`diasPeriodo`). Ver [bi/moldes.md](bi/moldes.md) D5.
+- Nueva tabla "Moldes próximos a desmanchar" (`moldes.Vueltas_Desmanchado`) en la pestaña Vueltas y Programación.
+- Nuevo registro diario de reparación especial (`indicadores_fabricacion_moldes`) con sesión del responsable para respetar RLS: `lib/moldes/diarios.ts`, `app/api/moldes/diarios/`, `components/moldes/DailySpecialIndicators.tsx`.
+- Todos los desplegables de `/moldes` usan `components/dashboard/SearchableSelect.tsx` (selección única con buscador, sin tildes ni mayúsculas).
+- La tabla "Comprometidos y entregados" tiene filtros de visualización por Estado, Etiqueta y Cumple, con paginación de 50; el API envía hasta 2.000 órdenes del período (`periodRows`) para que los filtros las recorran completas.
+
+## [2026-11-18] refactor | Remodelación BI Moldes con referencia App_Moldes
+
+- Se alineó `lib/moldes/` (`types.ts`, `service.ts`), `app/api/moldes/route.ts` y `components/MoldesDashboard.tsx` con la lógica vigente de `FirplakDesarrollador/App_Moldes` (`indicators.service.ts`).
+- Se implementó deduplicación `codigo_molde|fecha_entrada`, filtro por rango de fechas (`desde`/`hasta`) y 5 categorías canónicas, modo dedicado de Reparación Rápida (pesos MS/FV/Desmanchado MS/Desmanchado FV/Brillado y metas 24/día y 3.4 HH), Pareto Top 10 e Índice de Indisponibilidad por referencia.
+
+## [2026-11-18] feat | Implementación BI Moldes (Fases 2 a 5)
+
+- Se conectó Supabase Moldes (`vuiuorjzonpyobpelyld.supabase.co`) en solo lectura mediante `SUPABASE_MOLDES_URL` y `SUPABASE_MOLDES_SERVICE_ROLE_KEY`.
+- Se creó `lib/moldes/` (`types.ts`, `supabase.ts`, `service.ts`) y `app/api/moldes/route.ts` unificando `BD_moldes` + `base_datos_historico_moldes` (deduplicado por `repair_event_id` y claves M), junto con `moldes`, `planta_moldes`, `Defectos_moldes` y `ordenes_fabricacion`.
+- Se implementó `components/MoldesDashboard.tsx`, `app/styles/moldes.css`, `/moldes` (4 pestañas temáticas D1 y conteos D2, con reglas de cálculo visibles bajo cada indicador de nivel de servicio) y `/moldes/detalle` (historial y auditoría con drawer).
+- Se registró `moldes` en `lib/reports.ts` y `lib/dashboard/navigation.ts`.
+
+## [2026-11-17] bi | Inicio de migración BI Moldes (Fase 0)
+
+- Se creó la rama `bi/moldes` desde `main` (`07643ee`).
+- Se copió el proyecto `.pbip` (`BI Moldes 2025 publicar`) a `bi-origen/moldes/` con `.gitignore` excluyendo `.pbi/localSettings.json` y `.pbi/cache.abf`.
+- Se creó la ficha inicial `llm-wiki/bi/moldes.md` (fase 0; dueño y desarrollador responsable: Alejandro Isaza; prioridad Media; origen reportado: Supabase) y se enlazó en `llm-wiki/index.md`.
+
+## [2026-11-17] bi | Análisis BI Moldes (Fase 1)
+
+- Se analizaron las 7 tablas de origen, relaciones, columnas calculadas, 17 medidas DAX (15 en uso y 2 sin uso), 14 páginas de visuales y ausencia de RLS en `BI Moldes 2025 publicar`.
+- Hallazgo clave: en el `.pbip`, solo `query_ordenes_fabricacion` consulta Supabase; las otras 6 tablas consultan listas de SharePoint (`FPKMoldesModelosyPrototipos` y `FPKPRODUCCIN`). Pendiente confirmar tablas equivalentes en `vuiuorjzonpyobpelyld.supabase.co` y validación de reglas por Alejandro Isaza.
+
 ## [2026-11-12] merge | Integración de main en Ale
 
 - Se sincronizó la rama local `main` con `origin/main` (PRs #1 a #11) y se fusionó en `Ale`.
@@ -1097,3 +1128,12 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - API: commit `c35b356` subido a [deploy/2026-11-30-facturacion-refresh](https://github.com/Firplak/firplak-reporting-api/tree/deploy/2026-11-30-facturacion-refresh), con fuentes, pruebas, `.env.example`, SQL, guia y ZIP sincronizado.
 - Portal: entrega preparada en `feat/facturacion-refresh`, con la hora compacta, carga y errores, contratos y wiki. Destino: remoto `desarrollador` del portal. La publicacion de ramas no implica merge a main ni despliegue del frontend.
 - TypeScript y lint del portal y compilacion/cuatro pruebas de la API aprobados antes de subir. No se incluyen configuraciones secretas ni dependencias instaladas.
+
+## [2026-12-01] fix | Validación local del portal y plantilla de entorno
+
+- Se excluyó `reporting-api/` del lint y TypeScript del frontend: la copia local del repositorio independiente provocaba 4 errores y 5 advertencias ajenos al portal.
+- Se completó `.env.example` con autenticación del portal, variables específicas de Planner y el alias heredado `SUPABASE_SERVICE_ROLE_KEY`, sin valores secretos.
+- Validación: `npm run lint` y `npm run build` terminaron correctamente. El build inicial falló con `no direct app page entry found for /_not-found`; al detener el `next dev` que compartía `.next`, el build completo pasó. Servidor reiniciado en `http://127.0.0.1:3000`.
+- Pruebas HTTP locales: 15 correctas; login 200 con botón Microsoft, portal/Moldes/callback sin código redirigen al login y 11 APIs devuelven 401 sin sesión.
+- Pendiente: inicio de sesión Microsoft y consultas autenticadas a Supabase/Reporting API; estas pruebas no verifican credenciales remotas, permisos por usuario ni conciliación de datos. No se inspeccionaron ni modificaron valores de `.env.local`.
+- Evidencia: [configuración ESLint](../eslint.config.mjs), [TypeScript](../tsconfig.json), [plantilla](../.env.example) y [runbook](operations/runbook.md).
