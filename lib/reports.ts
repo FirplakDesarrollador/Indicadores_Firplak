@@ -1,4 +1,4 @@
-import { Boxes, ClipboardCheck, Factory, FileMinus, Gauge, Handshake, Layers, ReceiptText, Target, Wrench, type LucideIcon } from "lucide-react";
+import { Boxes, ClipboardCheck, Factory, FileMinus, Gauge, Handshake, Layers, ReceiptText, Target, Warehouse, Wrench, type LucideIcon } from "lucide-react";
 
 // Catálogo de informes del portal. El slug es el que se guarda en public.report_permissions.
 // Un informe nuevo no lo ve nadie hasta que un administrador lo agrega a un cargo o lo asigna a una persona en /admin/permisos.
@@ -136,6 +136,17 @@ export const reports: ReportDefinition[] = [
     icon: ClipboardCheck,
     pagePaths: ["/liberacion"],
     apiPaths: ["/api/liberacion"],
+  },
+  {
+    // Migración del Power BI "Inventario disponible" (dueña: Mayerly Marín Galeano): llm-wiki/bi/inventario-disponible.md.
+    slug: "inventario-disponible",
+    area: "logistica",
+    title: "Inventario disponible",
+    subtitle: "Unidades disponibles de producto terminado en PT-01 y en las salas",
+    href: "/inventario-disponible",
+    icon: Warehouse,
+    pagePaths: ["/inventario-disponible"],
+    apiPaths: ["/api/inventario-disponible"],
   },
 ];
 

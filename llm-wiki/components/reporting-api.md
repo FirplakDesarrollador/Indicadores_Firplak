@@ -88,6 +88,10 @@ Agregados el 2026-11-11 en la rama `feat/facturacion-metas-empresa`. Despliegue 
 - Los números salen de SQL como texto con punto decimal (`CONVERT(varchar(60), decimal(38, 6))`) y se escriben como celdas numéricas con formato `#,##0.00`. Las fechas se escriben como fecha de Excel (`yyyy-mm-dd`, tipo `date` agregado a `src/xlsx.ts`).
 - Código: `openBillingExport` (con `exportColumnFor`), `openDeliveryExport` y `deliveryExportColumns` en `src/db.ts`; `exportRoutes` y `streamXlsx` en `src/server.ts`.
 
+### `GET /api/v1/inventario-disponible`
+
+Agregado en la rama `inventario-disponible` de `Firplak/firplak-reporting-api` (commit `96a8bda`; sin pull request ni despliegue todavía, y validado contra la base real). Consulta `Informe_inventario_disponible` (`REPORT_INVENTARIO_DISPONIBLE_TABLE_SCHEMA=dbo`, `REPORT_INVENTARIO_DISPONIBLE_TABLE=Informe_inventario_disponible`), una foto del stock sin periodo que recarga cada 15 minutos `sp_Actualizar_Informe_inventario_disponible`. Parámetros, respuesta y errores (400 con `tipoHoja` o `tipoSala` inválidos): [ficha del BI](../bi/inventario-disponible.md#3-contrato-del-endpoint).
+
 ### `GET /api/v1/liberacion` y `POST /api/v1/liberacion/razones`
 
 Agregados en la rama `bi/liberacion` (módulo `src/liberacion.ts`, con sus tipos, como Estados Financieros) y desplegados el 2026-11-20 desde la rama local `deploy/2026-11-20` (paquete `reporting-api-dist-d5a34f6.zip`).

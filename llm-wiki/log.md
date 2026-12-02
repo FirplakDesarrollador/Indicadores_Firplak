@@ -1,5 +1,15 @@
 # Registro de mantenimiento
 
+## [2026-12-02] feat | Dashboard de Inventario disponible (fase 5)
+
+- Rama `bi/inventario-disponible` desde `main`: página `/inventario-disponible`, proxy `app/api/inventario-disponible/route.ts`, tipos en `lib/inventario-disponible/`, estilos `app/styles/inventory.css` y `components/InventarioDisponibleDashboard.tsx` (hojas PT-01 y Salas, filtros, tarjetas, barras por tipo TOC, familia y ciudad, tabla paginada y hora de la última recarga con aviso si pasan 45 minutos). Registrado en `lib/reports.ts` (área Logística) y `lib/dashboard/navigation.ts`.
+- `ShareList` acepta `formatValue` opcional (unidades en lugar de pesos); el comportamiento por defecto no cambia.
+- Scripts en `sql/inventario-disponible/`: tabla, SP de recarga completa (prefijos `VROP`, `VH`, `VBAN`, `VCOC`, `CGRI`, `VTIN`, `CROP`, `CBAN` y `CCOC` solo en PT-01; salas sin filtro de prefijo), job de 15 minutos y conciliación.
+- Modo demostración solo en desarrollo (`INVENTARIO_DISPONIBLE_DEMO=true`), con aviso visible; no se activa con `NODE_ENV=production`.
+- Validación: `npm run lint`, `tsc --noEmit` y `npm run build` sin errores; el proxy en modo demostración reproduce las cifras de referencia (PT-01 685 / 7.226; Salas 1.534 filas / 789 referencias / 3.783 unidades) y devuelve 400 con `tipoHoja` o `tipoSala` inválidos; capturas a 820 y 1440 px. Sin revisar con datos reales ni sesión.
+- Rollback: revertir el pull request y quitar el informe de `lib/reports.ts`; no hay cambios de esquema en el frontend.
+- Pendientes: job de 15 minutos en SQL Server Agent, comparar el SP del repositorio con el desplegado, pull requests de API y frontend, permiso en `/admin/permisos`, conciliación firmada por la dueña, VibeWorkFlow.
+
 ## [2026-11-30] feat | Paridad BI Moldes con App_Moldes
 
 - Índice de indisponibilidad alineado con App_Moldes: unión de días-calendario fuera, incluye `Entregado` y denominador = días del período hasta hoy (`diasPeriodo`). Ver [bi/moldes.md](bi/moldes.md) D5.

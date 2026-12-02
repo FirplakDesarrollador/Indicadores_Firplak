@@ -62,6 +62,7 @@ SP o proceso de actualización periódica
   - [NS Plantas](bi/ns-plantas.md): en migración (fase 2 aprobada el 2026-11-18: tabla `Informe_ns_plantas` cargada y jobs corriendo; contrato aprobado; endpoint desplegado; dashboard `/ns-plantas` construido, en revisión visual).
   - [PKT](bi/pkt.md): en migración, fase 1 cerrada el 2026-11-19 (validada por Dirección Financiera); fases 2 a 5 hechas (tabla, endpoint `/api/v1/pkt` y páginas `/pkt` y `/pkt/graficas`); fase 6 cerrada el 2026-11-23 (conciliación aprobada por Dirección Financiera); fase 7 (despliegue) en curso. PKT consolidado Firplak + Viventta con saldos contables de SAP y ventas de `Informe_ventas`. Prioridad baja.
   - [Liberación](bi/liberacion.md): en migración (fase 7: tablas, envío de razones desde Supabase, API y dashboard listos; conciliación de septiembre a noviembre de 2026 igual al Power BI; en `main` y con permiso asignado; conciliación firmada por Logística el 2026-11-25; faltan las respuestas a las 16 preguntas y retirar el Power BI).
+  - [Inventario disponible](bi/inventario-disponible.md): en migración (fases 2 y 4 hechas y validadas con la base real: tabla `Informe_inventario_disponible` y endpoint `/api/v1/inventario-disponible`; dashboard `/inventario-disponible` construido en la rama `bi/inventario-disponible` el 2026-12-02; pendientes: job de 15 minutos, pull requests, permisos, conciliación y despliegue).
 
 ### Proyectos
 
