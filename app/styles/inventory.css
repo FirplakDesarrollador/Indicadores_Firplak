@@ -3,16 +3,20 @@
 /* El orden de billing.css es de facturación; aquí manda el orden del DOM. */
 .inventory-shell .billing-content > * { order: 0; }
 
-/* Última actualización: visible y con aviso si la carga automática dejó de correr. */
-.inv-updated { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
+/* Encabezado más bajo que el h1 general de los dashboards. */
+.inventory-shell .billing-heading-row { gap: var(--space-2); }
+.inventory-shell .billing-heading-row h1 { font-size: 1.375rem; font-weight: 500; line-height: 1.2; margin: 0; }
+.inventory-shell .billing-heading-row p { font-size: .8125rem; line-height: 1.35; }
+
+/* Última actualización: una fila compacta, con el aviso en la misma línea si cabe. */
+.inv-updated { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 6px 10px; }
 .inv-updated > svg { color: var(--color-accent-text); flex: none; }
-.inv-updated > div { display: flex; flex-direction: column; min-width: 0; }
-.inv-updated strong { color: var(--color-text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
-.inv-updated > div span { color: var(--color-text); font-size: .9375rem; font-variant-numeric: tabular-nums; font-weight: 600; }
-.inv-updated small { color: var(--color-text-muted); font-size: .8125rem; }
+.inv-updated strong { color: var(--color-text-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.inv-updated > span { color: var(--color-text); font-size: .75rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.inv-updated small { color: var(--color-text-muted); font-size: .6875rem; }
 .inv-updated.stale { border-color: var(--warning); }
 .inv-updated.stale > svg { color: var(--warning); }
-.inv-stale-note { align-items: center; color: var(--warning); display: flex; flex-basis: 100%; font-size: .8125rem; font-weight: 600; gap: var(--space-2); }
+.inv-stale-note { align-items: center; color: var(--warning); display: flex; font-size: .6875rem; font-weight: 600; gap: 4px; margin: 0; }
 
 /* Aviso de datos de demostración (solo en desarrollo con INVENTARIO_DISPONIBLE_DEMO=true). */
 .inv-demo-banner { align-items: flex-start; background: rgb(138 100 32 / .08); border: 1px dashed var(--warning); border-radius: var(--radius-md); color: var(--warning); display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
@@ -24,37 +28,75 @@
 /* Hojas PT-01 y Salas. */
 .billing-tabs.inv-tabs { margin-top: 0; padding: 0; }
 
-/* Filtros: una fila que se ajusta al ancho disponible. */
-.inv-filters { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.inv-filters > label { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); display: flex; flex: 1 1 210px; gap: var(--space-2); min-height: var(--control-height); min-width: 0; padding: 0 var(--space-3); transition: border-color var(--duration-fast) var(--ease-out); }
-.inv-filters > label:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+/* Filtros bajos: una fila que se ajusta al ancho disponible. */
+.inventory-shell .billing-filterbar { padding: var(--space-2); }
+.inv-filters { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.inv-filters > label,
+.inventory-shell .inv-filters .billing-search { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); display: flex; flex: 1 1 160px; gap: 6px; min-height: 32px; min-width: 0; padding: 0 8px; transition: border-color var(--duration-fast) var(--ease-out); }
+.inventory-shell .inv-filters .billing-search { flex: 1 1 180px; grid-column: auto; margin: 0; padding-left: 2px; }
+.inv-filters > label:focus-within,
+.inventory-shell .inv-filters .billing-search:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .inv-filters > label svg { color: var(--color-accent-text); flex: none; }
-.inv-filters > label span { color: var(--color-text-muted); font-size: .8125rem; white-space: nowrap; }
-.inv-filters .billing-search { flex: 2 1 280px; grid-column: auto; }
-.inv-filter-actions { align-items: center; display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
-.inv-filter-actions > span { color: var(--color-text-muted); font-size: .8125rem; }
+.inv-filters > label span { color: var(--color-text-muted); font-size: .75rem; white-space: nowrap; }
+.inventory-shell .inv-filters select,
+.inventory-shell .inv-filters .billing-search input { font-size: .75rem; font-weight: 600; min-height: 0; }
+.inventory-shell .inv-filters .billing-search-button { height: 28px; width: 28px; }
+.inv-filter-actions { align-items: center; display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.inv-filter-actions > span { color: var(--color-text-muted); font-size: .75rem; }
+.inventory-shell .inv-filter-actions .billing-primary-button,
+.inventory-shell .inv-filter-actions .billing-reset-button,
+.inventory-shell .inv-download { font-size: .75rem; min-height: 32px; padding: 0 10px; }
+.inventory-shell .inv-download { flex: none; gap: 6px; }
 
-/* Tarjetas y desgloses. */
-.inv-metrics-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.inv-breakdown-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+/* Tarjetas compactas. */
+.inv-metrics-grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.inventory-shell .inv-metrics-grid .billing-metric-card { align-items: center; flex-direction: row; gap: var(--space-2); padding: 8px 12px; }
+.inventory-shell .inv-metrics-grid .billing-metric-icon { height: 28px; width: 28px; }
+.inventory-shell .inv-metrics-grid .billing-metric-icon svg { height: 16px; width: 16px; }
+.inventory-shell .inv-metrics-grid .billing-metric-copy span { font-size: .6875rem; letter-spacing: .06em; }
+.inventory-shell .inv-metrics-grid .billing-metric-copy strong { font-size: 1.25rem; margin-top: 0; }
+.inventory-shell .inv-metrics-grid .billing-metric-copy small { font-size: .6875rem; margin-top: 2px; }
+
+/* Desglose: la familia va en columnas; la ciudad de salas conserva las barras horizontales. */
+.inv-breakdown-grid { display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
+.inventory-shell .inv-family-panel { padding: var(--space-3); }
+.inv-columns { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 2px 8px; }
+.inv-column { display: flex; flex: 0 0 4.75rem; flex-direction: column; align-items: center; min-width: 0; }
+.inv-column-value { color: var(--color-text); font-size: .6875rem; font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1.2; text-align: center; }
+.inv-column-share, .inv-column-detail { color: var(--color-text-muted); font-size: .625rem; line-height: 1.2; text-align: center; }
+.inv-column-plot { background: var(--sage-50); border-radius: 6px; display: flex; align-items: flex-end; height: 7.5rem; margin: 4px 0; width: 1.25rem; }
+.inv-column-plot span { background: var(--navy-700); border-radius: 6px; display: block; min-height: 2px; width: 100%; }
+.inv-column-label { color: var(--color-text); display: -webkit-box; font-size: .6875rem; font-weight: 600; line-height: 1.2; max-width: 100%; overflow: hidden; text-align: center; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.inv-column-detail { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Tabla: billing.css oculta .billing-table-panel fuera de la vista de detalle y marca las filas como clicables. */
-.inv-table-panel { overflow: hidden; padding: var(--space-5) 0 0; }
-.inv-table-panel .billing-table-scroll { margin-top: var(--space-4); }
-.inv-table { min-width: 640px; }
-.inv-table.rooms { min-width: 960px; }
-.inv-table tbody tr { cursor: default; }
-.inv-table td:last-child, .inv-table th:last-child { white-space: nowrap; }
-
-/* Significado de cada tipo TOC bajo el desglose. */
-.inv-toc-legend { border-top: 1px solid var(--color-border); display: grid; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-4); }
-.inv-toc-legend div { display: flex; flex-wrap: wrap; font-size: .8125rem; gap: var(--space-1) var(--space-3); }
-.inv-toc-legend dt { color: var(--color-text); font-weight: 600; min-width: 72px; }
-.inv-toc-legend dd { color: var(--color-text-muted); margin: 0; }
+.inv-table-panel { overflow: hidden; padding: var(--space-4) 0 0; }
+.inv-table-panel .billing-table-scroll { margin-top: var(--space-3); overflow-x: auto; }
+.inventory-shell .billing-data-table.inv-table { min-width: 520px; width: 100%; }
+.inventory-shell .billing-data-table.inv-table.rooms { min-width: 720px; }
+.inventory-shell .inv-table tbody tr { cursor: default; }
+.inventory-shell .inv-table td { height: auto; vertical-align: middle; }
+.inventory-shell .billing-data-table.inv-table th:first-child,
+.inventory-shell .billing-data-table.inv-table td:first-child { left: auto; position: static; }
+.inventory-shell .inv-table th.inv-article,
+.inventory-shell .inv-table td.inv-article { max-width: 28rem; white-space: normal; width: 42%; }
+.inventory-shell .inv-table td.inv-article .billing-docnum { white-space: nowrap; }
+.inventory-shell .inv-table .inv-desc { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 3; line-height: 1.3; overflow: hidden; overflow-wrap: anywhere; white-space: normal; }
+.inventory-shell .inv-table th.inv-available,
+.inventory-shell .inv-table td.inv-available { background: var(--color-surface); box-shadow: -8px 0 8px rgb(50 67 84 / .06); min-width: 7.5rem; position: sticky; right: 0; white-space: nowrap; z-index: 2; }
+.inventory-shell .inv-table thead th.inv-available { background: var(--color-surface-muted); z-index: 3; }
+.inventory-shell .inv-table tbody tr:hover td.inv-available { background: var(--navy-50); }
 
 .inv-chip { background: var(--sage-50); border-radius: var(--radius-pill); color: var(--sage-800); display: inline-block; font-size: .75rem; font-weight: 600; padding: 2px 10px; white-space: nowrap; }
 
 @container (min-width: 960px) {
-  .inv-breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .inv-breakdown-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .inv-breakdown-grid:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 639px) {
+  .inventory-shell .billing-heading-row h1 { font-size: 1.2rem; }
+  .inv-column { flex-basis: 4.25rem; }
+  .inv-column-plot { height: 6.5rem; }
+  .inventory-shell .inv-table th.inv-article,
+  .inventory-shell .inv-table td.inv-article { max-width: 16rem; }
 }

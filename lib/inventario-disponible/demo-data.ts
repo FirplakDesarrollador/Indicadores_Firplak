@@ -4,14 +4,13 @@
 // El orden de magnitud sigue la carga validada el 2026-12-01: PT-01 685 referencias / 7.226 u;
 // SALA 1.534 filas / 789 artículos / 3.783 u (Disponible 919 filas / 2.865 u; Exhibición 615 filas / 918 u).
 // Borrar este archivo antes de producción es seguro: el proxy lo importa de forma dinámica y solo en demo.
+import { applyInventoryView, paginateRows, parsePage } from "./query";
 import type {
-  InventoryBreakdownItem,
   InventoryFilterOptions,
   InventoryPayload,
   InventoryRoomType,
   InventoryRow,
   InventorySheet,
-  InventorySummary,
   InventoryWarehouseOption,
 } from "./types";
 import { inventoryRoomTypes, inventorySheets } from "./types";
@@ -147,25 +146,17 @@ function buildRows(): InventoryRow[] {
 let cachedRows: InventoryRow[] | null = null;
 const demoRows = () => (cachedRows ??= buildRows());
 
-function breakdown(rows: InventoryRow[], key: (row: InventoryRow) => string | null): InventoryBreakdownItem[] {
-  const groups = new Map<string, { items: Set<string>; units: number }>();
-  for (const row of rows) {
-    const name = key(row);
-    if (!name) continue;
-    const group = groups.get(name) ?? { items: new Set<string>(), units: 0 };
-    group.items.add(row.itemCode);
-    group.units += row.available;
-    groups.set(name, group);
-  }
-  return [...groups.entries()]
-    .map(([name, group]) => ({ name, items: group.items.size, units: group.units }))
-    .sort((a, b) => b.units - a.units || a.name.localeCompare(b.name, "es"));
-}
-
 export type DemoResult = { status: 200; payload: InventoryPayload } | { status: 400; error: string };
+export type DemoDataset = {
+  status: 200;
+  sheet: InventorySheet;
+  rows: InventoryRow[];
+  filterOptions: InventoryFilterOptions;
+  updatedAt: string;
+};
 
-// Replica en memoria las reglas de la API real: 400 con valores inválidos, filtros sobre todo el conjunto, resumen sobre todo el filtro.
-export function buildDemoInventory(params: URLSearchParams): DemoResult {
+// Filas del filtro estructural (sin texto ni paginación). Código, descripción y orden los aplica el proxy.
+export function queryDemoInventory(params: URLSearchParams): DemoDataset | { status: 400; error: string } {
   const sheet = params.get("tipoHoja") || "PT-01";
   if (!inventorySheets.includes(sheet as InventorySheet)) return { status: 400, error: "tipoHoja no válido. Valores permitidos: PT-01, SALA" };
   const roomType = params.get("tipoSala") || "";
@@ -176,28 +167,13 @@ export function buildDemoInventory(params: URLSearchParams): DemoResult {
   const city = params.get("ciudad") || "";
   const family = params.get("familia") || "";
   const toc = params.get("tipoToc") || "";
-  const search = (params.get("search") || "").trim().toLowerCase();
-
   const filtered = sheetRows.filter((row) =>
     (sheet !== "SALA" || !roomType || row.roomType === roomType)
     && (!warehouse || row.warehouse === warehouse)
     && (!city || row.city === city)
     && (!family || row.family === family)
-    && (!toc || row.tocType === toc)
-    && (!search || row.itemCode.toLowerCase().includes(search) || row.item.toLowerCase().includes(search)));
+    && (!toc || row.tocType === toc));
 
-  const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
-  const pageSize = Math.min(200, Math.max(1, Number.parseInt(params.get("pageSize") ?? "50", 10) || 50));
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-
-  const summary: InventorySummary = {
-    units: filtered.reduce((sum, row) => sum + row.available, 0),
-    items: new Set(filtered.map((row) => row.itemCode)).size,
-    rows: filtered.length,
-    byTocType: breakdown(filtered, (row) => row.tocType),
-    byFamily: breakdown(filtered, (row) => row.family),
-    byCity: sheet === "SALA" ? breakdown(filtered, (row) => row.city) : [],
-  };
   const sorted = (values: Array<string | null>) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "es"));
   const filterOptions: InventoryFilterOptions = {
     families: sorted(sheetRows.map((row) => row.family)),
@@ -209,16 +185,25 @@ export function buildDemoInventory(params: URLSearchParams): DemoResult {
   // Hora de la última carga ficticia: el cuarto de hora anterior al momento de la consulta.
   const quarter = 15 * 60 * 1000;
   const updatedAt = new Date(Math.floor(Date.now() / quarter) * quarter).toISOString();
+  return { status: 200, sheet: sheet as InventorySheet, rows: filtered, filterOptions, updatedAt };
+}
 
+// Replica en memoria las reglas de la API real: 400 con valores inválidos, filtros sobre todo el conjunto, resumen sobre todo el filtro.
+export function buildDemoInventory(params: URLSearchParams): DemoResult {
+  const dataset = queryDemoInventory(params);
+  if (dataset.status !== 200) return dataset;
+  const view = applyInventoryView(dataset.rows, params, dataset.sheet);
+  const { page, pageSize } = parsePage(params);
+  const paged = paginateRows(view.rows, page, pageSize);
   return {
     status: 200,
     payload: {
-      rows: filtered.slice((page - 1) * pageSize, page * pageSize),
-      pagination: { page, pageSize, total: filtered.length, totalPages },
-      summary,
-      filterOptions,
+      rows: paged.rows,
+      pagination: paged.pagination,
+      summary: view.summary,
+      filterOptions: dataset.filterOptions,
       source: "demo",
-      updatedAt,
+      updatedAt: dataset.updatedAt,
     },
   };
 }

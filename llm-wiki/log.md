@@ -1,5 +1,13 @@
 # Registro de mantenimiento
 
+## [2026-12-03] cambio | Inventario disponible: UI compacta, dos búsquedas, orden y Excel
+
+- En `main`, solo la página `/inventario-disponible` y su proxy. Encabezado, aviso de actualización, filtros y tarjetas más compactos. Se quitó el gráfico de unidades por tipo TOC (el filtro y la columna siguen). Unidades por familia pasa a columnas verticales, de mayor a menor.
+- Dos búsquedas, `codigo` y `descripcion`, con coincidencia parcial sin mayúsculas ni tildes, combinables con familia y tipo TOC. El proxy ordena por disponible descendente antes de paginar. La Reporting API no cambia: sigue con un solo `search`.
+- `GET /api/inventario-disponible/export` arma el `.xlsx` con exceljs (hoja `Inventario PT-01` o `Salas`, archivo con la fecha de Colombia). Mismo permiso que la página; el token no sale al cliente. La descripción de la tabla parte en varias líneas y Disponible queda fijo a la derecha.
+- Validación: `tsc --noEmit`, lint y un script de los totales de demostración (PT-01 685 / 7.226; Salas 1.534 filas), el orden, los textos y el libro de Excel. Una vista estática con los CSS reales, a 500 y 1280 px, muestra la descripción larga en varias líneas, Disponible a la vista, las familias en columnas y sin el gráfico de tipo TOC. `npm run build` no se usó como compuerta: en esta VM falla al recolectar `/api/carga` porque faltan las variables de Supabase. No hay sesión para abrir la página real.
+- Rollback: revertir el commit. La dependencia nueva es `exceljs`.
+
 ## [2026-12-03] feat | NS Plantas: tabla de órdenes incumplidas
 
 - Rama `bi/ns-plantas-incumplidas` desde `main`, solo `components/NsPlantasDashboard.tsx`. Debajo de la gráfica principal, tabla paginada (10) con las órdenes que no cumplieron según los filtros, atraso en días calendario y razón; clic abre el detalle de la orden.

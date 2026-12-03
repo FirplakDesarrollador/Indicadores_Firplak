@@ -1,7 +1,7 @@
 ---
 status: en-migracion
 fase: 5
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - ../../sql/inventario-disponible/01_informe_inventario_disponible.sql
   - ../../sql/inventario-disponible/02_job_inventario_disponible.sql
@@ -25,7 +25,7 @@ Foto del stock disponible de producto terminado: la bodega PT-01 y las salas de 
 | 2. Tabla y SP | Ejecutada por el desarrollador en SSMS (carga 397, OK, 2.219 filas). **Job de 15 minutos: pendiente.** | [`sql/inventario-disponible/`](../../sql/inventario-disponible/01_informe_inventario_disponible.sql) |
 | 3. Contrato | Aprobado por el desarrollador; `summary.rows` y el 400 por valores inválidos se agregaron en la fase 4 | Sección 3 |
 | 4. Endpoint | Hecho y **validado contra la base real** (rama `inventario-disponible` de `Firplak/firplak-reporting-api`, commit `96a8bda`; sin pull request ni despliegue) | Sección 4 |
-| 5. Dashboard | **Construido y compilando** en la rama `bi/inventario-disponible` (sin PR). Falta la revisión visual con datos reales. | Sección 5 |
+| 5. Dashboard | En `main` (ajuste visual del 2026-12-03: encabezado y filtros compactos, dos búsquedas, columnas por familia, tabla ordenada y Excel). Falta la revisión visual con datos reales. | Sección 5 |
 | 6. Conciliación | Pendiente | Sección 6 |
 | 7. Despliegue y retiro | Pendiente | Sección 7 |
 
@@ -216,7 +216,16 @@ Validación de totales (origen vs. tabla), carga 397 del 2026-12-01:
 | `tipoSala` | `TipoSala` | `Disponible` o `Exhibicion`, solo en `SALA`; otro valor responde 400 |
 | `bodega`, `ciudad` | `CodigoBodega`, `Ciudad` | Filtros de sala |
 | `familia`, `tipoToc` | `Familia`, `TipoTOC` | Filtros comunes |
-| `search` | `CodigoArticulo`, `DescripcionArticulo` | Búsqueda por código o descripción |
+| `search` | `CodigoArticulo`, `DescripcionArticulo` | Búsqueda por código o descripción (la Reporting API). El portal sigue aceptándola |
+
+El portal, en [`app/api/inventario-disponible/route.ts`](../../app/api/inventario-disponible/route.ts), agrega sin cambiar el contrato de la Reporting API:
+
+| Parámetro del portal | Columna | Descripción |
+|---|---|---|
+| `codigo` | `CodigoArticulo` | Coincidencia parcial, sin mayúsculas ni tildes. Se combina con `descripcion` (las dos tienen que cumplirse) y con familia, tipo TOC y los filtros de sala |
+| `descripcion` | `DescripcionArticulo` | Igual que `codigo`, sobre la descripción |
+
+El proxy pide a la API todas las filas del filtro estructural (hoja, familia, tipo TOC, ciudad, tipo de sala y bodega), aplica `codigo`, `descripcion` y, si viene, `search`, y **ordena por disponible descendente antes de paginar**. La API no documenta un parámetro de orden. `summary` se recalcula sobre ese conjunto ya filtrado; `filterOptions` sigue saliendo de la API y solo depende de la hoja.
 
 Respuesta:
 
@@ -256,15 +265,16 @@ Respuesta:
 - Ruta: `/inventario-disponible` ([`InventarioDisponibleDashboard.tsx`](../../components/InventarioDisponibleDashboard.tsx)), con las dos hojas como pestañas **PT-01** y **Salas**. Una sola vista: no hay detalle aparte, la tabla paginada está en la misma página.
 - Proxy: [`app/api/inventario-disponible/route.ts`](../../app/api/inventario-disponible/route.ts) (token solo en el servidor). Tipos: [`lib/inventario-disponible/types.ts`](../../lib/inventario-disponible/types.ts). Estilos: [`app/styles/inventory.css`](../../app/styles/inventory.css).
 - Catálogo: informe `inventario-disponible` en [`lib/reports.ts`](../../lib/reports.ts), área **Logística** (`pendiente` confirmar con la dueña), y navegación en [`lib/dashboard/navigation.ts`](../../lib/dashboard/navigation.ts).
-- Contenido:
-  - **Última actualización** visible bajo el título: fecha y hora de `updatedAt` en hora de Colombia, hace cuánto fue, y un aviso si pasaron más de 45 minutos sin recarga.
-  - **Filtros** con borrador y botón Aplicar: familia y tipo TOC en las dos hojas; en Salas, además, ciudad, tipo de sala y bodega (la bodega depende de la ciudad y del tipo de sala). Búsqueda por código o descripción. Todos viajan a la API.
-  - **Tarjetas:** unidades disponibles y referencias; en Salas, también los registros artículo y sala.
-  - **Barras de unidades** por tipo TOC y por familia (en Salas, también por ciudad), con la leyenda de los cuatro tipos TOC.
-  - **Tabla paginada** (50 filas): artículo, bodega, ciudad y tipo de sala (solo Salas), tipo TOC, familia y disponible.
-- Reutilizado: `DashboardShell`, `MetricCard`, `TablePager` y `ShareList` (se le agregó `formatValue` opcional para mostrar unidades en lugar de pesos).
+- Contenido (ajuste visual del 2026-12-03, pedido de Esteban):
+  - **Encabezado compacto** y **última actualización** en una fila, con el aviso amarillo si pasaron más de 45 minutos sin recarga.
+  - **Filtros** más bajos, con borrador y botón Aplicar: familia y tipo TOC en las dos hojas; en Salas, además, ciudad, tipo de sala y bodega (la bodega depende de la ciudad y del tipo de sala). Dos búsquedas, código y descripción, en la URL (`codigo`, `descripcion`).
+  - **Tarjetas compactas:** unidades disponibles y referencias; en Salas, también los registros artículo y sala.
+  - **Unidades por familia** en columnas verticales, de mayor a menor, con valor, porcentaje y referencias (y desplazamiento horizontal si hay muchas). En Salas se mantiene el desglose horizontal por ciudad. Se quitó la tarjeta de unidades por tipo TOC y su leyenda; el filtro y la columna Tipo TOC siguen.
+  - **Tabla paginada** (50 filas), ordenada en el servidor por disponible descendente: artículo (la descripción parte en varias líneas, con el texto completo en el `title`), bodega, ciudad y tipo de sala (solo Salas), tipo TOC, familia y disponible. La columna Disponible queda fija a la derecha y la tabla tiene desplazamiento horizontal de respaldo.
+  - **Descargar Excel** junto a los filtros: `GET /api/inventario-disponible/export` genera el `.xlsx` en el servidor con exceljs (todas las filas filtradas, sin paginar, mismo orden). Hoja `Inventario PT-01` o `Salas`. Archivo `inventario-disponible-pt-01-AAAA-MM-DD.xlsx` o `inventario-disponible-salas-AAAA-MM-DD.xlsx`, con la fecha en `America/Bogota`. El mismo middleware de permisos cubre la ruta; `REPORTING_API_TOKEN` no sale al navegador.
+- Reutilizado: `DashboardShell`, `MetricCard`, `TablePager` y `ShareList` (ciudad en Salas; `formatValue` opcional para mostrar unidades en lugar de pesos). Las columnas por familia son [`VerticalBars.tsx`](../../components/inventario-disponible/VerticalBars.tsx).
 - **Modo demostración:** solo con `NODE_ENV` distinto de `production` y `INVENTARIO_DISPONIBLE_DEMO=true`, el proxy responde con [`demo-data.ts`](../../lib/inventario-disponible/demo-data.ts) y el dashboard muestra un aviso «Datos de demostración». Nunca se activa en producción. Las reglas del repositorio prohíben valores de ejemplo en el dashboard: **borrar `demo-data.ts` y su rama del proxy antes de unir a `main` si el desarrollador lo prefiere** (`pendiente`: decisión del desarrollador).
-- Revisión visual (375 / 820 / 1440 px): 820 y 1440 px con datos de demostración (2026-12-02), más una vista de 500 px; 375 px sin comprobar con datos (el navegador sin interfaz no baja de ~500 px). Falta la revisión con datos reales y sesión.
+- Revisión visual (375 / 820 / 1440 px): 820 y 1440 px con datos de demostración (2026-12-02), más una vista de 500 px; 375 px sin comprobar con datos (el navegador sin interfaz no baja de ~500 px). El ajuste del 2026-12-03 no se revisó en el navegador: esta VM no tiene sesión ni variables de Supabase. Falta la revisión con datos reales y sesión.
 
 ## 6. Conciliación con Power BI
 

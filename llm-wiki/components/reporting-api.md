@@ -90,7 +90,7 @@ Agregados el 2026-11-11 en la rama `feat/facturacion-metas-empresa`. Despliegue 
 
 ### `GET /api/v1/inventario-disponible`
 
-Agregado en la rama `inventario-disponible` de `Firplak/firplak-reporting-api` (commit `96a8bda`; sin pull request ni despliegue todavía, y validado contra la base real). Consulta `Informe_inventario_disponible` (`REPORT_INVENTARIO_DISPONIBLE_TABLE_SCHEMA=dbo`, `REPORT_INVENTARIO_DISPONIBLE_TABLE=Informe_inventario_disponible`), una foto del stock sin periodo que recarga cada 15 minutos `sp_Actualizar_Informe_inventario_disponible`. Parámetros, respuesta y errores (400 con `tipoHoja` o `tipoSala` inválidos): [ficha del BI](../bi/inventario-disponible.md#3-contrato-del-endpoint).
+Agregado en la rama `inventario-disponible` de `Firplak/firplak-reporting-api` (commit `96a8bda`; sin pull request ni despliegue todavía, y validado contra la base real). Consulta `Informe_inventario_disponible` (`REPORT_INVENTARIO_DISPONIBLE_TABLE_SCHEMA=dbo`, `REPORT_INVENTARIO_DISPONIBLE_TABLE=Informe_inventario_disponible`), una foto del stock sin periodo que recarga cada 15 minutos `sp_Actualizar_Informe_inventario_disponible`. Parámetros, respuesta y errores (400 con `tipoHoja` o `tipoSala` inválidos): [ficha del BI](../bi/inventario-disponible.md#3-contrato-del-endpoint). El portal no le pide el Excel ni el orden: recorre las páginas, filtra código y descripción, ordena por disponible y genera el `.xlsx` con exceljs.
 
 ### `GET /api/v1/liberacion` y `POST /api/v1/liberacion/razones`
 

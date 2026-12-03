@@ -1,23 +1,25 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { Database, FlaskConical, MapPin, Package, RefreshCw, Rows3, Search, Store, Tags, TriangleAlert, Warehouse } from "lucide-react";
+import { Database, Download, FlaskConical, MapPin, Package, RefreshCw, Rows3, Search, Store, Tags, TriangleAlert, Warehouse } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import ShareList from "@/components/dashboard/ShareList";
 import TablePager from "@/components/dashboard/TablePager";
+import VerticalBars from "@/components/inventario-disponible/VerticalBars";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatNumber } from "@/lib/dashboard/format";
 import { inventoryNavigation } from "@/lib/dashboard/navigation";
-import type { InventoryBreakdownItem, InventoryFilterOptions, InventoryPayload, InventoryRow, InventorySheet, InventorySummary } from "@/lib/inventario-disponible/types";
+import { inventoryExportFileName, roomTypeLabels } from "@/lib/inventario-disponible/download";
+import type { InventoryFilterOptions, InventoryPayload, InventoryRow, InventorySheet, InventorySummary } from "@/lib/inventario-disponible/types";
 
-type Filters = { family: string; toc: string; city: string; roomType: string; warehouse: string; search: string };
+type Filters = { family: string; toc: string; city: string; roomType: string; warehouse: string; code: string; description: string };
 
 const all = "Todos";
 const pageSize = 50;
 // La tabla se recarga cada 15 minutos; con tres ciclos sin cambio la carga automática probablemente se detuvo.
 const staleAfterMinutes = 45;
-const initialFilters: Filters = { family: all, toc: all, city: all, roomType: all, warehouse: all, search: "" };
+const initialFilters: Filters = { family: all, toc: all, city: all, roomType: all, warehouse: all, code: "", description: "" };
 
 const sheetTabs: Array<{ id: InventorySheet; label: string }> = [
   { id: "PT-01", label: "PT-01" },
@@ -31,7 +33,6 @@ const tocLabels: Record<string, string> = {
   PTO: "Comprado o comercializado a pedido",
   PTS: "Comprado o comercializado desde stock",
 };
-const roomTypeLabels: Record<string, string> = { Disponible: "Sala disponible", Exhibicion: "Sala exhibición" };
 
 const quantity = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 const updatedFormat = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" });
@@ -41,11 +42,29 @@ function formatUnits(value: number) { return `${quantity.format(value)} u`; }
 const tocName = (value: string) => (tocLabels[value] ? `${value} · ${tocLabels[value]}` : value);
 
 function normalizeFilters(filters: Filters): Filters {
-  return { ...filters, search: filters.search.trim() };
+  return { ...filters, code: filters.code.trim(), description: filters.description.trim() };
 }
 
 function sameFilters(a: Filters, b: Filters) {
   return (Object.keys(a) as Array<keyof Filters>).every((key) => a[key] === b[key]);
+}
+
+function inventoryParams(filters: Filters, sheet: InventorySheet, page?: number) {
+  const params = new URLSearchParams({ tipoHoja: sheet });
+  if (page) {
+    params.set("page", String(page));
+    params.set("pageSize", String(pageSize));
+  }
+  if (filters.family !== all) params.set("familia", filters.family);
+  if (filters.toc !== all) params.set("tipoToc", filters.toc);
+  if (sheet === "SALA") {
+    if (filters.city !== all) params.set("ciudad", filters.city);
+    if (filters.roomType !== all) params.set("tipoSala", filters.roomType);
+    if (filters.warehouse !== all) params.set("bodega", filters.warehouse);
+  }
+  if (filters.code) params.set("codigo", filters.code);
+  if (filters.description) params.set("descripcion", filters.description);
+  return params;
 }
 
 function ageLabel(minutes: number) {
@@ -58,8 +77,8 @@ function ageLabel(minutes: number) {
   return `hace ${days} ${days === 1 ? "día" : "días"}`;
 }
 
-function toShareItems(items: InventoryBreakdownItem[], label: (name: string) => string = (name) => name) {
-  return items.map((item) => ({ name: label(item.name), value: item.units, detail: `${formatNumber(item.items)} ${item.items === 1 ? "referencia" : "referencias"}` }));
+function toShareItems(items: Array<{ name: string; items: number; units: number }>) {
+  return items.map((item) => ({ name: item.name, value: item.units, detail: `${formatNumber(item.items)} ${item.items === 1 ? "referencia" : "referencias"}` }));
 }
 
 export default function InventarioDisponibleDashboard() {
@@ -82,17 +101,7 @@ export default function InventarioDisponibleDashboard() {
   const loadData = useCallback(async (targetPage = 1) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: String(targetPage), pageSize: String(pageSize), tipoHoja: sheet });
-      const { family, toc, city, roomType, warehouse, search } = appliedFilters;
-      if (family !== all) params.set("familia", family);
-      if (toc !== all) params.set("tipoToc", toc);
-      if (sheet === "SALA") {
-        if (city !== all) params.set("ciudad", city);
-        if (roomType !== all) params.set("tipoSala", roomType);
-        if (warehouse !== all) params.set("bodega", warehouse);
-      }
-      if (search) params.set("search", search);
-
+      const params = inventoryParams(appliedFilters, sheet, targetPage);
       const response = await fetch(`/api/inventario-disponible?${params.toString()}`, { cache: "no-store" });
       const payload = await readJsonPayload<InventoryPayload & { error?: string }>(response, "La API del inventario disponible");
       if (!response.ok) throw new Error(payload.error ?? "No fue posible cargar el inventario disponible.");
@@ -160,6 +169,9 @@ export default function InventarioDisponibleDashboard() {
   const stale = minutesOld !== null && minutesOld > staleAfterMinutes;
   const tableColumns = isRooms ? 7 : 4;
   const hasFilters = !sameFilters(appliedFilters, initialFilters);
+  const exportParams = inventoryParams(appliedFilters, sheet);
+  const exportHref = `/api/inventario-disponible/export?${exportParams.toString()}`;
+  const exportName = inventoryExportFileName(sheet);
 
   return <DashboardShell navigation={inventoryNavigation} activeHref="/inventario-disponible" title="Inventario disponible" className="inventory-shell">
     <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> LOGÍSTICA</div><h1>Inventario disponible</h1><p>{isRooms ? "Unidades disponibles en las salas de Medellín, Cali y Bogotá, separadas en sala disponible y sala exhibición." : "Unidades de producto terminado disponibles en la bodega PT-01 para los artículos que se venden."} Disponible es lo que hay en existencias menos lo comprometido.</p></div></div>
@@ -167,28 +179,32 @@ export default function InventarioDisponibleDashboard() {
     {isDemo && <div className="inv-demo-banner" role="note"><FlaskConical size={18} aria-hidden="true" /><div><strong>Datos de demostración</strong><span>Estas cifras son de ejemplo y no corresponden al inventario real. Se muestran porque la API de informes no está conectada en este entorno de desarrollo.</span></div></div>}
 
     <div className={`inv-updated${stale ? " stale" : ""}`} role="status" aria-live="polite">
-      <RefreshCw size={18} aria-hidden="true" />
-      <div>
-        <strong>Última actualización de los datos</strong>
-        <span>{loading && !updatedAt ? "Consultando…" : updatedAt ? <><time dateTime={updatedAt}>{updatedFormat.format(new Date(updatedAt))}</time> (Colombia){minutesOld !== null ? ` · ${ageLabel(minutesOld)}` : ""}</> : "Hora de actualización no disponible"}</span>
-      </div>
-      <small>El inventario se recarga completo cada 15 minutos.</small>
-      {stale && <p className="inv-stale-note"><TriangleAlert size={15} aria-hidden="true" /> Hace más de {staleAfterMinutes} minutos que no se recarga: las cantidades pueden estar desactualizadas.</p>}
+      <RefreshCw size={14} aria-hidden="true" />
+      <strong>Última actualización de los datos</strong>
+      <span>{loading && !updatedAt ? "Consultando…" : updatedAt ? <><time dateTime={updatedAt}>{updatedFormat.format(new Date(updatedAt))}</time> (Colombia){minutesOld !== null ? ` · ${ageLabel(minutesOld)}` : ""}</> : "Hora de actualización no disponible"}</span>
+      <small>Se recarga cada 15 minutos.</small>
+      {stale && <p className="inv-stale-note"><TriangleAlert size={13} aria-hidden="true" /> Hace más de {staleAfterMinutes} min sin recarga: las cantidades pueden estar desactualizadas.</p>}
     </div>
 
     <div className="billing-tabs inv-tabs" role="tablist" aria-label="Hojas del inventario">{sheetTabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={sheet === tab.id} className={sheet === tab.id ? "active" : ""} onClick={() => changeSheet(tab.id)}>{tab.label}</button>)}</div>
 
     <form className="billing-filterbar" onSubmit={applyFilters}>
       <div className="inv-filters">
-        <label><Tags size={15} /><span>Familia</span><select value={draftFilters.family} onChange={(event) => updateDraft("family")(event.target.value)}><option value={all}>Todas</option>{families.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-        <label><Package size={15} /><span>Tipo TOC</span><select value={draftFilters.toc} onChange={(event) => updateDraft("toc")(event.target.value)}><option value={all}>Todos</option>{tocTypes.map((value) => <option key={value} value={value}>{tocName(value)}</option>)}</select></label>
+        <label><Tags size={14} /><span>Familia</span><select value={draftFilters.family} onChange={(event) => updateDraft("family")(event.target.value)}><option value={all}>Todas</option>{families.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label><Package size={14} /><span>Tipo TOC</span><select value={draftFilters.toc} onChange={(event) => updateDraft("toc")(event.target.value)}><option value={all}>Todos</option>{tocTypes.map((value) => <option key={value} value={value}>{tocName(value)}</option>)}</select></label>
         {isRooms && <>
-          <label><MapPin size={15} /><span>Ciudad</span><select value={draftFilters.city} onChange={(event) => updateDraft("city")(event.target.value)}><option value={all}>Todas</option>{cities.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-          <label><Store size={15} /><span>Tipo de sala</span><select value={draftFilters.roomType} onChange={(event) => updateDraft("roomType")(event.target.value)}><option value={all}>Todos</option>{Object.entries(roomTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label><Warehouse size={15} /><span>Bodega</span><select value={draftFilters.warehouse} onChange={(event) => updateDraft("warehouse")(event.target.value)}><option value={all}>Todas</option>{warehouseOptions.map((warehouse) => <option key={warehouse.code} value={warehouse.code}>{warehouse.code} · {warehouse.name}</option>)}</select></label>
+          <label><MapPin size={14} /><span>Ciudad</span><select value={draftFilters.city} onChange={(event) => updateDraft("city")(event.target.value)}><option value={all}>Todas</option>{cities.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+          <label><Store size={14} /><span>Tipo de sala</span><select value={draftFilters.roomType} onChange={(event) => updateDraft("roomType")(event.target.value)}><option value={all}>Todos</option>{Object.entries(roomTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label><Warehouse size={14} /><span>Bodega</span><select value={draftFilters.warehouse} onChange={(event) => updateDraft("warehouse")(event.target.value)}><option value={all}>Todas</option>{warehouseOptions.map((warehouse) => <option key={warehouse.code} value={warehouse.code}>{warehouse.code} · {warehouse.name}</option>)}</select></label>
         </>}
-        <div className="billing-search" role="search"><button className="billing-search-button" type="submit" aria-label="Buscar" disabled={loading}><Search size={16} /></button><input type="search" value={draftFilters.search} onChange={(event) => updateDraft("search")(event.target.value)} placeholder="Buscar por código o descripción..." aria-label="Buscar por código o descripción del artículo" enterKeyHint="search" /></div>
-        <div className="inv-filter-actions">{hasPendingFilters && <span>Hay cambios sin aplicar</span>}<button className="billing-reset-button" type="button" onClick={resetFilters}>Limpiar</button><button className="billing-primary-button" type="submit" disabled={loading || !hasPendingFilters}>Aplicar filtros</button></div>
+        <div className="billing-search" role="search"><button className="billing-search-button" type="submit" aria-label="Buscar por código" disabled={loading}><Search size={14} /></button><input type="search" value={draftFilters.code} onChange={(event) => updateDraft("code")(event.target.value)} placeholder="Código" aria-label="Buscar por código del artículo" enterKeyHint="search" autoComplete="off" /></div>
+        <div className="billing-search"><input type="search" value={draftFilters.description} onChange={(event) => updateDraft("description")(event.target.value)} placeholder="Descripción" aria-label="Buscar por descripción del artículo" enterKeyHint="search" autoComplete="off" /></div>
+        <div className="inv-filter-actions">
+          {hasPendingFilters && <span>Hay cambios sin aplicar</span>}
+          <a className="billing-secondary-button small inv-download" href={exportHref} download={exportName} title="Descarga todas las filas de esta pestaña con los filtros ya aplicados, ordenadas por disponible"><Download size={14} aria-hidden="true" /> Descargar Excel</a>
+          <button className="billing-reset-button" type="button" onClick={resetFilters}>Limpiar</button>
+          <button className="billing-primary-button" type="submit" disabled={loading || !hasPendingFilters}>Aplicar filtros</button>
+        </div>
       </div>
     </form>
 
@@ -200,31 +216,27 @@ export default function InventarioDisponibleDashboard() {
       {isRooms && <MetricCard label="Registros artículo y sala" value={formatNumber(summary?.rows ?? 0)} detail="Un artículo en varias salas cuenta una vez en referencias" icon={Rows3} />}
     </>}</div>
 
-    <div className={`inv-breakdown-grid${isRooms ? " three" : ""}`}>
-      <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">POR TIPO TOC</span><h2>Unidades por tipo TOC</h2></div></div>
-        {loading ? <div className="billing-chart-skeleton"><span /><span /><span /></div> : <ShareList items={toShareItems(summary?.byTocType ?? [])} emptyText="No hay inventario disponible para los filtros seleccionados." shareLabel="de las unidades" formatValue={formatUnits} />}
-        <dl className="inv-toc-legend">{Object.entries(tocLabels).map(([code, label]) => <div key={code}><dt>{code}</dt><dd>{label}</dd></div>)}</dl>
-      </section>
-      <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">POR FAMILIA</span><h2>Unidades por familia</h2></div></div>
-        {loading ? <div className="billing-chart-skeleton"><span /><span /><span /></div> : <ShareList items={toShareItems(summary?.byFamily ?? [])} emptyText="No hay inventario disponible para los filtros seleccionados." shareLabel="de las unidades" formatValue={formatUnits} />}
+    <div className="inv-breakdown-grid">
+      <section className="billing-panel inv-family-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">POR FAMILIA</span><h2>Unidades por familia</h2></div></div>
+        {loading ? <div className="billing-chart-skeleton"><span /><span /><span /></div> : <VerticalBars items={summary?.byFamily ?? []} emptyText="No hay inventario disponible para los filtros seleccionados." formatValue={formatUnits} />}
       </section>
       {isRooms && <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">POR CIUDAD</span><h2>Unidades por ciudad</h2></div></div>
         {loading ? <div className="billing-chart-skeleton"><span /><span /><span /></div> : <ShareList items={toShareItems(summary?.byCity ?? [])} emptyText="No hay inventario disponible para los filtros seleccionados." shareLabel="de las unidades" formatValue={formatUnits} />}
       </section>}
     </div>
 
-    <section className="billing-panel inv-table-panel"><div className="billing-table-heading"><div><span className="billing-panel-kicker">DETALLE</span><h2>{isRooms ? "Disponible por artículo y sala" : "Disponible por artículo"}</h2><p>{formatNumber(pagination.total)} {pagination.total === 1 ? "registro" : "registros"} · página {pagination.page} de {pagination.totalPages}</p></div></div>
-      <div className="billing-table-scroll"><table className={`billing-data-table inv-table${isRooms ? " rooms" : ""}`}><thead><tr>
-        <th>Artículo</th>
+    <section className="billing-panel inv-table-panel"><div className="billing-table-heading"><div><span className="billing-panel-kicker">DETALLE</span><h2>{isRooms ? "Disponible por artículo y sala" : "Disponible por artículo"}</h2><p>{formatNumber(pagination.total)} {pagination.total === 1 ? "registro" : "registros"} · página {pagination.page} de {pagination.totalPages} · ordenado por disponible, de mayor a menor</p></div></div>
+      <div className="billing-table-scroll inv-table-scroll"><table className={`billing-data-table inv-table${isRooms ? " rooms" : ""}`}><thead><tr>
+        <th className="inv-article">Artículo</th>
         {isRooms && <><th>Bodega</th><th>Ciudad</th><th>Tipo de sala</th></>}
-        <th>Tipo TOC</th><th>Familia</th><th className="align-right">Disponible</th>
+        <th>Tipo TOC</th><th>Familia</th><th className="inv-available align-right">Disponible</th>
       </tr></thead><tbody>
         {loading ? Array.from({ length: 6 }, (_, index) => <tr key={index} className="billing-skeleton-row"><td colSpan={tableColumns}><span className="billing-skeleton billing-skeleton-row-fill" /></td></tr>) : rows.length ? rows.map((row) => <tr key={`${row.itemCode}|${row.warehouse}`}>
-          <td><strong className="billing-docnum">{row.itemCode}</strong><small>{row.item || "—"}</small></td>
+          <td className="inv-article"><strong className="billing-docnum">{row.itemCode}</strong><small className="inv-desc" title={row.item || undefined}>{row.item || "—"}</small></td>
           {isRooms && <><td><span className="billing-group-cell">{row.warehouse}</span><small>{row.warehouseName}</small></td><td>{row.city ?? "—"}</td><td>{row.roomType ? roomTypeLabels[row.roomType] ?? row.roomType : "—"}</td></>}
           <td>{row.tocType ? <span className="inv-chip" title={tocLabels[row.tocType]}>{row.tocType}</span> : "—"}</td>
           <td>{row.family ?? "—"}</td>
-          <td className="align-right number-cell">{formatQuantity(row.available)}</td>
+          <td className="inv-available align-right number-cell">{formatQuantity(row.available)}</td>
         </tr>) : <tr><td colSpan={tableColumns} className="billing-table-state"><Search size={22} /><strong>No encontramos artículos</strong><span>Prueba cambiando los filtros o el texto de búsqueda.</span></td></tr>}
       </tbody></table></div>
       <TablePager shown={rows.length} total={pagination.total} page={pagination.page} totalPages={pagination.totalPages} loading={loading} noun="registros" onPageChange={changePage} />
