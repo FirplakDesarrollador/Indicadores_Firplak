@@ -92,6 +92,10 @@ Agregados el 2026-11-11 en la rama `feat/facturacion-metas-empresa`. Despliegue 
 
 Agregado en la rama `inventario-disponible` de `Firplak/firplak-reporting-api` (commit `96a8bda`; sin pull request ni despliegue todavía, y validado contra la base real). Consulta `Informe_inventario_disponible` (`REPORT_INVENTARIO_DISPONIBLE_TABLE_SCHEMA=dbo`, `REPORT_INVENTARIO_DISPONIBLE_TABLE=Informe_inventario_disponible`), una foto del stock sin periodo que recarga cada 15 minutos `sp_Actualizar_Informe_inventario_disponible`. Parámetros, respuesta y errores (400 con `tipoHoja` o `tipoSala` inválidos): [ficha del BI](../bi/inventario-disponible.md#3-contrato-del-endpoint). El portal no le pide el Excel ni el orden: recorre las páginas, filtra código y descripción, ordena por disponible y genera el `.xlsx` con exceljs.
 
+### `GET /api/v1/ns-plantas`
+
+Agregado en la rama `bi/ns-plantas` (commit `18be860`, unida a `main`) y desplegado el 2026-11-18 (paquete `reporting-api-dist-7a016a9.zip`). Consulta `Informe_ns_plantas` (`REPORT_NS_PLANTAS_TABLE_SCHEMA=dbo`, `REPORT_NS_PLANTAS_TABLE=Informe_ns_plantas`, valores por defecto en el código). El cumplimiento de cada orden (`cumplio`, `incumplio`, `enCurso`) se calcula en SQL con la fecha del día; el nivel de servicio solo cuenta las órdenes con fecha ideal vencida (meta 90 %). Filtros por fecha ideal (`anio`, `mes`, `dia`, `semana`, `fechaDesde`, `fechaHasta`) y `planta`; `cumplimiento` y `search` solo filtran las filas. Reglas y respuesta: [ficha de NS Plantas](../bi/ns-plantas.md#3-contrato-del-endpoint).
+
 ### `GET /api/v1/liberacion` y `POST /api/v1/liberacion/razones`
 
 Agregados en la rama `bi/liberacion` (módulo `src/liberacion.ts`, con sus tipos, como Estados Financieros) y desplegados el 2026-11-20 desde la rama local `deploy/2026-11-20` (paquete `reporting-api-dist-d5a34f6.zip`).

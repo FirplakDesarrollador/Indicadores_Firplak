@@ -1,5 +1,14 @@
 # Registro de mantenimiento
 
+## [2026-12-03] close | NS Plantas migrado (fase 7)
+
+- El desarrollador cerró la migración tras revisar el dashboard con Manufactura y retira el Power BI. Ficha con `status: migrado` y `fase: 7`; secciones 6 y 7 completadas ([bi/ns-plantas.md](bi/ns-plantas.md)).
+- Conciliación: noviembre de 2026, portal 81,63 % frente a 81,60 % del Power BI (2 OP del día límite de su ventana de 12 meses). Sin tabla de tres periodos ni firma escrita del dueño de negocio.
+- VibeWorkFlow (FIRPLAK, área Manufactura): flujo estándar «Consulta del indicador de nivel de servicio de plantas», id `d3e32c76-e95c-4cf6-b5d1-051f06d1395b`; `pendiente` la revisión del desarrollador.
+- Endpoint agregado a [components/reporting-api.md](components/reporting-api.md); ruta actualizada en [components/frontend.md](components/frontend.md).
+- Conciliación de tres periodos preparada: `sql/ns-plantas/04_conciliacion.sql` (solo lectura) y tabla `pendiente` en la sección 6, a la espera de las cifras del desarrollador y la firma de Manufactura.
+- Rollback: en la sección 7 de la ficha.
+
 ## [2026-12-03] cambio | Inventario disponible: grilla de cabecera, KPIs y filtros
 
 - El compactado de `2ea23af` dejaba la descripción cortada, los KPIs pegados a la izquierda y los botones solos en otra línea. Ahora hay tres filas: título e información a la izquierda y actualización a la derecha; KPIs en una tarjeta a todo el ancho; barra de pestañas, campos iguales y botones. Por debajo de 1200 px la barra pasa a dos filas ordenadas y en móvil a una columna.
