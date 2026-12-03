@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "fa1c4aa5ab3e89666bf2",
+  "position": {
+    "x": 481.46341463414632,
+    "y": 327.80487804878049,
+    "z": 2000,
+    "height": 106.82926829268293,
+    "width": 199.02439024390245,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Registro_de_Facturas"
+                    }
+                  },
+                  "Property": "Gestion_Contabilidad"
+                }
+              },
+              "queryRef": "Registro_de_Facturas.Gestion_Contabilidad",
+              "nativeQueryRef": "Gestion_Contabilidad",
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "data": [
+        {
+          "properties": {
+            "mode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Basic'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {}
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}
