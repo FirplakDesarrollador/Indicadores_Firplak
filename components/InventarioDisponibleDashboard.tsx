@@ -1,9 +1,8 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { Database, Download, FlaskConical, MapPin, Package, RefreshCw, Rows3, Search, Store, Tags, TriangleAlert, Warehouse } from "lucide-react";
+import { Database, Download, FlaskConical, Info, MapPin, Package, RefreshCw, Search, Store, Tags, TriangleAlert, Warehouse } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
-import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import ShareList from "@/components/dashboard/ShareList";
 import TablePager from "@/components/dashboard/TablePager";
 import VerticalBars from "@/components/inventario-disponible/VerticalBars";
@@ -35,9 +34,10 @@ const tocLabels: Record<string, string> = {
 };
 
 const quantity = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
-const updatedFormat = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" });
+const updatedFormat = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
 
 function formatQuantity(value: number) { return quantity.format(value); }
+function formatUpdated(value: string) { return updatedFormat.format(new Date(value)).replace(",", ""); }
 function formatUnits(value: number) { return `${quantity.format(value)} u`; }
 const tocName = (value: string) => (tocLabels[value] ? `${value} · ${tocLabels[value]}` : value);
 
@@ -173,54 +173,60 @@ export default function InventarioDisponibleDashboard() {
   const exportHref = `/api/inventario-disponible/export?${exportParams.toString()}`;
   const exportName = inventoryExportFileName(sheet);
 
+  const description = `${isRooms ? "Unidades disponibles en las salas de Medellín, Cali y Bogotá, separadas en sala disponible y sala exhibición." : "Unidades de producto terminado disponibles en la bodega PT-01 para los artículos que se venden."} Disponible es lo que hay en existencias menos lo comprometido.`;
+  const reloadNote = "El inventario se recarga completo cada 15 minutos.";
+  const staleNote = `Hace más de ${staleAfterMinutes} minutos que no se recarga: las cantidades pueden estar desactualizadas.`;
+  const updateTooltip = stale ? `${reloadNote} ${staleNote}` : reloadNote;
+  const unitsDetail = hasFilters ? "Suma del disponible con los filtros aplicados" : isRooms ? "Suma del disponible en todas las salas" : "Suma del disponible en la bodega PT-01";
+  const updateText = loading && !updatedAt ? "Consultando…" : updatedAt ? `Última actualización: ${formatUpdated(updatedAt)}${minutesOld !== null ? ` · ${ageLabel(minutesOld)}` : ""}` : "Hora de actualización no disponible";
+
   return <DashboardShell navigation={inventoryNavigation} activeHref="/inventario-disponible" title="Inventario disponible" className="inventory-shell">
-    <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> LOGÍSTICA</div><h1>Inventario disponible</h1><p>{isRooms ? "Unidades disponibles en las salas de Medellín, Cali y Bogotá, separadas en sala disponible y sala exhibición." : "Unidades de producto terminado disponibles en la bodega PT-01 para los artículos que se venden."} Disponible es lo que hay en existencias menos lo comprometido.</p></div></div>
+    <header className="inv-toolbar">
+      <div className="inv-title">
+        <h1>Inventario disponible</h1>
+        <button type="button" className="inv-info" title={description} aria-label={description}><Info size={14} /></button>
+        <p title={description}>{description}</p>
+      </div>
+      <p className={`inv-updated${stale ? " stale" : ""}`} role="status" aria-live="polite" title={updateTooltip}>
+        <RefreshCw size={13} aria-hidden="true" />
+        <span>{updatedAt ? <time dateTime={updatedAt}>{updateText}</time> : updateText}</span>
+        {stale && <span className="inv-stale-badge" title={staleNote}><TriangleAlert size={12} aria-hidden="true" /> Desactualizado</span>}
+      </p>
+      <div className="inv-kpis" aria-label="Resumen">{loading ? Array.from({ length: isRooms ? 3 : 2 }, (_, index) => <span key={index} className="inv-kpi inv-kpi-skeleton" />) : <>
+        <div className="inv-kpi" title={unitsDetail}><span>Unidades disponibles</span><strong>{formatQuantity(summary?.units ?? 0)}</strong></div>
+        <div className="inv-kpi" title="Artículos distintos con disponible mayor que cero"><span>Referencias</span><strong>{formatNumber(summary?.items ?? 0)}</strong></div>
+        {isRooms && <div className="inv-kpi" title="Un artículo en varias salas cuenta una vez en referencias"><span>Registros</span><strong>{formatNumber(summary?.rows ?? 0)}</strong></div>}
+      </>}</div>
+    </header>
 
-    {isDemo && <div className="inv-demo-banner" role="note"><FlaskConical size={18} aria-hidden="true" /><div><strong>Datos de demostración</strong><span>Estas cifras son de ejemplo y no corresponden al inventario real. Se muestran porque la API de informes no está conectada en este entorno de desarrollo.</span></div></div>}
+    {isDemo && <div className="inv-demo-banner" role="note" title="Estas cifras son de ejemplo y no corresponden al inventario real. Se muestran porque la API de informes no está conectada en este entorno de desarrollo."><FlaskConical size={14} aria-hidden="true" /><strong>Datos de demostración</strong><span>No son cifras reales.</span></div>}
 
-    <div className={`inv-updated${stale ? " stale" : ""}`} role="status" aria-live="polite">
-      <RefreshCw size={14} aria-hidden="true" />
-      <strong>Última actualización de los datos</strong>
-      <span>{loading && !updatedAt ? "Consultando…" : updatedAt ? <><time dateTime={updatedAt}>{updatedFormat.format(new Date(updatedAt))}</time> (Colombia){minutesOld !== null ? ` · ${ageLabel(minutesOld)}` : ""}</> : "Hora de actualización no disponible"}</span>
-      <small>Se recarga cada 15 minutos.</small>
-      {stale && <p className="inv-stale-note"><TriangleAlert size={13} aria-hidden="true" /> Hace más de {staleAfterMinutes} min sin recarga: las cantidades pueden estar desactualizadas.</p>}
-    </div>
-
-    <div className="billing-tabs inv-tabs" role="tablist" aria-label="Hojas del inventario">{sheetTabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={sheet === tab.id} className={sheet === tab.id ? "active" : ""} onClick={() => changeSheet(tab.id)}>{tab.label}</button>)}</div>
-
-    <form className="billing-filterbar" onSubmit={applyFilters}>
-      <div className="inv-filters">
-        <label><Tags size={14} /><span>Familia</span><select value={draftFilters.family} onChange={(event) => updateDraft("family")(event.target.value)}><option value={all}>Todas</option>{families.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-        <label><Package size={14} /><span>Tipo TOC</span><select value={draftFilters.toc} onChange={(event) => updateDraft("toc")(event.target.value)}><option value={all}>Todos</option>{tocTypes.map((value) => <option key={value} value={value}>{tocName(value)}</option>)}</select></label>
-        {isRooms && <>
-          <label><MapPin size={14} /><span>Ciudad</span><select value={draftFilters.city} onChange={(event) => updateDraft("city")(event.target.value)}><option value={all}>Todas</option>{cities.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-          <label><Store size={14} /><span>Tipo de sala</span><select value={draftFilters.roomType} onChange={(event) => updateDraft("roomType")(event.target.value)}><option value={all}>Todos</option>{Object.entries(roomTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label><Warehouse size={14} /><span>Bodega</span><select value={draftFilters.warehouse} onChange={(event) => updateDraft("warehouse")(event.target.value)}><option value={all}>Todas</option>{warehouseOptions.map((warehouse) => <option key={warehouse.code} value={warehouse.code}>{warehouse.code} · {warehouse.name}</option>)}</select></label>
-        </>}
-        <div className="billing-search" role="search"><button className="billing-search-button" type="submit" aria-label="Buscar por código" disabled={loading}><Search size={14} /></button><input type="search" value={draftFilters.code} onChange={(event) => updateDraft("code")(event.target.value)} placeholder="Código" aria-label="Buscar por código del artículo" enterKeyHint="search" autoComplete="off" /></div>
-        <div className="billing-search"><input type="search" value={draftFilters.description} onChange={(event) => updateDraft("description")(event.target.value)} placeholder="Descripción" aria-label="Buscar por descripción del artículo" enterKeyHint="search" autoComplete="off" /></div>
-        <div className="inv-filter-actions">
-          {hasPendingFilters && <span>Hay cambios sin aplicar</span>}
-          <a className="billing-secondary-button small inv-download" href={exportHref} download={exportName} title="Descarga todas las filas de esta pestaña con los filtros ya aplicados, ordenadas por disponible"><Download size={14} aria-hidden="true" /> Descargar Excel</a>
-          <button className="billing-reset-button" type="button" onClick={resetFilters}>Limpiar</button>
-          <button className="billing-primary-button" type="submit" disabled={loading || !hasPendingFilters}>Aplicar filtros</button>
-        </div>
+    <form className="inv-filterbar" onSubmit={applyFilters}>
+      <div className="inv-tabs" role="tablist" aria-label="Hojas del inventario">{sheetTabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={sheet === tab.id} className={sheet === tab.id ? "active" : ""} onClick={() => changeSheet(tab.id)}>{tab.label}</button>)}</div>
+      <label><Tags size={13} /><span>Familia</span><select value={draftFilters.family} onChange={(event) => updateDraft("family")(event.target.value)}><option value={all}>Todas</option>{families.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label><Package size={13} /><span>Tipo TOC</span><select value={draftFilters.toc} onChange={(event) => updateDraft("toc")(event.target.value)}><option value={all}>Todos</option>{tocTypes.map((value) => <option key={value} value={value}>{tocName(value)}</option>)}</select></label>
+      {isRooms && <>
+        <label><MapPin size={13} /><span>Ciudad</span><select value={draftFilters.city} onChange={(event) => updateDraft("city")(event.target.value)}><option value={all}>Todas</option>{cities.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label><Store size={13} /><span>Tipo de sala</span><select value={draftFilters.roomType} onChange={(event) => updateDraft("roomType")(event.target.value)}><option value={all}>Todos</option>{Object.entries(roomTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label><Warehouse size={13} /><span>Bodega</span><select value={draftFilters.warehouse} onChange={(event) => updateDraft("warehouse")(event.target.value)}><option value={all}>Todas</option>{warehouseOptions.map((warehouse) => <option key={warehouse.code} value={warehouse.code}>{warehouse.code} · {warehouse.name}</option>)}</select></label>
+      </>}
+      <div className="billing-search" role="search"><button className="billing-search-button" type="submit" aria-label="Buscar por código" disabled={loading}><Search size={13} /></button><input type="search" value={draftFilters.code} onChange={(event) => updateDraft("code")(event.target.value)} placeholder="Código" aria-label="Buscar por código del artículo" enterKeyHint="search" autoComplete="off" /></div>
+      <div className="billing-search"><input type="search" value={draftFilters.description} onChange={(event) => updateDraft("description")(event.target.value)} placeholder="Descripción" aria-label="Buscar por descripción del artículo" enterKeyHint="search" autoComplete="off" /></div>
+      <div className="inv-filter-actions">
+        {hasPendingFilters && <span>Sin aplicar</span>}
+        <a className="billing-secondary-button small inv-download" href={exportHref} download={exportName} title="Descarga todas las filas de esta pestaña con los filtros ya aplicados, ordenadas por disponible"><Download size={13} aria-hidden="true" /> Descargar Excel</a>
+        <button className="billing-reset-button" type="button" onClick={resetFilters}>Limpiar</button>
+        <button className="billing-primary-button" type="submit" disabled={loading || !hasPendingFilters}>Aplicar filtros</button>
       </div>
     </form>
 
     {error && <div className="billing-alert"><Database size={16} /><span>{error}</span><button onClick={() => void loadData(1)}>Reintentar</button></div>}
 
-    <div className="inv-metrics-grid">{loading ? Array.from({ length: isRooms ? 3 : 2 }, (_, index) => <MetricSkeleton key={index} />) : <>
-      <MetricCard label="Unidades disponibles" value={formatQuantity(summary?.units ?? 0)} detail={hasFilters ? "Suma del disponible con los filtros aplicados" : isRooms ? "Suma del disponible en todas las salas" : "Suma del disponible en la bodega PT-01"} icon={Warehouse} />
-      <MetricCard label="Referencias" value={formatNumber(summary?.items ?? 0)} detail="Artículos distintos con disponible mayor que cero" icon={Package} />
-      {isRooms && <MetricCard label="Registros artículo y sala" value={formatNumber(summary?.rows ?? 0)} detail="Un artículo en varias salas cuenta una vez en referencias" icon={Rows3} />}
-    </>}</div>
-
     <div className="inv-breakdown-grid">
-      <section className="billing-panel inv-family-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">POR FAMILIA</span><h2>Unidades por familia</h2></div></div>
-        {loading ? <div className="billing-chart-skeleton"><span /><span /><span /></div> : <VerticalBars items={summary?.byFamily ?? []} emptyText="No hay inventario disponible para los filtros seleccionados." formatValue={formatUnits} />}
+      <section className="billing-panel inv-family-panel"><h2>Unidades por familia</h2>
+        {loading ? <div className="billing-chart-skeleton inv-chart-skeleton"><span /><span /><span /></div> : <VerticalBars items={summary?.byFamily ?? []} emptyText="No hay inventario disponible para los filtros seleccionados." formatValue={formatUnits} />}
       </section>
-      {isRooms && <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">POR CIUDAD</span><h2>Unidades por ciudad</h2></div></div>
+      {isRooms && <section className="billing-panel inv-city-panel"><h2>Unidades por ciudad</h2>
         {loading ? <div className="billing-chart-skeleton"><span /><span /><span /></div> : <ShareList items={toShareItems(summary?.byCity ?? [])} emptyText="No hay inventario disponible para los filtros seleccionados." shareLabel="de las unidades" formatValue={formatUnits} />}
       </section>}
     </div>

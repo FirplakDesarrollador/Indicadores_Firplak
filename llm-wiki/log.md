@@ -1,5 +1,12 @@
 # Registro de mantenimiento
 
+## [2026-12-03] cambio | Inventario disponible: primera pantalla en 1366×768
+
+- Mayerly pidió que el resumen, los filtros y el inicio de «Unidades por familia» se vean sin scroll en una pantalla de 1366×768. Solo CSS y el marcado de `InventarioDisponibleDashboard.tsx` y `inventory.css`. La consulta, el orden y el Excel no cambian.
+- El breadcrumb del layout baja a 36 px. Título, descripción, última actualización y KPIs comparten una franja. Los filtros y las pestañas van en una fila de 32 px. La gráfica queda justo debajo, con título de 14 px.
+- Validación: `tsc --noEmit` y lint. Vista estática con el CSS real: a 1366 px de ancho la gráfica de familias termina cerca de los 355 px (cabe en 768) y los filtros quedan en una fila de 32 px; a 500 px no hay desborde horizontal. Sin sesión ni variables de Supabase, no se abrió la página real.
+- Rollback: revertir el commit.
+
 ## [2026-12-03] cambio | Inventario disponible: UI compacta, dos búsquedas, orden y Excel
 
 - En `main`, solo la página `/inventario-disponible` y su proxy. Encabezado, aviso de actualización, filtros y tarjetas más compactos. Se quitó el gráfico de unidades por tipo TOC (el filtro y la columna siguen). Unidades por familia pasa a columnas verticales, de mayor a menor.

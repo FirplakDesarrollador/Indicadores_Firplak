@@ -3,75 +3,82 @@
 /* El orden de billing.css es de facturación; aquí manda el orden del DOM. */
 .inventory-shell .billing-content > * { order: 0; }
 
-/* Encabezado más bajo que el h1 general de los dashboards. */
-.inventory-shell .billing-heading-row { gap: var(--space-2); }
-.inventory-shell .billing-heading-row h1 { font-size: 1.375rem; font-weight: 500; line-height: 1.2; margin: 0; }
-.inventory-shell .billing-heading-row p { font-size: .8125rem; line-height: 1.35; }
+/* El layout ya muestra Indicadores › Inventario disponible. Esa barra queda en una línea baja. */
+.inventory-shell .billing-topbar { min-height: 36px; padding-top: 0; padding-bottom: 0; }
+.inventory-shell .billing-breadcrumbs { font-size: 12px; gap: 4px; }
+.inventory-shell .billing-mobile-menu { height: 32px; width: 32px; }
+.inventory-shell .billing-content { gap: 8px; padding: 8px 12px 16px; }
 
-/* Última actualización: una fila compacta, con el aviso en la misma línea si cabe. */
-.inv-updated { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 6px 10px; }
+/* Título, actualización y KPIs en una sola franja. */
+.inv-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.inv-title { align-items: baseline; display: flex; flex: 1 1 240px; gap: 6px; min-width: 0; }
+.inv-title h1 { color: var(--color-text); flex: none; font-size: 20px; font-weight: 600; line-height: 1.2; margin: 0; }
+.inv-info { align-items: center; background: transparent; border: 0; border-radius: var(--radius-pill); color: var(--color-text-muted); display: inline-flex; flex: none; height: 22px; justify-content: center; padding: 0; width: 22px; }
+.inv-info:hover { background: var(--navy-50); color: var(--color-text); }
+.inv-title p { color: var(--color-text-muted); flex: 1 1 80px; font-size: 12px; line-height: 1.2; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.inv-updated { align-items: center; background: transparent; border: 0; box-shadow: none; color: var(--color-text-muted); display: inline-flex; flex: 0 1 auto; font-size: 12px; gap: 6px; margin: 0; max-width: 100%; min-width: 0; padding: 0; }
 .inv-updated > svg { color: var(--color-accent-text); flex: none; }
-.inv-updated strong { color: var(--color-text-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.inv-updated > span { color: var(--color-text); font-size: .75rem; font-variant-numeric: tabular-nums; font-weight: 600; }
-.inv-updated small { color: var(--color-text-muted); font-size: .6875rem; }
-.inv-updated.stale { border-color: var(--warning); }
+.inv-updated span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-updated time { font-variant-numeric: tabular-nums; }
+.inv-stale-badge { align-items: center; background: rgb(138 100 32 / .12); border-radius: var(--radius-pill); color: var(--warning); display: inline-flex; flex: none; font-size: 11px; font-weight: 700; gap: 3px; padding: 2px 6px; }
 .inv-updated.stale > svg { color: var(--warning); }
-.inv-stale-note { align-items: center; color: var(--warning); display: flex; font-size: .6875rem; font-weight: 600; gap: 4px; margin: 0; }
 
-/* Aviso de datos de demostración (solo en desarrollo con INVENTARIO_DISPONIBLE_DEMO=true). */
-.inv-demo-banner { align-items: flex-start; background: rgb(138 100 32 / .08); border: 1px dashed var(--warning); border-radius: var(--radius-md); color: var(--warning); display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
-.inv-demo-banner svg { flex: none; margin-top: 2px; }
-.inv-demo-banner div { display: flex; flex-direction: column; gap: 2px; }
-.inv-demo-banner strong { font-size: .9375rem; font-weight: 700; }
-.inv-demo-banner span { font-size: .8125rem; }
+.inv-kpis { display: flex; flex: 0 0 auto; gap: 6px; }
+.inv-kpi { align-items: baseline; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); display: flex; gap: 8px; height: 36px; padding: 0 10px; }
+.inv-kpi span { color: var(--color-text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.inv-kpi strong { color: var(--color-text); font-size: 22px; font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1; }
+.inv-kpi-skeleton { background: linear-gradient(90deg, var(--gray-100) 0%, var(--gray-200) 50%, var(--gray-100) 100%); background-size: 200% 100%; min-width: 140px; }
 
-/* Hojas PT-01 y Salas. */
-.billing-tabs.inv-tabs { margin-top: 0; padding: 0; }
+/* Aviso de datos de demostración, en una línea. */
+.inv-demo-banner { align-items: center; background: rgb(138 100 32 / .08); border: 1px dashed var(--warning); border-radius: var(--radius-sm); color: var(--warning); display: flex; gap: 6px; padding: 4px 8px; }
+.inv-demo-banner strong { font-size: 12px; }
+.inv-demo-banner span { font-size: 12px; }
 
-/* Filtros bajos: una fila que se ajusta al ancho disponible. */
-.inventory-shell .billing-filterbar { padding: var(--space-2); }
-.inv-filters { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.inv-filters > label,
-.inventory-shell .inv-filters .billing-search { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); display: flex; flex: 1 1 160px; gap: 6px; min-height: 32px; min-width: 0; padding: 0 8px; transition: border-color var(--duration-fast) var(--ease-out); }
-.inventory-shell .inv-filters .billing-search { flex: 1 1 180px; grid-column: auto; margin: 0; padding-left: 2px; }
-.inv-filters > label:focus-within,
-.inventory-shell .inv-filters .billing-search:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
-.inv-filters > label svg { color: var(--color-accent-text); flex: none; }
-.inv-filters > label span { color: var(--color-text-muted); font-size: .75rem; white-space: nowrap; }
-.inventory-shell .inv-filters select,
-.inventory-shell .inv-filters .billing-search input { font-size: .75rem; font-weight: 600; min-height: 0; }
-.inventory-shell .inv-filters .billing-search-button { height: 28px; width: 28px; }
-.inv-filter-actions { align-items: center; display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.inv-filter-actions > span { color: var(--color-text-muted); font-size: .75rem; }
+/* Pestañas y filtros en una fila de 32px, sin recuadro. */
+.inv-filterbar { align-items: center; background: transparent; border: 0; box-shadow: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.inv-tabs { display: flex; flex: none; gap: 4px; }
+.inv-tabs button { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: 13px; font-weight: 600; min-height: 32px; padding: 0 10px; }
+.inv-tabs button.active { background: var(--navy-700); border-color: var(--navy-700); color: var(--white); }
+.inv-filterbar > label,
+.inventory-shell .inv-filterbar .billing-search { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); display: flex; flex: 1 1 128px; gap: 4px; margin: 0; max-width: 220px; min-height: 32px; min-width: 0; padding: 0 8px; }
+.inventory-shell .inv-filterbar .billing-search { flex-basis: 140px; padding-left: 2px; }
+.inv-filterbar > label:focus-within,
+.inventory-shell .inv-filterbar .billing-search:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.inv-filterbar > label svg { color: var(--color-accent-text); flex: none; }
+.inv-filterbar > label span { color: var(--color-text-muted); font-size: 12px; white-space: nowrap; }
+.inventory-shell .inv-filterbar select,
+.inventory-shell .inv-filterbar .billing-search input { font-size: 13px; font-weight: 600; min-height: 0; min-width: 0; }
+.inventory-shell .inv-filterbar select { appearance: none; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235A6B6D' stroke-width='2'%3E%3Cpath d='m2 4.5 4 4 4-4'/%3E%3C/svg%3E") no-repeat right center; border: 0; color: var(--color-text); cursor: pointer; flex: 1; outline: 0; padding: 0 16px 0 2px; }
+.inventory-shell .inv-filterbar .billing-search-button { height: 26px; width: 26px; }
+.inv-filter-actions { align-items: center; display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.inv-filter-actions > span { color: var(--color-text-muted); font-size: 12px; white-space: nowrap; }
 .inventory-shell .inv-filter-actions .billing-primary-button,
 .inventory-shell .inv-filter-actions .billing-reset-button,
-.inventory-shell .inv-download { font-size: .75rem; min-height: 32px; padding: 0 10px; }
-.inventory-shell .inv-download { flex: none; gap: 6px; }
+.inventory-shell .inv-download { font-size: 13px; min-height: 32px; padding: 0 10px; }
+.inventory-shell .inv-download { flex: none; gap: 4px; }
 
-/* Tarjetas compactas. */
-.inv-metrics-grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.inventory-shell .inv-metrics-grid .billing-metric-card { align-items: center; flex-direction: row; gap: var(--space-2); padding: 8px 12px; }
-.inventory-shell .inv-metrics-grid .billing-metric-icon { height: 28px; width: 28px; }
-.inventory-shell .inv-metrics-grid .billing-metric-icon svg { height: 16px; width: 16px; }
-.inventory-shell .inv-metrics-grid .billing-metric-copy span { font-size: .6875rem; letter-spacing: .06em; }
-.inventory-shell .inv-metrics-grid .billing-metric-copy strong { font-size: 1.25rem; margin-top: 0; }
-.inventory-shell .inv-metrics-grid .billing-metric-copy small { font-size: .6875rem; margin-top: 2px; }
-
-/* Desglose: la familia va en columnas; la ciudad de salas conserva las barras horizontales. */
-.inv-breakdown-grid { display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
-.inventory-shell .inv-family-panel { padding: var(--space-3); }
-.inv-columns { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 2px 8px; }
-.inv-column { display: flex; flex: 0 0 4.75rem; flex-direction: column; align-items: center; min-width: 0; }
-.inv-column-value { color: var(--color-text); font-size: .6875rem; font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1.2; text-align: center; }
-.inv-column-share, .inv-column-detail { color: var(--color-text-muted); font-size: .625rem; line-height: 1.2; text-align: center; }
-.inv-column-plot { background: var(--sage-50); border-radius: 6px; display: flex; align-items: flex-end; height: 7.5rem; margin: 4px 0; width: 1.25rem; }
+/* Gráfica de familias justo debajo, con título inline y altura moderada. */
+.inv-breakdown-grid { display: grid; gap: 8px; grid-template-columns: 1fr; }
+.inventory-shell .inv-family-panel,
+.inventory-shell .inv-city-panel { padding: 8px 12px 10px; }
+.inventory-shell .inv-family-panel h2,
+.inventory-shell .inv-city-panel h2 { font-size: 14px; font-weight: 600; line-height: 1.2; margin: 0 0 4px; }
+.inventory-shell .inv-family-panel .billing-chart-skeleton,
+.inventory-shell .inv-chart-skeleton { height: 168px; }
+.inv-columns { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding: 0 0 2px; }
+.inv-column { display: flex; flex: 0 0 4.5rem; flex-direction: column; align-items: center; min-width: 0; }
+.inv-column-value { color: var(--color-text); font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1.15; text-align: center; }
+.inv-column-share, .inv-column-detail { color: var(--color-text-muted); font-size: 10px; line-height: 1.15; text-align: center; }
+.inv-column-plot { background: var(--sage-50); border-radius: 6px; display: flex; align-items: flex-end; height: 132px; margin: 2px 0; width: 18px; }
 .inv-column-plot span { background: var(--navy-700); border-radius: 6px; display: block; min-height: 2px; width: 100%; }
-.inv-column-label { color: var(--color-text); display: -webkit-box; font-size: .6875rem; font-weight: 600; line-height: 1.2; max-width: 100%; overflow: hidden; text-align: center; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.inv-column-label { color: var(--color-text); display: -webkit-box; font-size: 11px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-align: center; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .inv-column-detail { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Tabla: billing.css oculta .billing-table-panel fuera de la vista de detalle y marca las filas como clicables. */
-.inv-table-panel { overflow: hidden; padding: var(--space-4) 0 0; }
-.inv-table-panel .billing-table-scroll { margin-top: var(--space-3); overflow-x: auto; }
+/* Tabla: billing.css marca las filas como clicables y fija la primera columna. */
+.inv-table-panel { overflow: hidden; padding: 8px 0 0; }
+.inv-table-panel .billing-table-scroll { margin-top: 8px; overflow-x: auto; }
+.inventory-shell .inv-table-panel .billing-table-heading h2 { font-size: 14px; margin-top: 0; }
 .inventory-shell .billing-data-table.inv-table { min-width: 520px; width: 100%; }
 .inventory-shell .billing-data-table.inv-table.rooms { min-width: 720px; }
 .inventory-shell .inv-table tbody tr { cursor: default; }
@@ -94,9 +101,15 @@
 }
 
 @media (max-width: 639px) {
-  .inventory-shell .billing-heading-row h1 { font-size: 1.2rem; }
-  .inv-column { flex-basis: 4.25rem; }
-  .inv-column-plot { height: 6.5rem; }
+  .inv-title { flex-basis: 100%; flex-wrap: wrap; }
+  .inv-title p { flex-basis: 100%; }
+  .inv-kpis { width: 100%; }
+  .inv-kpi { flex: 1 1 0; min-width: 0; }
+  .inv-kpi span { overflow: hidden; text-overflow: ellipsis; }
+  .inv-filterbar > label,
+  .inventory-shell .inv-filterbar .billing-search { flex-basis: calc(50% - 6px); max-width: none; }
+  .inv-filter-actions { justify-content: flex-end; margin-left: 0; width: 100%; }
+  .inv-column-plot { height: 112px; }
   .inventory-shell .inv-table th.inv-article,
   .inventory-shell .inv-table td.inv-article { max-width: 16rem; }
 }
