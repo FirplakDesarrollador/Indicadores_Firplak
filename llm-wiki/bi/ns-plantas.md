@@ -243,7 +243,7 @@ Preguntas para Manufactura:
 | 5 | Meta | Sí: línea de meta del 90 %, por planta y para todo Firplak. | La meta se muestra en el dashboard, en la vista general y en cada planta. |
 | 6 | Páginas | Eliminar la página "Duplicado de NS PLantas"; no se usa. | No se migra. La gráfica de razones de retraso sí se conserva (respuesta 11). |
 | 7 | Filtro por defecto | El mes en curso, solo el mes. | El dashboard abre en el mes actual. |
-| 8 | Familias | Usar las familias completas: `ESPGAB`, `FIBRA`, `MARMOL`, `MBL CEFI`, `MBLP`, `MUEBLE`, `PFZ-CEMA`, `RTM`. | Se conserva la agrupación actual: 4 grupos y 4 familias con su propio código, 8 valores en total. Es la dimensión "planta" de la meta (respuesta 5). Manufactura escribió "ESPAGB"; el código en SAP es `ESPGAB`. |
+| 8 | Familias | Usar las familias completas: `ESPGAB`, `FIBRA`, `MARMOL`, `MBL CEFI`, `MBLP`, `MUEBLE`, `PFZ-CEMA`, `RTM`. | Primero se conservó la agrupación del BI (4 grupos y 4 familias con su propio código, 8 valores). **Cambio del 2026-12-03:** Manufactura definió 5 plantas: `MUEBLES` (`MBL`, `MBLM`, `PTTM`, `ESPGAB`, `MBLP`), `FIBRA`, `MARMOL`, `RTM` y `CEFI` (`MBL CEFI`, `PFZ-CEMA`). Sin familia sigue como `(En blanco)`. Es la dimensión "planta" de la meta (respuesta 5). Manufactura escribió "ESPAGB"; el código en SAP es `ESPGAB`. |
 | 9 | Alcance | Toda orden debe tener pedido; si no lo tiene, no se incluye. | Se conservan el `INNER JOIN` con `ORDR` y los demás filtros (bodegas `PT-01`, `PT-02` y `PT-08`, con lote, estados `R` y `L`). |
 | 10 | Frecuencia | Se consulta 2 o 3 veces al día; actualizar a las 6:00 y a las 17:00. | Job a las 6:00 y a las 17:00. |
 | 11 | Razones de retraso | Es obligatoria, pero registrarla en SAP es tedioso y no se hace. Graficarla aunque falten datos; más adelante se buscará una forma más práctica. | Se conserva la gráfica. Aclarado el 2026-11-18: se agrega una barra **"Sin razón de atraso"** para las OP incumplidas que no tienen razón registrada. |
@@ -400,7 +400,7 @@ Columnas propuestas:
 | `FechaCierre` | `date` | `OWOR.CloseDate` | |
 | `FechaCierreAjustada` | `date` | Regla del sábado | Cierre en sábado → viernes |
 | `Familia` | `nvarchar(30)` | `@FIR_FAM_SYMPH.U_FIR_FAM` | |
-| `Planta` | `nvarchar(30)` | Agrupación de la familia | 8 valores (respuesta 8) |
+| `Planta` | `nvarchar(30)` | Planta de la familia | 5 plantas más `(En blanco)` (respuesta 8, cambio del 2026-12-03) |
 | `Amortiguador` | `smallint` | `@FIR_AMORTIGUADORES.U_Amortiguador` | Redondeado como en el BI (`numeric(2,0)`); la fecha ideal usa el valor sin redondear, como el BI |
 | `FechaIdealEntrega` | `date` | Calculada | Fecha de referencia |
 | `RazonRetraso` | `nvarchar(100)` | `OWOR.U_U_Razonderetraso` | Texto normalizado |
@@ -461,7 +461,7 @@ Una OP **medida** es la que tiene `FechaIdealEntrega < hoy`. Una OP cerrada ante
 | `fechaDesde`, `fechaHasta` | `AAAA-MM-DD` | `FechaIdealEntrega` | Rango opcional |
 | `semana` | entero 1–54 | `FechaIdealEntrega` | Semana del año de domingo a sábado, como `WEEKNUM` del BI (llega a 54 en años bisiestos que empiezan en sábado, como 2028). Se calcula sin depender de `SET DATEFIRST` |
 | `dia` | entero 1–31 | `FechaIdealEntrega` | Día del mes |
-| `planta` | texto | `Planta` | Uno de los 8 valores (respuesta 8) |
+| `planta` | texto | `Planta` | Una de las plantas (respuesta 8): `FIBRA`, `MARMOL`, `MUEBLES`, `RTM`, `CEFI` o `(En blanco)` |
 | `cumplimiento` | `cumplio`, `incumplio` o `enCurso` | Calculada | **Solo filtra `rows`**, no el resumen ni las gráficas. El detalle abre en `incumplio`, como la página "NS Ordenes" |
 | `search` | texto | `DocNum`, `CodArticulo`, `Articulo` | Búsqueda libre. Solo filtra `rows` |
 

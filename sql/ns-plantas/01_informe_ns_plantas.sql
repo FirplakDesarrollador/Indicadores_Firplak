@@ -78,7 +78,7 @@ BEGIN
         FechaCierre          date           NULL,
         FechaCierreAjustada  date           NULL,       -- Cierre en sábado -> viernes
         Familia              nvarchar(30)   NULL,       -- @FIR_FAM_SYMPH.U_FIR_FAM
-        Planta               nvarchar(30)   NOT NULL,   -- Agrupación de la familia (8 valores, respuesta 8)
+        Planta               nvarchar(30)   NOT NULL,   -- Planta de la familia: FIBRA, MARMOL, MUEBLES, RTM, CEFI o (En blanco)
         Amortiguador         smallint       NULL,       -- Días de plazo de la familia
         FechaIdealEntrega    date           NULL,       -- Fecha de referencia del dashboard
         RazonRetraso         nvarchar(100)  NULL,
@@ -414,12 +414,15 @@ BEGIN
                      THEN DATEADD(DAY, -1, b.FechaCierre)
                      ELSE b.FechaCierre END,
                 b.Familia,
-                -- 'Familia Producción (grupos)' del BI
+                -- Planta: 5 plantas definidas por Manufactura el 2026-12-03 (antes, los 4 grupos de
+                -- 'Familia Producción (grupos)' del BI más 4 familias con su propio código).
+                -- Una familia nueva que no esté aquí sale con su propio código, para que se note.
                 CASE
                     WHEN b.Familia IN (N'FV', N'FVH', N'FVHM', N'FVHMP', N'FVHMPM', N'FVM') THEN N'FIBRA'
                     WHEN b.Familia IN (N'PA', N'PAM', N'PC', N'PCM')                       THEN N'MARMOL'
-                    WHEN b.Familia IN (N'MBL', N'MBLM', N'PTTM')                           THEN N'MUEBLE'
+                    WHEN b.Familia IN (N'MBL', N'MBLM', N'PTTM', N'ESPGAB', N'MBLP')       THEN N'MUEBLES'
                     WHEN b.Familia IN (N'RTM', N'RTMM')                                    THEN N'RTM'
+                    WHEN b.Familia IN (N'MBL CEFI', N'PFZ-CEMA')                           THEN N'CEFI'
                     WHEN b.Familia IS NULL                                                 THEN N'(En blanco)'
                     ELSE b.Familia
                 END,
