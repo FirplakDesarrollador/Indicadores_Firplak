@@ -1,5 +1,12 @@
 # Registro de mantenimiento
 
+## [2026-12-03] feat | NS Plantas: tarjetas por planta y gráfica que filtra
+
+- Rama `bi/ns-plantas-visual` desde `main`, solo frontend (`components/NsPlantasDashboard.tsx`, `app/styles/ns-plants.css`); la API no cambia.
+- Tarjeta de NS general y una por planta, que filtran al hacer clic; gráfica de barras por mes (con año) o por día (con mes) que filtra al hacer clic; filtro de día; filtros sin botón de aplicar; se quita "Filtros"; la línea diaria, las columnas por mes, la tabla por planta y las razones quedan debajo de la gráfica principal. Detalle en [bi/ns-plantas.md](bi/ns-plantas.md) sección 5.
+- Validación: `tsc --noEmit`, `npm run lint` y `npm run build` sin errores. Sin revisión visual con datos reales.
+- Rollback: revertir el pull request.
+
 ## [2026-12-02] feat | Dashboard de Inventario disponible (fase 5)
 
 - Rama `bi/inventario-disponible` desde `main`: página `/inventario-disponible`, proxy `app/api/inventario-disponible/route.ts`, tipos en `lib/inventario-disponible/`, estilos `app/styles/inventory.css` y `components/InventarioDisponibleDashboard.tsx` (hojas PT-01 y Salas, filtros, tarjetas, barras por tipo TOC, familia y ciudad, tabla paginada y hora de la última recarga con aviso si pasan 45 minutos). Registrado en `lib/reports.ts` (área Logística) y `lib/dashboard/navigation.ts`.
