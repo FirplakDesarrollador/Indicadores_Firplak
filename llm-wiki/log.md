@@ -1,5 +1,12 @@
 # Registro de mantenimiento
 
+## [2026-12-03] change | NS Plantas: 5 plantas
+
+- Rama `bi/ns-plantas-unificar` desde `main`. Manufactura definió 5 plantas: `MUEBLES` (`MBL`, `MBLM`, `PTTM`, `ESPGAB`, `MBLP`), `FIBRA`, `MARMOL`, `RTM` y `CEFI` (`MBL CEFI`, `PFZ-CEMA`); sin familia sigue como `(En blanco)`. Antes eran 8 valores (respuesta 8 de [bi/ns-plantas.md](bi/ns-plantas.md)).
+- Cambia el `CASE` de `Planta` en `sql/ns-plantas/01_informe_ns_plantas.sql`; `sql/ns-plantas/03_unificar_plantas.sql` trae los pasos (volver a ejecutar 01 y una carga completa) y la verificación. Sin cambios en la API ni en el frontend.
+- Pendiente: que el desarrollador ejecute 01 y 03 en SQL Server.
+- Rollback: volver a la versión anterior de 01, ejecutarla y hacer una carga completa.
+
 ## [2026-12-03] feat | NS Plantas: tarjetas por planta y gráfica que filtra
 
 - Rama `bi/ns-plantas-visual` desde `main`, solo frontend (`components/NsPlantasDashboard.tsx`, `app/styles/ns-plants.css`); la API no cambia.
