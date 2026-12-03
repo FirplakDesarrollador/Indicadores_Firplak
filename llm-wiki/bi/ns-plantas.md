@@ -570,10 +570,12 @@ No se incluyen: la columna `RazonRetraso2` en las gráficas (sí en el detalle),
 
 - Rutas: `/ns-plantas` (resumen) y `/ns-plantas/detalle` (órdenes), en [`components/NsPlantasDashboard.tsx`](../../components/NsPlantasDashboard.tsx), con los componentes comunes de `components/dashboard/`. Proxy `app/api/ns-plantas/route.ts`, tipos `lib/ns-plantas/types.ts`, estilos `app/styles/ns-plants.css`.
 - Catálogo: informe `ns-plantas` en `lib/reports.ts`, área Operaciones; navegación `nsPlantsNavigation`.
-- Filtros en borrador (Aplicar, lupa o Enter; Limpiar vuelve al mes en curso): año, mes y planta en la barra; semana, día, desde y hasta en "Filtros"; en el detalle, además, cumplimiento (abre en `incumplio`) y búsqueda. Todos viajan a la API.
-- Resumen: tarjetas de nivel de servicio (meta 90 %), medidas, incumplidas y "aún en plazo" (abiertas + cerradas antes de su plazo); líneas por fecha ideal y columnas por mes con la línea de meta; tabla por planta con "Cumple la meta" o "Bajo la meta" (icono, texto y color); barras de incumplidas por razón con "Sin razón de atraso" diferenciada.
+- Filtros sin botón de aplicar (cada cambio consulta la API; la búsqueda espera 300 ms; Limpiar vuelve al mes en curso): año, mes, día (días del mes elegido) y planta; en el detalle, además, cumplimiento (abre en `incumplio`) y búsqueda. Cambiar año o mes limpia el día. Se quitaron el botón "Filtros" y los filtros de semana, desde y hasta (la API los sigue aceptando).
+- Resumen (rediseño del 2026-12-03, con el tablero de Calidad IFI como referencia): tarjeta "NS general" del periodo (meta 90 %, a tiempo / medidas, incumplidas y aún en plazo) y una tarjeta por planta; clic en una planta la filtra y otro clic la quita, clic en la general quita el filtro. Las tarjetas salen de una segunda consulta sin el filtro de planta, para que todas sigan visibles al elegir una. Colores: verde si cumple, ámbar hasta 5 puntos por debajo, rojo más abajo, siempre con texto del estado.
+- Gráfica de barras: con solo año, un punto por mes del año (clic = filtrar el mes); con mes, un punto por día de la fecha ideal (clic = filtrar el día, otro clic lo quita; los demás días se atenúan). Etiqueta con el % en cada barra, línea de meta y botón "Ver todo el año". En pantallas angostas se ocultan las etiquetas de barras muy delgadas y las fechas del eje se espacian.
+- Debajo de la gráfica principal, en dos columnas desde 960 px y en una sola columna más angosto: línea diaria por fecha ideal (sin el filtro de día), columnas por mes del año completo, tabla por planta (clic en una fila = filtrar la planta) e incumplidas por razón con "Sin razón de atraso" diferenciada.
 - Pie: hora de la última carga (`loadedAt`) y horario de actualización.
-- `npm run lint` y `npm run build` sin errores (2026-11-18).
+- `npm run lint`, `tsc --noEmit` y `npm run build` sin errores (2026-11-18 y 2026-12-03, tras el rediseño).
 - `pendiente`: revisión visual a 375, 820 y 1440 px con datos reales, y asignar el informe a `hector.chinchilla@firplak.com` en `/admin/permisos`.
 
 ## 6. Conciliación con Power BI

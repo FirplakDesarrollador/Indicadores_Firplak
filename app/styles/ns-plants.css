@@ -3,27 +3,69 @@
 /* El orden de billing.css es de facturación; aquí manda el orden del DOM. */
 .ns-plants-shell .billing-content > * { order: 0; }
 
-.ns-metrics-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
-.ns-two-column-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
 .ns-panel-note { color: var(--color-text-muted); font-size: .8125rem; margin-top: var(--space-1); }
 .ns-muted { color: var(--color-text-muted); }
 
-/* Leyendas: línea, barra y meta (la identidad no depende solo del color). */
-.billing-chart-legend .ns-legend-solid,
-.billing-chart-legend .ns-legend-target { border-radius: 0; height: 0; width: 20px; }
-.billing-chart-legend .ns-legend-solid { border-top: 2px solid var(--navy-700); }
-.billing-chart-legend .ns-legend-target { border-top: 2px dotted var(--gray-600); }
+/* Filtros: se aplican al cambiar, sin botón. Año, mes, día y planta (+ cumplimiento y búsqueda en el detalle). */
+.ns-filterbar { align-items: center; display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ns-filterbar > label { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); display: flex; gap: var(--space-2); min-height: var(--control-height); min-width: 0; padding: 0 var(--space-3); transition: border-color var(--duration-fast) var(--ease-out); }
+.ns-filterbar > label:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.ns-filterbar > label svg { color: var(--color-accent-text); flex: none; }
+.ns-filterbar > label span { color: var(--color-text-muted); font-size: .8125rem; white-space: nowrap; }
+.ns-filterbar .ns-filter-search { grid-column: 1 / -1; }
+.ns-filterbar .ns-filter-search input { background: transparent; border: 0; color: var(--color-text); flex: 1; font-size: .875rem; min-width: 0; outline: 0; }
+.ns-filterbar .ns-filter-search input::placeholder { color: var(--color-text-muted); }
+.ns-filterbar .billing-reset-button { grid-column: 1 / -1; justify-self: end; }
+.ns-filterbar .billing-reset-button:disabled { color: var(--color-text-muted); cursor: default; opacity: .6; text-decoration: none; }
+
+/* Tarjetas: NS general + una por planta. Clic = filtrar la planta (otro clic la quita). */
+.ns-kpi-strip { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ns-kpi-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-text); cursor: pointer; display: flex; flex-direction: column; font: inherit; gap: var(--space-2); min-height: 112px; min-width: 0; padding: var(--space-4); text-align: left; transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+.ns-kpi-card:hover { border-color: var(--color-border-control); box-shadow: 0 6px 18px rgb(50 67 84 / .08); }
+.ns-kpi-card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ns-kpi-card.selected { border-color: var(--navy-700); box-shadow: inset 0 0 0 1px var(--navy-700); }
+.ns-kpi-card.general { background: var(--sage-50); grid-column: 1 / -1; }
+.ns-kpi-card.skeleton { cursor: default; }
+.ns-kpi-card.skeleton .billing-skeleton { display: block; height: 100%; min-height: 72px; }
+.ns-kpi-head { align-items: center; display: flex; gap: var(--space-2); justify-content: space-between; min-width: 0; }
+.ns-kpi-head strong { font-size: .8125rem; font-weight: 700; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.ns-kpi-target { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font-size: .75rem; font-weight: 600; padding: 1px 10px; white-space: nowrap; }
+.ns-kpi-body { align-items: baseline; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.ns-kpi-value { font-size: 1.75rem; font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.1; }
+.ns-kpi-card.general .ns-kpi-value { font-size: 2.25rem; }
+.ns-kpi-detail { color: var(--color-text-muted); font-size: .8125rem; }
+.ns-kpi-state { align-items: center; display: inline-flex; font-size: .75rem; font-weight: 600; gap: var(--space-1); margin-top: auto; }
+.ns-kpi-value.success, .ns-kpi-state.success { color: var(--success); }
+.ns-kpi-value.warning, .ns-kpi-state.warning { color: var(--warning); }
+.ns-kpi-value.danger, .ns-kpi-state.danger { color: var(--danger); }
+.ns-kpi-value.neutral, .ns-kpi-state.neutral { color: var(--color-text-muted); }
+
+/* Gráfica principal: meses del año o días del mes; clic en una barra = filtrar. Debajo, las gráficas y tablas de apoyo. */
+.ns-two-column-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.ns-main-chart .billing-panel-heading { align-items: flex-start; display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; }
+.ns-main-chart .billing-panel-heading > button { flex: none; }
+.billing-chart.ns-bar-chart { height: 320px; }
+.ns-bar-chart .recharts-bar-rectangle { cursor: pointer; }
+
+/* Leyendas: colores frente a la meta y línea de meta (la identidad no depende solo del color). */
+.billing-chart-legend .ns-legend-solid { border-radius: 0; border-top: 2px solid var(--navy-700); height: 0; width: 20px; }
+.billing-chart-legend .ns-legend-target { border-radius: 0; border-top: 2px dashed var(--success); height: 0; width: 20px; }
 .billing-chart-legend .ns-legend-bar { background: var(--navy-700); border-radius: 2px; height: 10px; width: 10px; }
+.billing-chart-legend .ns-legend-bar.success { background: var(--success); }
+.billing-chart-legend .ns-legend-bar.warning { background: var(--warning); }
+.billing-chart-legend .ns-legend-bar.danger { background: var(--danger); }
 
 .ns-chart-tooltip { display: flex; flex-direction: column; gap: var(--space-1); min-width: 200px; padding: var(--space-3); }
 .ns-chart-tooltip strong { color: var(--color-text); font-weight: 600; margin-bottom: var(--space-1); }
 .ns-chart-tooltip div { display: flex; gap: var(--space-4); justify-content: space-between; }
 .ns-chart-tooltip span { color: var(--color-text-muted); }
 .ns-chart-tooltip b { color: var(--color-text); font-variant-numeric: tabular-nums; font-weight: 500; }
+.ns-chart-tooltip small { color: var(--color-text-muted); font-size: .75rem; margin-top: var(--space-1); }
 
-/* Estado de cumplimiento o frente a la meta: icono + texto + color de estado. */
+/* Estado de cumplimiento: icono + texto + color de estado. */
 .ns-status { align-items: center; border-radius: var(--radius-pill); display: inline-flex; font-size: .75rem; font-weight: 600; gap: var(--space-1); padding: 2px 10px; white-space: nowrap; }
 .ns-status.success { background: rgb(61 110 85 / .08); color: var(--success); }
+.ns-status.warning { background: rgb(138 100 32 / .08); color: var(--warning); }
 .ns-status.danger { background: rgb(158 67 53 / .08); color: var(--danger); }
 .ns-status.neutral { background: var(--sage-50); color: var(--sage-800); }
 
@@ -36,14 +78,33 @@
 /* Tablas visibles en este dashboard (billing.css oculta .billing-table-panel fuera de la vista de detalle). */
 .ns-table-panel { overflow: hidden; padding: var(--space-5) 0 0; }
 .ns-table-panel .billing-table-scroll { margin-top: var(--space-4); }
-.ns-plant-table tbody tr { cursor: default; }
+.ns-plant-table tbody tr { cursor: pointer; }
+.ns-plant-table tbody tr.selected td { background: var(--sage-50); }
+.ns-plant-table tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--navy-700); }
 
-@container (min-width: 560px) {
-  .ns-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Teléfono: tarjetas y gráfica más compactas. */
+@container (max-width: 480px) {
+  .ns-kpi-card { min-height: 96px; padding: var(--space-3); }
+  .ns-kpi-value { font-size: 1.5rem; }
+  .ns-kpi-card.general .ns-kpi-value { font-size: 1.875rem; }
+  .ns-kpi-head strong { font-size: .75rem; }
+  .billing-chart.ns-bar-chart { height: 260px; }
+}
+
+@container (min-width: 640px) {
+  .ns-filterbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ns-filterbar.detail { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ns-kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @container (min-width: 1040px) {
-  .ns-metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ns-filterbar { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+  .ns-filterbar .billing-reset-button { grid-column: auto; }
+  .ns-filterbar.detail { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(220px, 1.4fr) auto; }
+  .ns-filterbar.detail .ns-filter-search { grid-column: auto; }
+  .ns-kpi-strip { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .ns-kpi-card.general { grid-column: span 2; }
+  .billing-chart.ns-bar-chart { height: 380px; }
 }
 
 @container (min-width: 960px) {
