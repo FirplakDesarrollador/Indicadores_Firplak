@@ -589,7 +589,32 @@ Comparación hecha en la fase 2 (validación 5.5, órdenes con fecha ideal venci
 
 Después de esa comparación cambiaron, por decisión de Manufactura, la agrupación de plantas (5 plantas, 2026-12-03) y la presentación del dashboard; el % total no cambia con la agrupación.
 
-**Cierre:** el desarrollador revisó el dashboard con Manufactura y dio la migración por cerrada el 2026-12-03 para retirar el Power BI. No hay tabla de tres periodos ni firma escrita del dueño de negocio en esta ficha.
+### Conciliación de tres periodos (preparada el 2026-12-03)
+
+Script de solo lectura: [`sql/ns-plantas/04_conciliacion.sql`](../../sql/ns-plantas/04_conciliacion.sql). Saca del portal, para octubre, noviembre y diciembre de 2026 (mes en curso), el total por mes (1), el nivel por planta (2), las incumplidas por razón (3), la serie diaria (4) y las OP que el Power BI no trae por su ventana de 12 meses de creación (5 y 6).
+
+Reglas para comparar:
+
+- **El mismo día:** después de la carga de las 17:00 (resultado 0 del script) y con el Power BI actualizado enseguida.
+- **En el Power BI, quitar el rango de fechas "última semana"** que trae por defecto y elegir año y mes.
+- **Plantas:** el Power BI conserva los 8 valores de su agrupación. Para comparar `MUEBLES` se eligen `MUEBLE`, `ESPGAB` y `MBLP` en "Familia"; para `CEFI`, `MBL CEFI` y `PFZ-CEMA`; `FIBRA`, `MARMOL` y `RTM` son el grupo del mismo nombre.
+- **Mes en curso:** el "TOTAL INCUMPLIO" del Power BI suma también las OP en curso (pregunta 3), así que en diciembre solo se compara el %. En octubre y noviembre todas las OP están medidas y las incumplidas deben coincidir.
+- **Diferencia aceptada:** las OP del resultado 5 (creadas hace más de 12 meses), que el portal tiene y el Power BI no. Cualquier otra diferencia mayor a una unidad de redondeo es un hallazgo y se documenta aquí.
+
+| Indicador | Periodo | Portal (resultado) | Power BI | Diferencia |
+|---|---|---|---|---|
+| Nivel de servicio | Octubre de 2026 | `pendiente` (1) | `pendiente` | |
+| Cumplidas / total OP | Octubre de 2026 | `pendiente` (1) | `pendiente` (matriz) | |
+| Nivel de servicio | Noviembre de 2026 | `pendiente` (1) | `pendiente` | |
+| Cumplidas / total OP | Noviembre de 2026 | `pendiente` (1) | `pendiente` (matriz) | |
+| Nivel de servicio | Diciembre de 2026 (en curso) | `pendiente` (1) | `pendiente` | |
+| Nivel por planta: MUEBLES, FIBRA, MARMOL, RTM, CEFI | Noviembre de 2026 | `pendiente` (2) | `pendiente` (filtro "Familia") | |
+| Primera razón de retraso | Noviembre de 2026 | `pendiente` (3) | `pendiente` (barras de "Duplicado de NS PLantas") | |
+| OP fuera de la ventana del Power BI | Los tres meses | `pendiente` (5) | No aplica | |
+
+**Firma del dueño de negocio (Manufactura):** nombre — fecha — `pendiente`
+
+**Cierre previo:** el desarrollador revisó el dashboard con Manufactura y dio la migración por cerrada el 2026-12-03 para retirar el Power BI; esta conciliación deja constancia de las cifras.
 
 ## 7. Despliegue y retiro
 
