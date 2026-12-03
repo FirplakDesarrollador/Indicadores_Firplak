@@ -1,5 +1,11 @@
 # Registro de mantenimiento
 
+## [2026-12-03] feat | NS Plantas: tabla de órdenes incumplidas
+
+- Rama `bi/ns-plantas-incumplidas` desde `main`, solo `components/NsPlantasDashboard.tsx`. Debajo de la gráfica principal, tabla paginada (10) con las órdenes que no cumplieron según los filtros, atraso en días calendario y razón; clic abre el detalle de la orden.
+- Sin cambios en la API: el resumen pide `cumplimiento=incumplio`, que solo filtra las filas. Detalle en [bi/ns-plantas.md](bi/ns-plantas.md) sección 5.
+- Rollback: revertir el pull request.
+
 ## [2026-12-03] change | NS Plantas: 5 plantas
 
 - Rama `bi/ns-plantas-unificar` desde `main`. Manufactura definió 5 plantas: `MUEBLES` (`MBL`, `MBLM`, `PTTM`, `ESPGAB`, `MBLP`), `FIBRA`, `MARMOL`, `RTM` y `CEFI` (`MBL CEFI`, `PFZ-CEMA`); sin familia sigue como `(En blanco)`. Antes eran 8 valores (respuesta 8 de [bi/ns-plantas.md](bi/ns-plantas.md)).

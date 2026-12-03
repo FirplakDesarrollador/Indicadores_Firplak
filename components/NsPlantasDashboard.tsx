@@ -22,6 +22,7 @@ type DashboardFilters = {
 
 const all = "Todos";
 const detailPageSize = 50;
+const lateOrdersPageSize = 10;
 // Por debajo de la meta, hasta 5 puntos se muestra como "cerca de la meta" (ámbar); más abajo, rojo.
 const nearTargetGap = 0.05;
 const toneColors = { success: "#3D6E55", warning: "#8A6420", danger: "#9E4335", neutral: chartColors.secondary };
@@ -82,9 +83,21 @@ function filtersToParams(filters: DashboardFilters, page: number, pageSize: numb
   if (filters.month !== all) params.set("mes", filters.month);
   if (filters.day !== all) params.set("dia", filters.day);
   if (filters.plant !== all) params.set("planta", filters.plant);
-  if (isDetailView && filters.compliance !== all) params.set("cumplimiento", filters.compliance);
-  if (isDetailView && search) params.set("search", search);
+  if (isDetailView) {
+    if (filters.compliance !== all) params.set("cumplimiento", filters.compliance);
+    if (search) params.set("search", search);
+  } else {
+    // El resumen lista las incumplidas de lo filtrado. El cumplimiento solo filtra las filas: tarjetas y gráficas no cambian.
+    params.set("cumplimiento", "incumplio");
+  }
   return params;
+}
+
+// Días calendario entre la fecha ideal y el cierre ajustado (o hoy, si sigue abierta).
+function delayDays(row: NsPlantsRow) {
+  if (!row.idealDate) return null;
+  const end = row.adjustedCloseDate ? dateValue(row.adjustedCloseDate) : new Date();
+  return Math.max(0, Math.floor((end.getTime() - dateValue(row.idealDate).getTime()) / 86_400_000));
 }
 
 async function fetchReport(params: URLSearchParams) {
@@ -150,8 +163,8 @@ function ValueLabel(props: { x?: number | string; y?: number | string; width?: n
 export default function NsPlantasDashboard({ mode = "overview" }: { mode?: "overview" | "detail" }) {
   const isDetailView = mode === "detail";
   const initialFilters = useMemo(() => initialFiltersFor(isDetailView), [isDetailView]);
-  // La vista principal no muestra filas: pide una sola para no traer el detalle.
-  const pageSize = isDetailView ? detailPageSize : 1;
+  // La vista principal muestra las incumplidas en páginas de 10.
+  const pageSize = isDetailView ? detailPageSize : lateOrdersPageSize;
   const [rows, setRows] = useState<NsPlantsRow[]>([]);
   const [availableYears, setAvailableYears] = useState<number[]>([]);
   const [plantOptions, setPlantOptions] = useState<string[]>([]);
@@ -342,6 +355,26 @@ export default function NsPlantasDashboard({ mode = "overview" }: { mode?: "over
           <LabelList dataKey="serviceLevel" content={ValueLabel} />
         </Bar>
       </BarChart></ResponsiveContainer></div> : <div className="billing-empty">No hay órdenes con fecha ideal vencida para los filtros seleccionados.</div>}
+    </section>
+
+    <section className="billing-panel ns-table-panel"><div className="billing-table-heading"><div><span className="billing-panel-kicker">INCUMPLIDAS · {periodLabel.toUpperCase()}{filters.plant === all ? "" : ` · ${filters.plant.toUpperCase()}`}</span><h2>Órdenes que no cumplieron</h2><p>{formatNumber(pagination.total)} órdenes cerradas después de su fecha ideal o vencidas sin cerrar · clic en una para ver su detalle</p></div></div>
+      <div className="billing-table-scroll"><table className="billing-data-table"><thead><tr><th>Fecha ideal</th><th>Orden</th><th>Artículo</th><th>Planta</th><th>Liberación</th><th>Cierre</th><th className="align-right">Atraso</th><th>Razón de retraso</th><th aria-label="Abrir detalle" /></tr></thead><tbody>
+        {loading ? Array.from({ length: 5 }, (_, index) => <tr key={index} className="billing-skeleton-row"><td colSpan={9}><span className="billing-skeleton billing-skeleton-row-fill" /></td></tr>) : rows.length ? rows.map((row) => {
+          const days = delayDays(row);
+          return <tr key={row.id} tabIndex={0} onClick={() => setSelectedRow(row)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedRow(row); } }}>
+            <td><span className="billing-date-cell">{row.idealDate ? formatDate(row.idealDate) : "—"}</span><small>{row.idealDate ? dateValue(row.idealDate).getFullYear() : ""}</small></td>
+            <td><strong className="billing-docnum">{row.docNum}</strong><small>{row.itemCode}</small></td>
+            <td><span className="billing-group-cell">{row.item || "—"}</span><small>{formatNumber(row.plannedQty)} unidades</small></td>
+            <td><span className="billing-group-cell">{row.plant}</span><small>{row.family ?? ""}</small></td>
+            <td>{formatDate(row.releaseDate)}</td>
+            <td>{row.adjustedCloseDate ? formatDate(row.adjustedCloseDate) : <span className="ns-status danger"><Clock size={13} />Sin cerrar</span>}</td>
+            <td className="align-right number-cell">{days === null ? "—" : `${formatNumber(days)} ${days === 1 ? "día" : "días"}`}</td>
+            <td><span className="billing-group-cell">{row.delayReason ?? noReasonLabel}</span></td>
+            <td><ChevronRight size={16} className="billing-row-chevron" /></td>
+          </tr>;
+        }) : <tr><td colSpan={9} className="billing-table-state"><CheckCircle2 size={22} /><strong>Ninguna orden incumplida</strong><span>Todas las órdenes medidas del periodo cumplieron su fecha ideal.</span></td></tr>}
+      </tbody></table></div>
+      <TablePager shown={rows.length} total={pagination.total} page={pagination.page} totalPages={pagination.totalPages} loading={loading} noun="órdenes" onPageChange={changePage} />
     </section>
 
     <div className="ns-two-column-grid">
