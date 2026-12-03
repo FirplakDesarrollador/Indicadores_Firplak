@@ -1,5 +1,12 @@
 # Registro de mantenimiento
 
+## [2026-12-03] cambio | Inventario disponible: grilla de cabecera, KPIs y filtros
+
+- El compactado de `2ea23af` dejaba la descripción cortada, los KPIs pegados a la izquierda y los botones solos en otra línea. Ahora hay tres filas: título e información a la izquierda y actualización a la derecha; KPIs en una tarjeta a todo el ancho; barra de pestañas, campos iguales y botones. Por debajo de 1200 px la barra pasa a dos filas ordenadas y en móvil a una columna.
+- No cambia la consulta, el orden ni el Excel.
+- Validación: `tsc --noEmit` y lint. Vista estática: a 1366 px la barra de filtros mide 34 px en una línea, los cuatro campos miden igual y la gráfica termina cerca de los 429 px; a 1100 px los filtros van en dos columnas y los botones abajo a la derecha; a 500 px todo es una columna, sin desborde horizontal.
+- Rollback: revertir el commit.
+
 ## [2026-12-03] cambio | Inventario disponible: primera pantalla en 1366×768
 
 - Mayerly pidió que el resumen, los filtros y el inicio de «Unidades por familia» se vean sin scroll en una pantalla de 1366×768. Solo CSS y el marcado de `InventarioDisponibleDashboard.tsx` y `inventory.css`. La consulta, el orden y el Excel no cambian.

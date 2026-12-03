@@ -181,37 +181,39 @@ export default function InventarioDisponibleDashboard() {
   const updateText = loading && !updatedAt ? "Consultando…" : updatedAt ? `Última actualización: ${formatUpdated(updatedAt)}${minutesOld !== null ? ` · ${ageLabel(minutesOld)}` : ""}` : "Hora de actualización no disponible";
 
   return <DashboardShell navigation={inventoryNavigation} activeHref="/inventario-disponible" title="Inventario disponible" className="inventory-shell">
-    <header className="inv-toolbar">
+    <header className="inv-head">
       <div className="inv-title">
         <h1>Inventario disponible</h1>
-        <button type="button" className="inv-info" title={description} aria-label={description}><Info size={14} /></button>
-        <p title={description}>{description}</p>
+        <button type="button" className="inv-info" title={description} aria-label={description}><Info size={15} /></button>
       </div>
       <p className={`inv-updated${stale ? " stale" : ""}`} role="status" aria-live="polite" title={updateTooltip}>
         <RefreshCw size={13} aria-hidden="true" />
         <span>{updatedAt ? <time dateTime={updatedAt}>{updateText}</time> : updateText}</span>
         {stale && <span className="inv-stale-badge" title={staleNote}><TriangleAlert size={12} aria-hidden="true" /> Desactualizado</span>}
       </p>
-      <div className="inv-kpis" aria-label="Resumen">{loading ? Array.from({ length: isRooms ? 3 : 2 }, (_, index) => <span key={index} className="inv-kpi inv-kpi-skeleton" />) : <>
-        <div className="inv-kpi" title={unitsDetail}><span>Unidades disponibles</span><strong>{formatQuantity(summary?.units ?? 0)}</strong></div>
-        <div className="inv-kpi" title="Artículos distintos con disponible mayor que cero"><span>Referencias</span><strong>{formatNumber(summary?.items ?? 0)}</strong></div>
-        {isRooms && <div className="inv-kpi" title="Un artículo en varias salas cuenta una vez en referencias"><span>Registros</span><strong>{formatNumber(summary?.rows ?? 0)}</strong></div>}
-      </>}</div>
     </header>
+
+    <div className={`inv-kpis${isRooms ? " three" : ""}`} aria-label="Resumen">{loading ? Array.from({ length: isRooms ? 3 : 2 }, (_, index) => <span key={index} className="inv-kpi inv-kpi-skeleton" />) : <>
+      <div className="inv-kpi" title={unitsDetail}><span>Unidades disponibles</span><strong>{formatQuantity(summary?.units ?? 0)}</strong></div>
+      <div className="inv-kpi" title="Artículos distintos con disponible mayor que cero"><span>Referencias</span><strong>{formatNumber(summary?.items ?? 0)}</strong></div>
+      {isRooms && <div className="inv-kpi" title="Un artículo en varias salas cuenta una vez en referencias"><span>Registros</span><strong>{formatNumber(summary?.rows ?? 0)}</strong></div>}
+    </>}</div>
 
     {isDemo && <div className="inv-demo-banner" role="note" title="Estas cifras son de ejemplo y no corresponden al inventario real. Se muestran porque la API de informes no está conectada en este entorno de desarrollo."><FlaskConical size={14} aria-hidden="true" /><strong>Datos de demostración</strong><span>No son cifras reales.</span></div>}
 
     <form className="inv-filterbar" onSubmit={applyFilters}>
       <div className="inv-tabs" role="tablist" aria-label="Hojas del inventario">{sheetTabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={sheet === tab.id} className={sheet === tab.id ? "active" : ""} onClick={() => changeSheet(tab.id)}>{tab.label}</button>)}</div>
-      <label><Tags size={13} /><span>Familia</span><select value={draftFilters.family} onChange={(event) => updateDraft("family")(event.target.value)}><option value={all}>Todas</option>{families.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-      <label><Package size={13} /><span>Tipo TOC</span><select value={draftFilters.toc} onChange={(event) => updateDraft("toc")(event.target.value)}><option value={all}>Todos</option>{tocTypes.map((value) => <option key={value} value={value}>{tocName(value)}</option>)}</select></label>
-      {isRooms && <>
-        <label><MapPin size={13} /><span>Ciudad</span><select value={draftFilters.city} onChange={(event) => updateDraft("city")(event.target.value)}><option value={all}>Todas</option>{cities.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-        <label><Store size={13} /><span>Tipo de sala</span><select value={draftFilters.roomType} onChange={(event) => updateDraft("roomType")(event.target.value)}><option value={all}>Todos</option>{Object.entries(roomTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label><Warehouse size={13} /><span>Bodega</span><select value={draftFilters.warehouse} onChange={(event) => updateDraft("warehouse")(event.target.value)}><option value={all}>Todas</option>{warehouseOptions.map((warehouse) => <option key={warehouse.code} value={warehouse.code}>{warehouse.code} · {warehouse.name}</option>)}</select></label>
-      </>}
-      <div className="billing-search" role="search"><button className="billing-search-button" type="submit" aria-label="Buscar por código" disabled={loading}><Search size={13} /></button><input type="search" value={draftFilters.code} onChange={(event) => updateDraft("code")(event.target.value)} placeholder="Código" aria-label="Buscar por código del artículo" enterKeyHint="search" autoComplete="off" /></div>
-      <div className="billing-search"><input type="search" value={draftFilters.description} onChange={(event) => updateDraft("description")(event.target.value)} placeholder="Descripción" aria-label="Buscar por descripción del artículo" enterKeyHint="search" autoComplete="off" /></div>
+      <div className="inv-fields">
+        <label><Tags size={13} /><span>Familia</span><select value={draftFilters.family} onChange={(event) => updateDraft("family")(event.target.value)}><option value={all}>Todas</option>{families.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label><Package size={13} /><span>Tipo TOC</span><select value={draftFilters.toc} onChange={(event) => updateDraft("toc")(event.target.value)}><option value={all}>Todos</option>{tocTypes.map((value) => <option key={value} value={value}>{tocName(value)}</option>)}</select></label>
+        {isRooms && <>
+          <label><MapPin size={13} /><span>Ciudad</span><select value={draftFilters.city} onChange={(event) => updateDraft("city")(event.target.value)}><option value={all}>Todas</option>{cities.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+          <label><Store size={13} /><span>Tipo de sala</span><select value={draftFilters.roomType} onChange={(event) => updateDraft("roomType")(event.target.value)}><option value={all}>Todos</option>{Object.entries(roomTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label><Warehouse size={13} /><span>Bodega</span><select value={draftFilters.warehouse} onChange={(event) => updateDraft("warehouse")(event.target.value)}><option value={all}>Todas</option>{warehouseOptions.map((warehouse) => <option key={warehouse.code} value={warehouse.code}>{warehouse.code} · {warehouse.name}</option>)}</select></label>
+        </>}
+        <div className="billing-search" role="search"><button className="billing-search-button" type="submit" aria-label="Buscar por código" disabled={loading}><Search size={13} /></button><input type="search" value={draftFilters.code} onChange={(event) => updateDraft("code")(event.target.value)} placeholder="Código" aria-label="Buscar por código del artículo" enterKeyHint="search" autoComplete="off" /></div>
+        <div className="billing-search"><input type="search" value={draftFilters.description} onChange={(event) => updateDraft("description")(event.target.value)} placeholder="Descripción" aria-label="Buscar por descripción del artículo" enterKeyHint="search" autoComplete="off" /></div>
+      </div>
       <div className="inv-filter-actions">
         {hasPendingFilters && <span>Sin aplicar</span>}
         <a className="billing-secondary-button small inv-download" href={exportHref} download={exportName} title="Descarga todas las filas de esta pestaña con los filtros ya aplicados, ordenadas por disponible"><Download size={13} aria-hidden="true" /> Descargar Excel</a>
