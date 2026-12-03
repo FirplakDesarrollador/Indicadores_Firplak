@@ -1,5 +1,12 @@
 # Registro de mantenimiento
 
+## [2026-12-03] start | Facturas sin aprobar: fase 0
+
+- Rama `bi/facturas-sin-aprobar` desde `main`. Ficha [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): dueño Contabilidad, usuario `mateo.benavides@firplak.com`, prioridad baja.
+- Decisión: se une con los indicadores de tiempos de aprobación de facturas (otra aplicación) en un solo informe; ruta aprobada `/aprobacion-facturas` y `/aprobacion-facturas/tiempos` (un solo informe `aprobacion-facturas`, área contabilidad y finanzas).
+- Riesgo: la fuente del BI es una lista de SharePoint (`FPKContabilidad`), no SQL Server.
+- `.gitignore` del proyecto .pbip copiado de `bi-ns-plantas` (excluye `cache.abf` y `localSettings.json`).
+
 ## [2026-12-03] close | NS Plantas migrado (fase 7)
 
 - El desarrollador cerró la migración tras revisar el dashboard con Manufactura y retira el Power BI. Ficha con `status: migrado` y `fase: 7`; secciones 6 y 7 completadas ([bi/ns-plantas.md](bi/ns-plantas.md)).
