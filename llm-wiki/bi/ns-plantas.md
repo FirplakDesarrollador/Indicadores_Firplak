@@ -1,7 +1,7 @@
 ---
-status: en-migracion
-fase: 5
-updated: 2026-11-18
+status: migrado
+fase: 7
+updated: 2026-12-03
 sources:
   - ../../bi-origen/bi-ns-plantas/
   - ../../bi-origen/bi-ns-plantas/BI NS plantas.SemanticModel/definition/tables/Ordenes de Fabricacion.tmdl
@@ -577,14 +577,34 @@ No se incluyen: la columna `RazonRetraso2` en las gráficas (sí en el detalle),
 - Después, en dos columnas desde 960 px y en una sola columna más angosto: línea diaria por fecha ideal (sin el filtro de día), columnas por mes del año completo, tabla por planta (clic en una fila = filtrar la planta) e incumplidas por razón con "Sin razón de atraso" diferenciada.
 - Pie: hora de la última carga (`loadedAt`) y horario de actualización.
 - `npm run lint`, `tsc --noEmit` y `npm run build` sin errores (2026-11-18 y 2026-12-03, tras el rediseño).
-- `pendiente`: revisión visual a 375, 820 y 1440 px con datos reales, y asignar el informe a `hector.chinchilla@firplak.com` en `/admin/permisos`.
+- Revisión con datos reales: el desarrollador la hizo con Manufactura sobre el dashboard publicado (rediseños del 2026-12-03: tarjetas por planta, gráfica que filtra, tabla de incumplidas y 5 plantas). Permiso del informe en `/admin/permisos`: lo gestiona el desarrollador.
 
 ## 6. Conciliación con Power BI
 
-`pendiente`.
+Comparación hecha en la fase 2 (validación 5.5, órdenes con fecha ideal vencida al 2026-11-18):
 
-**Firma del dueño de negocio:** nombre — fecha — `pendiente`
+| Indicador | Periodo | Portal | Power BI | Diferencia |
+|---|---|---|---|---|
+| Nivel de servicio | Noviembre de 2026 | 81,63 % (880 de 1 078) | 81,60 % (878 de 1 076), actualizado el mismo día | 2 OP cumplidas del día límite de la ventana de 12 meses del Power BI; con el SQL y las reglas DAX del BI, ninguna diferencia de cierre |
+
+Después de esa comparación cambiaron, por decisión de Manufactura, la agrupación de plantas (5 plantas, 2026-12-03) y la presentación del dashboard; el % total no cambia con la agrupación.
+
+**Cierre:** el desarrollador revisó el dashboard con Manufactura y dio la migración por cerrada el 2026-12-03 para retirar el Power BI. No hay tabla de tres periodos ni firma escrita del dueño de negocio en esta ficha.
 
 ## 7. Despliegue y retiro
 
-`pendiente`.
+Cerrada el 2026-12-03 por decisión del desarrollador.
+
+| Pieza | Estado |
+|---|---|
+| SQL Server | `Calendario_Laboral`, `Informe_ns_plantas`, SP y jobs en producción desde el 2026-11-18 (scripts en [`sql/ns-plantas/`](../../sql/ns-plantas/)). Cambio a 5 plantas: correr `01` y `03` (ver [`03_unificar_plantas.sql`](../../sql/ns-plantas/03_unificar_plantas.sql)) |
+| Reporting API | Desplegada el 2026-11-18 (paquete `reporting-api-dist-7a016a9.zip`). Rama `bi/ns-plantas` en `main` de `firplak-reporting-api`. Los cambios posteriores del dashboard y de plantas no necesitaron desplegarla |
+| Frontend | En `main` (Vercel): PR #26 (tarjetas por planta y gráfica que filtra), #27 (5 plantas) y #28 (tabla de incumplidas), además del dashboard inicial |
+| Documentación | Ficha, [Reporting API](../components/reporting-api.md), [Frontend](../components/frontend.md) y log al día. VibeWorkFlow (entorno FIRPLAK, área Manufactura): flujo estándar «Consulta del indicador de nivel de servicio de plantas», id `d3e32c76-e95c-4cf6-b5d1-051f06d1395b`, creado el 2026-12-03: 4 acciones (origen en SAP, carga a SQL Server, Reporting API y portal) con su documento, responsables por rol (Manufactura y Desarrollador del portal de Indicadores) y el KPI del nivel de servicio (meta 90 %). `pendiente`: revisión del desarrollador en VibeWorkFlow |
+| Retiro del Power BI | A cargo del desarrollador desde el 2026-12-03 |
+
+Rollback:
+
+- Frontend: quitar el informe `ns-plantas` de `lib/reports.ts` o revertir los merges.
+- API: desplegar el paquete anterior a `reporting-api-dist-7a016a9.zip`.
+- SQL Server: borrar los jobs (ver `02_job_ns_plantas.sql`), los SP y las tablas. SAP no cambia.
