@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-02
+updated: 2026-12-07
 sources:
   - ../../app/page.tsx
   - ../../app/login/page.tsx
@@ -37,6 +37,8 @@ sources:
 - `/api/notas-credito`: proxy server-side hacia `GET /api/v1/notas-credito`.
 - `/costo-actual-pt`: costo actual de producto terminado para Contabilidad ([`CostoActualPtDashboard.tsx`](../../components/CostoActualPtDashboard.tsx); reglas en la [ficha del BI](../bi/costo-actual-pt.md)). Sin vista de detalle: la lista de materiales del producto elegido está en la misma página.
 - `/api/costo-actual-pt`: proxy server-side hacia `GET /api/v1/costo-actual-pt`.
+- `/ventas-costos-kits`: nuevo informe independiente, preparado localmente; filtros SQL por fechas, factura, texto, tipo y estado, tarjetas de filas confirmadas y componentes desplegables ([dashboard](../../components/VentasCostosKitsDashboard.tsx), [ficha](../proyectos/ventas-costos-kits.md)). Permiso `ventas-costos-kits` en Contabilidad y finanzas; asignación y despliegue pendientes.
+- `/api/ventas-costos-kits`: proxy hacia `GET /api/v1/ventas-costos-kits`, máximo 31 días por consulta. Preserva nulos y estado de revisión. Requiere instalar el procedimiento y actualizar la Reporting API; no está activo en producción.
 - `/api/costo-actual-pt/export`: proxy de la descarga en CSV. Reenvía el flujo de la API sin acumularlo (`maxDuration = 300`) y cancela la petición si el usuario aborta la descarga.
 - `/consolidado-comercial`: consolidado comercial SAP para Comercial ([`ConsolidadoComercialDashboard.tsx`](../../components/ConsolidadoComercialDashboard.tsx); reglas en la [ficha del proyecto](../proyectos/consolidado-comercial.md)). Tarjetas A–D y total, composición y desglose por asesor, segmento y centro de costos.
 - `/consolidado-comercial/detalle`: detalle paginado de las líneas abiertas de A–C, con pestañas por etapa, búsqueda y panel lateral.

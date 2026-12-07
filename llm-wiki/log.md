@@ -1205,3 +1205,56 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Pruebas HTTP locales: 15 correctas; login 200 con botón Microsoft, portal/Moldes/callback sin código redirigen al login y 11 APIs devuelven 401 sin sesión.
 - Pendiente: inicio de sesión Microsoft y consultas autenticadas a Supabase/Reporting API; estas pruebas no verifican credenciales remotas, permisos por usuario ni conciliación de datos. No se inspeccionaron ni modificaron valores de `.env.local`.
 - Evidencia: [configuración ESLint](../eslint.config.mjs), [TypeScript](../tsconfig.json), [plantilla](../.env.example) y [runbook](operations/runbook.md).
+## [2026-12-07] start | Consulta SAP de ventas y costos con kits
+
+- El desarrollador aclaró que se migra una consulta SAP. Regla transmitida por Juan Esteban Correa Mesa: el código del kit que contiene el precio debe reunir también el costo para analizar el margen de contribución.
+- Se documentó el alcance independiente de Costo actual PT en [ventas y costos con kits](proyectos/ventas-costos-kits.md) y se agregó al índice.
+- Se preparó [diagnóstico de solo lectura](../sql/ventas-costos-kits/00_diagnostico_factura.sql) para confirmar estructura y costos de una factura real. No ejecutado contra SAP; parentesco, fórmula, moneda y descuentos pendientes. Sin cambios en producción; rollback de datos no aplica.
+
+## [2026-12-07] ingest | Primera factura de ventas y costos con kits
+
+- Muestra compartida por el desarrollador: factura 172779, DocEntry 170228, serie 310. El kit ya tiene venta 500.337,00 y costo 260.129,94; sus dos componentes tienen venta y GrossBuyPr en cero. Conservar ese costo; no reemplazarlo por la suma cero de los componentes.
+- Metadatos confirman LineNum, VisOrder, TreeType y PrntLnNum; falta revisar sus valores. Se preparó [validación específica de solo lectura](../sql/ventas-costos-kits/01_validar_kit_factura.sql). Actualizados [proyecto](proyectos/ventas-costos-kits.md) e índice. Sin ejecución de SQL ni cambios de producción; rollback de datos no aplica.
+
+## [2026-12-07] implement | Prototipo de consolidación de kits facturados
+
+- Resultado aportado: factura 172779 con kit S en línea 0 y componentes I en líneas 1 y 2; PrntLnNum NULL. Costo 260.129,94 ya registrado en el encabezado, componentes en cero.
+- Preparado [núcleo SQL](../sql/ventas-costos-kits/02_consolidacion_kits.sql) con filas comerciales y detalle, conservación del costo en encabezado, propuesta marcada para costo solo en componentes y alertas con costo nulo ante ambigüedad. Agrupación por bloque ordenado, documento y ocurrencia; generalización pendiente de conciliar.
+- Validación: 12 escenarios del bloque relacional real ejecutados con SQLite en Node. Sintaxis T-SQL, decimales y cifras del periodo aún no comprobados contra SQL Server. Dimensiones comerciales, API y dashboard pendientes. [Ficha](proyectos/ventas-costos-kits.md) e índice actualizados.
+- Sin escrituras en SAP ni despliegue. El prototipo solo usa tablas temporales de sesión; rollback de datos persistentes no aplica.
+
+## [2026-12-07] implement | Integración de ventas y costos con kits en el portal
+
+- El desarrollador confirmó en SQL Server el prototipo: factura 172779 con una fila comercial, dos componentes de detalle, costo 260.129,94 y RequiereRevision=0.
+- Preparado [SP de lectura](../sql/ventas-costos-kits/03_consulta_plataforma.sql) con dimensiones del query original, filtros y paginación SQL, generador reproducible desde el núcleo probado y conteo de exclusiones de catálogos. Rango máximo 31 días; consulta bajo demanda provisional, a medir antes de activar.
+- Agregados [dashboard](../components/VentasCostosKitsDashboard.tsx), [proxy](../app/api/ventas-costos-kits/route.ts), contrato tipado y permiso ventas-costos-kits en Contabilidad y finanzas. En el repositorio vecino reporting-api, nuevo módulo y ruta autenticada con pruebas y README. Tarjetas solo de filas confirmadas y componentes sin doble suma.
+- Validación: npm ci desde lockfile para sincronizar dependencias descargadas, lint y build del portal correctos, TypeScript API correcto, 16 pruebas de API y 12 escenarios relacionales correctos. Compilación API dirigida a salida aislada local, sin sobrescribir el dist del repositorio vecino. No se leyeron secretos ni se ejecutó SQL desde el agente.
+- Pendientes: ejecutar el SP completo con dimensiones, permisos SQL, tiempos y conciliación de periodo, revisión visual con sesión, asignación del permiso, PR y despliegue. [Ficha](proyectos/ventas-costos-kits.md), [frontend](components/frontend.md), [API](components/reporting-api.md) e índice actualizados.
+- Rollback: retirar permiso y restaurar las versiones anteriores de frontend/API; el SP puede quedar sin uso. Instalador solo crea/actualiza el procedimiento en Planos_Symphony; no modifica SAP ni crea jobs.
+
+## [2026-12-07] validate | Procedimiento completo de ventas y costos con kits
+
+- El desarrollador ejecutó el SP completo: factura 172779, total=1, pending=0, kits=1, venta 500.337, costo 260.129,94, diferencia 240.207,06 y excludedByDimensions=0. Dimensiones comerciales y dos componentes devueltos correctamente.
+- Instalación y muestra SQL confirmadas; no se infiere validación del login de la API ni despliegue. Actualizados ficha, índice y documentación de API.
+- Preparados [rango con tiempos](../sql/ventas-costos-kits/04_validar_periodo.sql) y [prueba de API](../sql/ventas-costos-kits/05_validar_api.ps1). El segundo valida la muestra usando el token del entorno sin leer archivos .env ni imprimirlo. Sintaxis PowerShell comprobada; ambos pendientes de ejecución real por el desarrollador.
+- Pendientes: periodo/rendimiento, acceso del login de API, publicación y prueba integral, revisión visual y permisos de usuarios. Sin cambios de producción ni escrituras SQL del agente; rollback vigente en la ficha.
+
+## [2026-12-07] fix | Incluir costo facturado de artículos P en ventas y costos con kits
+
+- Periodo compartido por el desarrollador: 471 filas, 203 pendientes, 135 kits y cero exclusiones por dimensiones. Las 268 confirmadas aportaban venta 179.458.149,29, costo 92.093.818,89 y diferencia 87.364.330,40. Son subtotales anteriores a la corrección, no totales definitivos.
+- Las muestras de pendientes son P con costo de factura. Se verificó P=Production en la referencia oficial de INV1. El núcleo aceptaba solo N/S/I; se agregó P como artículo con Quantity * GrossBuyPr. Sin explotar listas ni sumar esos artículos a kits S. Una diferencia negativa se conserva.
+- Actualizados 02, generador/salida 03, pruebas, 04, ficha e índice. Pasaron 17 escenarios relacionales, incluidos cinco nuevos casos de P. No cambió el contrato de API ni el frontend.
+- Reinstalación del SP corregido, nuevos totales y tiempos SQL pendientes; no se infiere que las 203 pendientes fueran todas P a partir de diez muestras. Sin escrituras SQL del agente. Rollback: restaurar la versión anterior de 03 (volvería a excluir P de los subtotales confirmados).
+
+## [2026-12-07] validate | Periodo corregido sin pendientes en ventas y costos con kits
+
+- Fuente leída sin modificar: EJECUCION 04.rpt, aportada por el desarrollador, finalizada 2026-12-07 14:29:24 -05:00. SQL corregido con P: 471 filas, 135 kits, cero pendientes y cero exclusiones. Venta 569.464.737,95, costo 276.363.195,11, diferencia 293.101.542,84. Todos y confirmados coinciden; pendientes vacío.
+- Tiempos finales SQL: 102 ms (todos), 116 ms (pendientes), 94 ms (confirmados). Sin errores de ejecución; tres advertencias NULL en agregados. No se deshabilitaron advertencias. Resultado respalda consulta bajo demanda para este rango; no equivale a prueba HTTP, rango máximo ni concurrencia.
+- Actualizados ficha, índice y documentación API. Siguen pendientes login de API, comparación independiente de totales con SAP, prueba integral, revisión visual, permisos y despliegue. No se modificaron código ni datos SQL; rollback vigente.
+
+## [2026-12-07] deliver | Preparación de API y portal para revisión
+
+- Compilada la copia local de reporting-api y ejecutadas sus 21 pruebas: correctas, incluida la ruta HTTP real (health, 401 sin token y 400 con filtros inválidos). Puerto aislado, token de prueba, sin archivos de configuración reales ni conexión SQL. El SQL de agrupación mantiene sus 17 escenarios correctos; lint del portal correcto y build anterior vigente.
+- Preparadas ramas proyecto/ventas-costos-kits en ambos repositorios y [runbook de activación](../docs/ventas-costos-kits.md). Se prepara paquete completo compilado de la API, sin archivos .env ni tokens, con manifiesto y scripts SQL/prueba.
+- GitHub disponible con la sesión del usuario fuera del sandbox; no hay PR existentes del informe. URL/token de API y conexión SQL no disponibles en el entorno; la prueba de datos reales sigue requiriendo el servidor. Destinatarios de permisos consultados al desarrollador, todavía sin respuesta.
+- No se desplegó ni se modificaron permisos o datos de producción. Rollback y diagnóstico en el runbook.
