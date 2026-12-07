@@ -85,6 +85,16 @@ export const reports: ReportDefinition[] = [
     apiPaths: ["/api/costo-actual-pt"],
   },
   {
+    slug: "ventas-costos-kits",
+    area: "contabilidad-finanzas",
+    title: "Ventas y costos con kits",
+    subtitle: "Venta y costo por factura, con detalle de componentes",
+    href: "/ventas-costos-kits",
+    icon: Boxes,
+    pagePaths: ["/ventas-costos-kits"],
+    apiPaths: ["/api/ventas-costos-kits"],
+  },
+  {
     slug: "carga",
     area: "operaciones",
     title: "Dashboard de gestión",

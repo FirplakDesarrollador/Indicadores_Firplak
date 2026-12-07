@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-30
+updated: 2026-12-07
 sources:
   - https://github.com/Firplak/firplak-reporting-api/blob/main/src/server.ts
   - https://github.com/Firplak/firplak-reporting-api/blob/main/src/db.ts
@@ -13,6 +13,14 @@ sources:
 ## Responsabilidad
 
 Servicio Node.js que permanece cerca de SQL Server. Valida el token compartido, transforma columnas de `Informe_ventas`, aplica filtros y devuelve una página más agregados.
+
+## Ventas y costos con kits (preparado localmente, 2026-12-07)
+
+`GET /api/v1/ventas-costos-kits`, autenticado con el Bearer existente. Implementado en la copia local del repositorio vecino `../reporting-api` (`src/ventas-costos-kits.ts`, `src/server.ts` y `tests/ventas-costos-kits.test.mjs`), sin publicación ni despliegue. El [proxy del portal](../../app/api/ventas-costos-kits/route.ts) lo consume desde el servidor.
+
+Usa [SP_Consultar_Ventas_Costos_Kits](../../sql/ventas-costos-kits/03_consulta_plataforma.sql) en `REPORT_DB_NAME` (previsto: Planos_Symphony), cuya instalación y muestra de la factura 172779 confirmó el desarrollador. Consulta FIRPLAK_SA bajo demanda, con hasta 31 días; no hay tabla ni job para este informe. Los filtros, los totales de filas confirmadas y la paginación se aplican en SQL. La respuesta conserva costos nulos y componentes por ocurrencia; no publica margen para filas pendientes. `excludedByDimensions` advierte sobre exclusiones causadas por los cruces del query original.
+
+Compilación TypeScript y 16 pruebas locales correctas sin conexión SQL. Procedimiento completo corregido probado por el desarrollador: factura 172779 y rango del 1 al 7 de diciembre (471 filas, 135 kits, cero pendientes/exclusiones, 94–116 ms por llamada SQL). Login de lectura de la API, comparación independiente del periodo con SAP, rango máximo/concurrencia y prueba de extremo a extremo: pendientes. Contrato, permisos, excepción al patrón de tabla preparada, diagnóstico y rollback en [la ficha del proyecto](../proyectos/ventas-costos-kits.md#integración-preparada-2026-12-07).
 
 ## Base de despliegue vigente (2026-11-30)
 
