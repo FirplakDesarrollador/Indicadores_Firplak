@@ -67,7 +67,7 @@ SP o proceso de actualización periódica
 
 ### Proyectos
 
-- [Ventas y costos con kits](proyectos/ventas-costos-kits.md): consulta SAP independiente de Costo actual PT; SP corregido y periodo del 1 al 7 de diciembre confirmados: 471 filas, 135 kits, cero pendientes/exclusiones, 94–116 ms por llamada SQL. API/dashboard preparados; faltan login de API, prueba integral, permisos y despliegue (2026-12-07).
+- [Ventas y costos con kits](proyectos/ventas-costos-kits.md): SP y periodo confirmados (471 filas, 135 kits, cero pendientes, 94–116 ms SQL); PR en borrador de portal #31 y API #13, vista previa Vercel correcta y ZIP de API verificado. Faltan instalación del servicio, prueba integral y permisos de usuarios (2026-12-07).
 - [Consolidado comercial SAP](proyectos/consolidado-comercial.md): ofertas + OV + tránsito + facturación neta desde SAP B1 (proyecto nuevo, cerrado el 2026-11-24; en producción en `/consolidado-comercial`).
 - [Semáforo de producción](proyectos/semaforo-produccion.md): SP `dbo.SEMAFORO` (liberación, producción y entrega por OP) llevado a tabla de reporte + job para la API; problemas de lógica L1–L12, rendimiento y contrato propuesto de `/api/v1/semaforo-produccion` (2026-11-23, scripts sin ejecutar).
 

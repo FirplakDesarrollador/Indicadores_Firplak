@@ -1258,3 +1258,9 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Preparadas ramas proyecto/ventas-costos-kits en ambos repositorios y [runbook de activación](../docs/ventas-costos-kits.md). Se prepara paquete completo compilado de la API, sin archivos .env ni tokens, con manifiesto y scripts SQL/prueba.
 - GitHub disponible con la sesión del usuario fuera del sandbox; no hay PR existentes del informe. URL/token de API y conexión SQL no disponibles en el entorno; la prueba de datos reales sigue requiriendo el servidor. Destinatarios de permisos consultados al desarrollador, todavía sin respuesta.
 - No se desplegó ni se modificaron permisos o datos de producción. Rollback y diagnóstico en el runbook.
+
+## [2026-12-07] deliver | PR y paquete verificable de ventas y costos con kits
+
+- Publicadas las ramas proyecto/ventas-costos-kits: frontend 6c020b6, API 0054399. PR en borrador: portal #31 y API #13, enlazados desde la ficha. No se unieron a main. Vista previa automática de Vercel SUCCESS; no es prueba autenticada ni despliegue de producción.
+- Preparado ZIP local en _logs/kits-release/reporting-api-ventas-costos-kits-20261207-0054399.zip. Incluye aplicación compilada completa, lockfile, pruebas, runbook, SQL y manifiesto. SHA256 7932ed0db6fcd8e25e79698c4c34edb969d3b744ad8aadea2697ef3ac995d72f. Verificadas 29 huellas internas, ausencia de archivos .env y conservación de las 21 rutas previas (22 actuales).
+- Validación API local: 21 pruebas correctas; ruta HTTP sin SQL ni configuración real. Falta instalar en el servidor y ejecutar el smoke de datos reales; el agente no tiene URL/token de API ni conexión SQL. Permisos de usuarios pendientes de destinatarios y soporte. Sin escrituras SQL ni cambios de producción.

@@ -7,7 +7,9 @@ Informe nuevo en `/ventas-costos-kits`, independiente de Costo actual PT. La API
 - Procedimiento `Planos_Symphony.dbo.SP_Consultar_Ventas_Costos_Kits` instalado y ejecutado por el desarrollador con la corrección de `TreeType = 'P'`.
 - Del 1 al 7 de diciembre de 2026: 471 filas, 135 kits, cero pendientes y cero exclusiones; venta 569.464.737,95, costo 276.363.195,11 y diferencia 293.101.542,84. Tiempos SQL de 94–116 ms por llamada.
 - Portal: lint y build correctos. API: compilación y 17 pruebas correctas, incluida la ruta HTTP real con token de prueba y sin conexión SQL. Núcleo SQL: 17 escenarios locales correctos.
-- API y portal nuevos aún sin desplegar. No se ha probado el login SQL del servicio ni una sesión real del portal. El entorno del agente no tiene URL/token de API ni configuración SQL; no se copiaron secretos.
+- API y portal nuevos aún sin desplegar en producción. El [PR del portal #31](https://github.com/FirplakDesarrollador/Indicadores_Firplak/pull/31) y el [PR de API #13](https://github.com/Firplak/firplak-reporting-api/pull/13) están en borrador. Vercel generó la vista previa automática del portal con validación correcta; no se ha probado el login SQL del servicio ni una sesión real del portal. El entorno del agente no tiene URL/token de API ni configuración SQL; no se copiaron secretos.
+
+Paquete preparado: `reporting-api-ventas-costos-kits-20261207-0054399.zip` (ubicación local: `_logs/kits-release/`). API commit `0054399`; incluye manifiesto y huellas verificadas, sin archivos de entorno. SHA-256: `7932ed0db6fcd8e25e79698c4c34edb969d3b744ad8aadea2697ef3ac995d72f`.
 
 ## 1. Actualizar la API en el servidor Windows
 

@@ -146,3 +146,8 @@ Instalación de `03` corregido y ejecución de `04`: confirmadas. Siguiente paso
 ## Entrega y activación
 
 Pasos concretos de instalación del paquete, prueba real de API, publicación del portal, permisos, diagnóstico y rollback en [el runbook](../../docs/ventas-costos-kits.md). Se preparan ramas `proyecto/ventas-costos-kits` en ambos repositorios. No hay credenciales SQL ni URL/token de API disponibles en el entorno del agente; tampoco un servicio local activo. La prueba SQL real de la API no se puede realizar desde esta sesión. Los destinatarios del permiso aún no están definidos; se consultaron al desarrollador y no se asignó acceso a nadie.
+
+- [PR del portal #31](https://github.com/FirplakDesarrollador/Indicadores_Firplak/pull/31), en borrador; commit de implementación `6c020b6`. Vercel generó vista previa automáticamente y reportó `SUCCESS` para ese commit; esto no verifica una sesión autenticada ni la nueva API real.
+- [PR de API #13](https://github.com/Firplak/firplak-reporting-api/pull/13), en borrador; commit `0054399`. Compilación y 21 pruebas locales correctas. No se unió a main ni se actualizó el servidor.
+- Paquete local de entrega, no versionado: `_logs/kits-release/reporting-api-ventas-costos-kits-20261207-0054399.zip`, con `dist/`, dependencias bloqueadas, pruebas, SQL, runbook y `VERSION.json`. Excluye archivos de entorno. SHA-256 `7932ed0db6fcd8e25e79698c4c34edb969d3b744ad8aadea2697ef3ac995d72f`; 29 huellas internas verificadas y las 21 rutas de la base conservadas (22 actuales).
+- Los PR siguen pendientes de revisión. Falta instalar la API en el servidor y ejecutar `05_validar_api.ps1` con el entorno real. La vista previa automática no reemplaza el despliegue de producción ni la prueba final con permisos.
