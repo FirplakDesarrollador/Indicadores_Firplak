@@ -125,6 +125,15 @@
 - App de Contabilidad (`Desktop/Contabilidad`) analizada: indicadores en vivo por módulo (por aprobar, por procesar, vencidas a 2 días hábiles, por persona) e historial diario `Historial_Metricas_Diarias`. No tiene un indicador de días de aprobación.
 - Hallazgo: la app desactivó la sincronización con SharePoint (Supabase es su única base activa); el Power BI lee SharePoint. Propuesta: el portal lee `Registro_Facturas` del Supabase de la app desde un Route Handler (patrón Moldes), sin tabla en SQL Server ni endpoint en la Reporting API.
 - Sin validación con datos: el Supabase de la app no está entre los proyectos que ve el conector. Consultas V1 a V4 en la ficha. Preguntas P1 a P9 `pendiente`.
+## [2026-12-09] cambio | Inventario disponible: rediseño visual del módulo
+
+- Solo el contenido de `/inventario-disponible`; el menú lateral y los demás tableros no cambian. Estilos en [`app/styles/inventory.css`](../app/styles/inventory.css), todos bajo `.inventory-shell`.
+- `VerticalBars.tsx` se renombra a `FamilyBars.tsx` y pasa a ranking horizontal. Detalle en [bi/inventario-disponible.md](bi/inventario-disponible.md).
+- Sin revisión en navegador (`pendiente`): el worktree no tiene variables de Supabase.
+- Ajuste: tarjetas más bajas, familias en grilla compacta y columnas de la tabla en el orden del Power BI.
+- Familia y Tipo TOC pasan a selección múltiple (`MultiSelectFilter`), como en el Power BI. El proxy deja de enviarlos a la Reporting API y los filtra él mismo; el Excel usa la misma ruta. Ajustes responsive en móvil.
+- Paginador propio (`InventoryPager.tsx`) con «Página X de Y» y números de página.
+- Salas: Unidades por ciudad pasa a una fila a todo el ancho con `FamilyBars` en lugar de `ShareList`, y se quita la tarjeta Unidades por familia de esa hoja (sigue en PT-01).
 
 ## [2026-12-03] start | Facturas sin aprobar: fase 0
 
