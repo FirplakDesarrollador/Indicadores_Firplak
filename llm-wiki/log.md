@@ -1,5 +1,25 @@
 # Registro de mantenimiento
 
+## [2026-12-10] feat | Facturas sin aprobar: endpoint y dashboard (fases 4 y 5)
+
+- Portal, rama `bi/facturas-sin-aprobar-analisis`: `lib/aprobacion-facturas/` (tipos, cliente Supabase con la service role, fechas, facturas y resumen operativo), Route Handlers `/api/aprobacion-facturas` y `/api/aprobacion-facturas/tiempos`, páginas `/aprobacion-facturas` y `/aprobacion-facturas/tiempos`, informe `aprobacion-facturas` en `lib/reports.ts`, navegación y `app/styles/invoice-approval.css`.
+- Validación: servicios probados contra el Supabase real (7 048 facturas; 89 por aprobar, igual que la app; resumen 92 / 75 / 42); `tsc`, lint y build sin errores. Revisión visual con sesión `pendiente`.
+- Hallazgos de datos en la sección 4 de [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): fechas como texto con formatos mezclados y 3 176 facturas con `FechaAprobacion` reescrita en bloque (días de causación negativos).
+- Pendiente: asignar el permiso `aprobacion-facturas` a `mateo.benavides@firplak.com`.
+- Rollback: revertir el pull request; no hay cambios en bases de datos.
+
+## [2026-12-10] decision | Facturas sin aprobar: fase 1 cerrada y contrato
+
+- Decisiones del desarrollador D1 a D4 en [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): única fuente el Supabase "Otros desarrollos, visitantes y proveedores"; patrón Moldes (Route Handlers de Next.js, sin tabla en SQL Server ni endpoint en la Reporting API); lectura con la service role (`SUPABASE_CONTABILIDAD_URL`, `SUPABASE_CONTABILIDAD_SERVICE_ROLE_KEY`); se traslada exactamente lo que ya existe, sin preguntas a Contabilidad.
+- Fase 2 no aplica. Contrato (fase 3) de `GET /api/aprobacion-facturas` y `GET /api/aprobacion-facturas/tiempos`, aprobado por el desarrollador el mismo día. Variables agregadas a `.env.example`.
+
+## [2026-12-10] analysis | Facturas sin aprobar: fase 1
+
+- Rama `bi/facturas-sin-aprobar-analisis` desde `main`. Sección 1 de [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): fuente, transformaciones, dos columnas calculadas (días de aprobación y de causación, en días calendario), tres visuales, siete segmentadores, sin RLS.
+- App de Contabilidad (`Desktop/Contabilidad`) analizada: indicadores en vivo por módulo (por aprobar, por procesar, vencidas a 2 días hábiles, por persona) e historial diario `Historial_Metricas_Diarias`. No tiene un indicador de días de aprobación.
+- Hallazgo: la app desactivó la sincronización con SharePoint (Supabase es su única base activa); el Power BI lee SharePoint. Propuesta: el portal lee `Registro_Facturas` del Supabase de la app desde un Route Handler (patrón Moldes), sin tabla en SQL Server ni endpoint en la Reporting API.
+- Sin validación con datos: el Supabase de la app no está entre los proyectos que ve el conector. Consultas V1 a V4 en la ficha. Preguntas P1 a P9 `pendiente`.
+
 ## [2026-12-03] start | Facturas sin aprobar: fase 0
 
 - Rama `bi/facturas-sin-aprobar` desde `main`. Ficha [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): dueño Contabilidad, usuario `mateo.benavides@firplak.com`, prioridad baja.
