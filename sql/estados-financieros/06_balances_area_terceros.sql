@@ -499,6 +499,7 @@ GO
 
 DECLARE @Job nvarchar(128);
 DECLARE @Completa bit;
+DECLARE @Comando nvarchar(200);
 DECLARE @Rc int;
 
 DECLARE jobs CURSOR LOCAL FAST_FORWARD FOR
@@ -511,6 +512,10 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM msdb.dbo.sysjobs j JOIN msdb.dbo.sysjobsteps s ON s.job_id = j.job_id
                    WHERE j.name = @Job AND s.command LIKE N'%sp_Actualizar_Informe_balance_areas%')
     BEGIN
+        -- EXEC no acepta expresiones como parámetro: el comando se arma antes
+        SET @Comando = CASE WHEN @Completa = 1
+                            THEN N'EXEC dbo.sp_Actualizar_Informe_balance_areas @CargaCompleta = 1;'
+                            ELSE N'EXEC dbo.sp_Actualizar_Informe_balance_areas;' END;
         EXEC @Rc = msdb.dbo.sp_update_jobstep @job_name = @Job, @step_id = 2,
             @on_success_action = 3, @on_fail_action = 3;
         IF @Rc = 0
@@ -520,9 +525,7 @@ BEGIN
                 @step_id           = 3,
                 @subsystem         = N'TSQL',
                 @database_name     = N'Planos_Symphony',
-                @command           = CASE WHEN @Completa = 1
-                                          THEN N'EXEC dbo.sp_Actualizar_Informe_balance_areas @CargaCompleta = 1;'
-                                          ELSE N'EXEC dbo.sp_Actualizar_Informe_balance_areas;' END,
+                @command           = @Comando,
                 @retry_attempts    = 1,
                 @retry_interval    = 5,
                 @on_success_action = 1,
