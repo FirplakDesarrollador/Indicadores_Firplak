@@ -21,6 +21,7 @@ export type BillingPayload = {
   years?: number[];
   source: BillingSource;
   updatedAt: string;
+  loadedAt?: string | null;
   pagination?: {
     page: number;
     pageSize: number;
@@ -105,6 +106,7 @@ export type DeliveryPayload = {
   years?: number[];
   source: BillingSource;
   updatedAt: string;
+  loadedAt?: string | null;
   pagination?: {
     page: number;
     pageSize: number;

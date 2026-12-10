@@ -1,7 +1,7 @@
 ---
-status: en-migracion
-fase: 5
-updated: 2026-11-18
+status: migrado
+fase: 7
+updated: 2026-12-03
 sources:
   - ../../bi-origen/bi-ns-plantas/
   - ../../bi-origen/bi-ns-plantas/BI NS plantas.SemanticModel/definition/tables/Ordenes de Fabricacion.tmdl
@@ -243,7 +243,7 @@ Preguntas para Manufactura:
 | 5 | Meta | Sí: línea de meta del 90 %, por planta y para todo Firplak. | La meta se muestra en el dashboard, en la vista general y en cada planta. |
 | 6 | Páginas | Eliminar la página "Duplicado de NS PLantas"; no se usa. | No se migra. La gráfica de razones de retraso sí se conserva (respuesta 11). |
 | 7 | Filtro por defecto | El mes en curso, solo el mes. | El dashboard abre en el mes actual. |
-| 8 | Familias | Usar las familias completas: `ESPGAB`, `FIBRA`, `MARMOL`, `MBL CEFI`, `MBLP`, `MUEBLE`, `PFZ-CEMA`, `RTM`. | Se conserva la agrupación actual: 4 grupos y 4 familias con su propio código, 8 valores en total. Es la dimensión "planta" de la meta (respuesta 5). Manufactura escribió "ESPAGB"; el código en SAP es `ESPGAB`. |
+| 8 | Familias | Usar las familias completas: `ESPGAB`, `FIBRA`, `MARMOL`, `MBL CEFI`, `MBLP`, `MUEBLE`, `PFZ-CEMA`, `RTM`. | Primero se conservó la agrupación del BI (4 grupos y 4 familias con su propio código, 8 valores). **Cambio del 2026-12-03:** Manufactura definió 5 plantas: `MUEBLES` (`MBL`, `MBLM`, `PTTM`, `ESPGAB`, `MBLP`), `FIBRA`, `MARMOL`, `RTM` y `CEFI` (`MBL CEFI`, `PFZ-CEMA`). Sin familia sigue como `(En blanco)`. Es la dimensión "planta" de la meta (respuesta 5). Manufactura escribió "ESPAGB"; el código en SAP es `ESPGAB`. |
 | 9 | Alcance | Toda orden debe tener pedido; si no lo tiene, no se incluye. | Se conservan el `INNER JOIN` con `ORDR` y los demás filtros (bodegas `PT-01`, `PT-02` y `PT-08`, con lote, estados `R` y `L`). |
 | 10 | Frecuencia | Se consulta 2 o 3 veces al día; actualizar a las 6:00 y a las 17:00. | Job a las 6:00 y a las 17:00. |
 | 11 | Razones de retraso | Es obligatoria, pero registrarla en SAP es tedioso y no se hace. Graficarla aunque falten datos; más adelante se buscará una forma más práctica. | Se conserva la gráfica. Aclarado el 2026-11-18: se agrega una barra **"Sin razón de atraso"** para las OP incumplidas que no tienen razón registrada. |
@@ -400,7 +400,7 @@ Columnas propuestas:
 | `FechaCierre` | `date` | `OWOR.CloseDate` | |
 | `FechaCierreAjustada` | `date` | Regla del sábado | Cierre en sábado → viernes |
 | `Familia` | `nvarchar(30)` | `@FIR_FAM_SYMPH.U_FIR_FAM` | |
-| `Planta` | `nvarchar(30)` | Agrupación de la familia | 8 valores (respuesta 8) |
+| `Planta` | `nvarchar(30)` | Planta de la familia | 5 plantas más `(En blanco)` (respuesta 8, cambio del 2026-12-03) |
 | `Amortiguador` | `smallint` | `@FIR_AMORTIGUADORES.U_Amortiguador` | Redondeado como en el BI (`numeric(2,0)`); la fecha ideal usa el valor sin redondear, como el BI |
 | `FechaIdealEntrega` | `date` | Calculada | Fecha de referencia |
 | `RazonRetraso` | `nvarchar(100)` | `OWOR.U_U_Razonderetraso` | Texto normalizado |
@@ -461,7 +461,7 @@ Una OP **medida** es la que tiene `FechaIdealEntrega < hoy`. Una OP cerrada ante
 | `fechaDesde`, `fechaHasta` | `AAAA-MM-DD` | `FechaIdealEntrega` | Rango opcional |
 | `semana` | entero 1–54 | `FechaIdealEntrega` | Semana del año de domingo a sábado, como `WEEKNUM` del BI (llega a 54 en años bisiestos que empiezan en sábado, como 2028). Se calcula sin depender de `SET DATEFIRST` |
 | `dia` | entero 1–31 | `FechaIdealEntrega` | Día del mes |
-| `planta` | texto | `Planta` | Uno de los 8 valores (respuesta 8) |
+| `planta` | texto | `Planta` | Una de las plantas (respuesta 8): `FIBRA`, `MARMOL`, `MUEBLES`, `RTM`, `CEFI` o `(En blanco)` |
 | `cumplimiento` | `cumplio`, `incumplio` o `enCurso` | Calculada | **Solo filtra `rows`**, no el resumen ni las gráficas. El detalle abre en `incumplio`, como la página "NS Ordenes" |
 | `search` | texto | `DocNum`, `CodArticulo`, `Articulo` | Búsqueda libre. Solo filtra `rows` |
 
@@ -570,18 +570,66 @@ No se incluyen: la columna `RazonRetraso2` en las gráficas (sí en el detalle),
 
 - Rutas: `/ns-plantas` (resumen) y `/ns-plantas/detalle` (órdenes), en [`components/NsPlantasDashboard.tsx`](../../components/NsPlantasDashboard.tsx), con los componentes comunes de `components/dashboard/`. Proxy `app/api/ns-plantas/route.ts`, tipos `lib/ns-plantas/types.ts`, estilos `app/styles/ns-plants.css`.
 - Catálogo: informe `ns-plantas` en `lib/reports.ts`, área Operaciones; navegación `nsPlantsNavigation`.
-- Filtros en borrador (Aplicar, lupa o Enter; Limpiar vuelve al mes en curso): año, mes y planta en la barra; semana, día, desde y hasta en "Filtros"; en el detalle, además, cumplimiento (abre en `incumplio`) y búsqueda. Todos viajan a la API.
-- Resumen: tarjetas de nivel de servicio (meta 90 %), medidas, incumplidas y "aún en plazo" (abiertas + cerradas antes de su plazo); líneas por fecha ideal y columnas por mes con la línea de meta; tabla por planta con "Cumple la meta" o "Bajo la meta" (icono, texto y color); barras de incumplidas por razón con "Sin razón de atraso" diferenciada.
+- Filtros sin botón de aplicar (cada cambio consulta la API; la búsqueda espera 300 ms; Limpiar vuelve al mes en curso): año, mes, día (días del mes elegido) y planta; en el detalle, además, cumplimiento (abre en `incumplio`) y búsqueda. Cambiar año o mes limpia el día. Se quitaron el botón "Filtros" y los filtros de semana, desde y hasta (la API los sigue aceptando).
+- Resumen (rediseño del 2026-12-03, con el tablero de Calidad IFI como referencia): tarjeta "NS general" del periodo (meta 90 %, a tiempo / medidas, incumplidas y aún en plazo) y una tarjeta por planta; clic en una planta la filtra y otro clic la quita, clic en la general quita el filtro. Las tarjetas salen de una segunda consulta sin el filtro de planta, para que todas sigan visibles al elegir una. Colores: verde si cumple, ámbar hasta 5 puntos por debajo, rojo más abajo, siempre con texto del estado.
+- Gráfica de barras: con solo año, un punto por mes del año (clic = filtrar el mes); con mes, un punto por día de la fecha ideal (clic = filtrar el día, otro clic lo quita; los demás días se atenúan). Etiqueta con el % en cada barra, línea de meta y botón "Ver todo el año". En pantallas angostas se ocultan las etiquetas de barras muy delgadas y las fechas del eje se espacian.
+- Debajo de la gráfica principal, tabla "Órdenes que no cumplieron": las incumplidas de lo filtrado (periodo, día y planta), 10 por página, con fecha ideal, orden, artículo, planta, liberación, cierre ("Sin cerrar" si sigue abierta), atraso en días calendario (hasta el cierre ajustado o hasta hoy) y razón de retraso; clic abre el detalle de la orden. Usa la misma consulta del resumen con `cumplimiento=incumplio`, que solo filtra las filas; su total coincide con las incumplidas de la tarjeta general.
+- Después, en dos columnas desde 960 px y en una sola columna más angosto: línea diaria por fecha ideal (sin el filtro de día), columnas por mes del año completo, tabla por planta (clic en una fila = filtrar la planta) e incumplidas por razón con "Sin razón de atraso" diferenciada.
 - Pie: hora de la última carga (`loadedAt`) y horario de actualización.
-- `npm run lint` y `npm run build` sin errores (2026-11-18).
-- `pendiente`: revisión visual a 375, 820 y 1440 px con datos reales, y asignar el informe a `hector.chinchilla@firplak.com` en `/admin/permisos`.
+- `npm run lint`, `tsc --noEmit` y `npm run build` sin errores (2026-11-18 y 2026-12-03, tras el rediseño).
+- Revisión con datos reales: el desarrollador la hizo con Manufactura sobre el dashboard publicado (rediseños del 2026-12-03: tarjetas por planta, gráfica que filtra, tabla de incumplidas y 5 plantas). Permiso del informe en `/admin/permisos`: lo gestiona el desarrollador.
 
 ## 6. Conciliación con Power BI
 
-`pendiente`.
+Comparación hecha en la fase 2 (validación 5.5, órdenes con fecha ideal vencida al 2026-11-18):
 
-**Firma del dueño de negocio:** nombre — fecha — `pendiente`
+| Indicador | Periodo | Portal | Power BI | Diferencia |
+|---|---|---|---|---|
+| Nivel de servicio | Noviembre de 2026 | 81,63 % (880 de 1 078) | 81,60 % (878 de 1 076), actualizado el mismo día | 2 OP cumplidas del día límite de la ventana de 12 meses del Power BI; con el SQL y las reglas DAX del BI, ninguna diferencia de cierre |
+
+Después de esa comparación cambiaron, por decisión de Manufactura, la agrupación de plantas (5 plantas, 2026-12-03) y la presentación del dashboard; el % total no cambia con la agrupación.
+
+### Conciliación de tres periodos (preparada el 2026-12-03)
+
+Script de solo lectura: [`sql/ns-plantas/04_conciliacion.sql`](../../sql/ns-plantas/04_conciliacion.sql). Saca del portal, para octubre, noviembre y diciembre de 2026 (mes en curso), el total por mes (1), el nivel por planta (2), las incumplidas por razón (3), la serie diaria (4) y las OP que el Power BI no trae por su ventana de 12 meses de creación (5 y 6).
+
+Reglas para comparar:
+
+- **El mismo día:** después de la carga de las 17:00 (resultado 0 del script) y con el Power BI actualizado enseguida.
+- **En el Power BI, quitar el rango de fechas "última semana"** que trae por defecto y elegir año y mes.
+- **Plantas:** el Power BI conserva los 8 valores de su agrupación. Para comparar `MUEBLES` se eligen `MUEBLE`, `ESPGAB` y `MBLP` en "Familia"; para `CEFI`, `MBL CEFI` y `PFZ-CEMA`; `FIBRA`, `MARMOL` y `RTM` son el grupo del mismo nombre.
+- **Mes en curso:** el "TOTAL INCUMPLIO" del Power BI suma también las OP en curso (pregunta 3), así que en diciembre solo se compara el %. En octubre y noviembre todas las OP están medidas y las incumplidas deben coincidir.
+- **Diferencia aceptada:** las OP del resultado 5 (creadas hace más de 12 meses), que el portal tiene y el Power BI no. Cualquier otra diferencia mayor a una unidad de redondeo es un hallazgo y se documenta aquí.
+
+| Indicador | Periodo | Portal (resultado) | Power BI | Diferencia |
+|---|---|---|---|---|
+| Nivel de servicio | Octubre de 2026 | `pendiente` (1) | `pendiente` | |
+| Cumplidas / total OP | Octubre de 2026 | `pendiente` (1) | `pendiente` (matriz) | |
+| Nivel de servicio | Noviembre de 2026 | `pendiente` (1) | `pendiente` | |
+| Cumplidas / total OP | Noviembre de 2026 | `pendiente` (1) | `pendiente` (matriz) | |
+| Nivel de servicio | Diciembre de 2026 (en curso) | `pendiente` (1) | `pendiente` | |
+| Nivel por planta: MUEBLES, FIBRA, MARMOL, RTM, CEFI | Noviembre de 2026 | `pendiente` (2) | `pendiente` (filtro "Familia") | |
+| Primera razón de retraso | Noviembre de 2026 | `pendiente` (3) | `pendiente` (barras de "Duplicado de NS PLantas") | |
+| OP fuera de la ventana del Power BI | Los tres meses | `pendiente` (5) | No aplica | |
+
+**Firma del dueño de negocio (Manufactura):** nombre — fecha — `pendiente`
+
+**Cierre previo:** el desarrollador revisó el dashboard con Manufactura y dio la migración por cerrada el 2026-12-03 para retirar el Power BI; esta conciliación deja constancia de las cifras.
 
 ## 7. Despliegue y retiro
 
-`pendiente`.
+Cerrada el 2026-12-03 por decisión del desarrollador.
+
+| Pieza | Estado |
+|---|---|
+| SQL Server | `Calendario_Laboral`, `Informe_ns_plantas`, SP y jobs en producción desde el 2026-11-18 (scripts en [`sql/ns-plantas/`](../../sql/ns-plantas/)). Cambio a 5 plantas: correr `01` y `03` (ver [`03_unificar_plantas.sql`](../../sql/ns-plantas/03_unificar_plantas.sql)) |
+| Reporting API | Desplegada el 2026-11-18 (paquete `reporting-api-dist-7a016a9.zip`). Rama `bi/ns-plantas` en `main` de `firplak-reporting-api`. Los cambios posteriores del dashboard y de plantas no necesitaron desplegarla |
+| Frontend | En `main` (Vercel): PR #26 (tarjetas por planta y gráfica que filtra), #27 (5 plantas) y #28 (tabla de incumplidas), además del dashboard inicial |
+| Documentación | Ficha, [Reporting API](../components/reporting-api.md), [Frontend](../components/frontend.md) y log al día. VibeWorkFlow (entorno FIRPLAK, área Manufactura): flujo estándar «Consulta del indicador de nivel de servicio de plantas», id `d3e32c76-e95c-4cf6-b5d1-051f06d1395b`, creado el 2026-12-03: 4 acciones (origen en SAP, carga a SQL Server, Reporting API y portal) con su documento, responsables por rol (Manufactura y Desarrollador del portal de Indicadores) y el KPI del nivel de servicio (meta 90 %). `pendiente`: revisión del desarrollador en VibeWorkFlow |
+| Retiro del Power BI | A cargo del desarrollador desde el 2026-12-03 |
+
+Rollback:
+
+- Frontend: quitar el informe `ns-plantas` de `lib/reports.ts` o revertir los merges.
+- API: desplegar el paquete anterior a `reporting-api-dist-7a016a9.zip`.
+- SQL Server: borrar los jobs (ver `02_job_ns_plantas.sql`), los SP y las tablas. SAP no cambia.

@@ -51,7 +51,7 @@
 .billing-content { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-5); margin: 0 auto; max-width: var(--content-max); padding: var(--space-5) var(--space-4) var(--space-6); width: 100%; }
 
 /* Orden visual y vistas (resumen / detalle) */
-.billing-heading-row, .billing-filterbar, .billing-alert { order: 1; }
+.billing-heading-row, .billing-freshness, .billing-filterbar, .billing-alert { order: 1; }
 .billing-metrics-grid, .billing-cumulative-grid { order: 2; }
 .billing-daily-summary-panel { order: 3; }
 .billing-analysis-grid { order: 4; }
@@ -71,6 +71,9 @@
 .billing-heading-row p { color: var(--color-text-muted); max-width: 68ch; }
 .billing-heading-actions, .billing-table-actions { align-items: center; display: flex; gap: var(--space-2); }
 .billing-heading-actions > * { flex: 1; }
+
+/* Una sola hora de carga, compacta y sin tarjetas. */
+.billing-freshness { align-self: flex-end; color: var(--color-text-muted); font-size: .75rem; line-height: 1.5; margin: calc(var(--space-3) * -1) 0 0; text-align: right; }
 
 /* ── Botones ── */
 .billing-primary-button, .billing-secondary-button { align-items: center; border-radius: var(--radius-sm); display: inline-flex; font-size: .875rem; font-weight: 500; gap: var(--space-2); justify-content: center; min-height: var(--control-height); padding: 0 var(--space-4); text-decoration: none; transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out); white-space: nowrap; }

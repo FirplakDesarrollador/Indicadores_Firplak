@@ -1,0 +1,23 @@
+model Model
+	culture: es-CO
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-CO
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["Registro_de_Facturas"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table Registro_de_Facturas
+ref table DateTableTemplate_677cec53-7e32-4534-b9dc-151f6760e38c
+ref table LocalDateTable_9ce279d9-6009-4846-b1aa-a0c4a41d177b
+ref table LocalDateTable_e498d518-7b6d-40a9-b38b-c9da807b7f1c
+ref table LocalDateTable_c75845e8-d8cb-4e53-8994-6731a40d32da
+ref table LocalDateTable_ebf3d2e8-8c29-4b8e-9833-0df643a6bf13
+
+ref cultureInfo es-CO
+

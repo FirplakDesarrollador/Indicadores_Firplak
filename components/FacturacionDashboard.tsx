@@ -1,6 +1,7 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import DataFreshnessStatus from "@/components/dashboard/DataFreshnessStatus";
 import {
   CalendarDays,
   ChevronRight,
@@ -33,7 +34,6 @@ import {
   formatCompactCurrency,
   formatCurrency,
   formatDate,
-  formatDateTime,
   formatMonthName,
   formatNumber,
   formatPercent,
@@ -145,7 +145,7 @@ export default function FacturacionDashboard({ mode = "overview" }: FacturacionD
   const [targetsError, setTargetsError] = useState("");
   const [canEditTargets, setCanEditTargets] = useState(false);
   const [pagination, setPagination] = useState({ page: 1, pageSize: 50, total: 0, totalPages: 1 });
-  const [lastUpdated, setLastUpdated] = useState("");
+  const [dataLoadedAt, setDataLoadedAt] = useState<{ billing: string | null; delivery: string | null }>({ billing: null, delivery: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeView, setActiveView] = useState<View>("Todos");
@@ -159,10 +159,13 @@ export default function FacturacionDashboard({ mode = "overview" }: FacturacionD
   const [showAllZones, setShowAllZones] = useState(false);
   const [selectedRow, setSelectedRow] = useState<BillingRow | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const loadSequence = useRef(0);
 
   const loadData = useCallback(async (targetPage = 1) => {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setIsRefreshing(true);
+    setDataLoadedAt({ billing: null, delivery: null });
     try {
       const params = filterParams(appliedFilters);
       // "Hasta ayer" corta toda la página en la consulta: tarjetas, gráficas, zonas, tabla diaria y entregas.
@@ -178,6 +181,7 @@ export default function FacturacionDashboard({ mode = "overview" }: FacturacionD
         readJsonPayload<BillingPayload & { error?: string }>(billingResponse, "La API de facturación"),
         readJsonPayload<DeliveryPayload & { error?: string }>(deliveryResponse, "La API de entregas"),
       ]);
+      if (sequence !== loadSequence.current) return;
       if (!billingResponse.ok) throw new Error(payload.error ?? "No fue posible cargar la información de facturación.");
       if (!deliveryResponse.ok) throw new Error(deliveryPayload.error ?? "No fue posible cargar la información de entregas.");
       if (!payload.summary || !deliveryPayload.summary) throw new Error("La API necesita actualizarse para devolver los resúmenes de facturación y entregas.");
@@ -188,9 +192,10 @@ export default function FacturacionDashboard({ mode = "overview" }: FacturacionD
       setSummary(payload.summary);
       setDeliverySummary(deliveryPayload.summary);
       setPagination(payload.pagination ?? { page: targetPage, pageSize: 50, total: payload.rows.length, totalPages: 1 });
-      setLastUpdated(payload.updatedAt);
+      setDataLoadedAt({ billing: payload.loadedAt ?? null, delivery: deliveryPayload.loadedAt ?? null });
       setError("");
     } catch (loadError) {
+      if (sequence !== loadSequence.current) return;
       setRows([]);
       setAvailableYears([]);
       setFilterOptions(null);
@@ -199,8 +204,10 @@ export default function FacturacionDashboard({ mode = "overview" }: FacturacionD
       setPagination({ page: 1, pageSize: 50, total: 0, totalPages: 1 });
       setError(loadError instanceof Error ? loadError.message : "No fue posible cargar la información.");
     } finally {
-      setLoading(false);
-      setIsRefreshing(false);
+      if (sequence === loadSequence.current) {
+        setLoading(false);
+        setIsRefreshing(false);
+      }
     }
   }, [appliedFilters, isDetailView, untilYesterday]);
 
@@ -393,7 +400,8 @@ export default function FacturacionDashboard({ mode = "overview" }: FacturacionD
   const complianceDetail = (target: number) => target ? `Real frente a la meta acumulada ${cutoffLabel}` : `Sin meta acumulada ${cutoffLabel}`;
 
   return <DashboardShell navigation={billingNavigation} activeHref={isDetailView ? "/facturacion-diaria/detalle" : "/facturacion-diaria"} title="Facturación y entregas diaria" className={isDetailView ? "billing-shell-detail" : ""} overlay={detailDrawer}>
-        <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> COMERCIAL</div><h1>{isDetailView ? "Detalle de facturas" : "Facturación y entregas diaria"}</h1><p>{isDetailView ? "Facturas y notas crédito por documento, con los filtros aplicados." : "Consulta el comportamiento de la facturación, las entregas y su cumplimiento frente a las metas del periodo."}</p></div>{isDetailView && <div className="billing-heading-actions"><a className="billing-secondary-button billing-download-button" href={exportHref} download aria-label="Descargar en Excel las facturas con los filtros aplicados"><Download size={16} /> Descargar</a></div>}</div>
+        <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> COMERCIAL</div><h1>{isDetailView ? "Detalle de facturas" : "Facturación y entregas diaria"}</h1><p>{isDetailView ? "Facturas y notas crédito por documento, con los filtros aplicados." : "Consulta el comportamiento de la facturación, las entregas y su cumplimiento frente a las metas del periodo."}</p></div><div className="billing-heading-actions"><button className="billing-secondary-button" onClick={() => void loadData(pagination.page)} disabled={isRefreshing}><RefreshCw size={16} className={isRefreshing ? "billing-spin" : ""} /> Actualizar</button>{isDetailView && <a className="billing-secondary-button billing-download-button" href={exportHref} download aria-label="Descargar en Excel las facturas con los filtros aplicados"><Download size={16} /> Descargar</a>}</div></div>
+        <DataFreshnessStatus reports={isDetailView ? [{ label: "Facturación", loadedAt: dataLoadedAt.billing }] : [{ label: "Facturación", loadedAt: dataLoadedAt.billing }, { label: "Entregas", loadedAt: dataLoadedAt.delivery }]} loading={loading} error={Boolean(error)} />
         {/* Barra compacta y fija al desplazarse: cada filtro se aplica al elegirlo. */}
         <form className="billing-filterbar billing-filterbar-sticky" onSubmit={applySearch} aria-label="Filtros">
             <div className="billing-quick-actions">
@@ -436,6 +444,6 @@ export default function FacturacionDashboard({ mode = "overview" }: FacturacionD
           <div className="billing-table-scroll"><table className="billing-data-table billing-daily-summary-table"><thead><tr><th>Día</th><th>Año</th><th>Mes</th><th className="align-right">Entr día</th><th className="align-right">Entr mes</th><th className="align-right">Fac día neta</th><th className="align-right">Meta día</th><th className="align-right">Fac mes neta</th><th className="align-right">Meta mes</th><th className="align-right">Diferencia</th><th className="align-right">Fac día bruta</th><th className="align-right">Total NC</th></tr></thead><tbody>{loading ? Array.from({ length: 5 }, (_, index) => <tr key={index} className="billing-skeleton-row"><td colSpan={12}><span className="billing-skeleton billing-skeleton-row-fill" /></td></tr>) : dailySummaryRows.length ? displayedDailySummaryRows.map((item) => <tr key={item.date}><td className="billing-day-cell">{item.day}</td><td>{item.year}</td><td>{item.month}</td><td className="align-right delivery-cell">{item.deliveryDay ? formatCurrency(item.deliveryDay) : "—"}</td><td className="align-right delivery-cell">{item.deliveryMonthTotal ? formatCurrency(item.deliveryMonthTotal) : "—"}</td><td className="align-right net-cell">{formatCurrency(item.net)}</td><td className="align-right">{item.targetDay ? formatCurrency(item.targetDay) : "—"}</td><td className="align-right net-cell">{formatCurrency(item.monthNetTotal)}</td><td className="align-right">{item.targetCumulative ? formatCurrency(item.targetCumulative) : "—"}</td><td className={`align-right billing-difference-cell ${item.targetDifference !== null && item.targetDifference < 0 ? "negative" : ""}`}>{item.targetDifference !== null && item.targetCumulative ? `${item.targetDifference > 0 ? "+" : ""}${formatCurrency(item.targetDifference)}` : "—"}</td><td className="align-right number-cell">{formatCurrency(item.invoiced)}</td><td className="align-right credit-cell">{item.creditNote ? formatCurrency(item.creditNote) : "—"}</td></tr>) : <tr><td colSpan={12} className="billing-table-state"><strong>Sin datos diarios</strong></td></tr>}</tbody></table></div>
         </section>
         <section className="billing-panel billing-table-panel"><div className="billing-table-heading"><div><span className="billing-panel-kicker">DETALLE OPERATIVO</span><h2>Documentos de facturación</h2><p>{formatNumber(pagination.total)} registros encontrados · página {pagination.page} de {pagination.totalPages}</p></div><div className="billing-table-actions"><button className="billing-secondary-button small" onClick={() => void loadData(pagination.page)} disabled={isRefreshing}><RefreshCw size={15} className={isRefreshing ? "billing-spin" : ""} /> Actualizar</button></div></div><div className="billing-tabs" role="tablist">{(["Todos", "Facturación", "Notas crédito"] as View[]).map((view) => <button key={view} className={activeView === view ? "active" : ""} onClick={() => setActiveView(view)} role="tab" aria-selected={activeView === view}>{view}{view === "Notas crédito" && <span>{formatNumber(rows.filter((row) => row.creditNote > 0).length)}</span>}</button>)}</div><div className="billing-table-scroll"><table className="billing-data-table"><thead><tr><th>Fecha</th><th>DOCNUM</th><th>Empresa</th><th>Grupo de cliente</th><th>Canal</th><th>Zona</th><th>Ciudad</th><th className="align-right">Facturado</th><th className="align-right">NC</th><th className="align-right">Neto</th><th aria-label="Abrir detalle" /></tr></thead><tbody>{loading ? Array.from({ length: 6 }, (_, index) => <tr key={index} className="billing-skeleton-row"><td colSpan={11}><span className="billing-skeleton billing-skeleton-row-fill" /></td></tr>) : visibleRows.length ? visibleRows.map((row) => <tr key={row.id} tabIndex={0} onClick={() => setSelectedRow(row)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedRow(row); } }}><td><span className="billing-date-cell">{formatDate(row.date)}</span><small>{dateValue(row.date).getFullYear()}</small></td><td><strong className="billing-docnum">{row.docnum}</strong></td><td>{row.company ?? "—"}</td><td><span className="billing-group-cell">{row.customerGroup}</span><small>{row.customer}</small></td><td>{row.channel}</td><td><span className={`billing-zone-tag ${row.zone.toLowerCase().replaceAll(" ", "-")}`}>{row.zone}</span></td><td>{row.city}</td><td className="align-right number-cell">{formatCurrency(row.invoiced)}</td><td className="align-right number-cell credit-cell">{row.creditNote ? formatCurrency(row.creditNote) : "—"}</td><td className="align-right number-cell net-cell">{formatCurrency(row.net)}</td><td><ChevronRight size={16} className="billing-row-chevron" /></td></tr>) : <tr><td colSpan={11} className="billing-table-state"><Search size={22} /><strong>No encontramos documentos</strong><span>Prueba cambiando los filtros o el texto de búsqueda.</span></td></tr>}</tbody></table></div><TablePager shown={visibleRows.length} total={pagination.total} page={pagination.page} totalPages={pagination.totalPages} loading={loading} noun="documentos" onPageChange={changePage} /></section>
-        <footer className="billing-footer"><span>{lastUpdated ? `Actualizado ${formatDateTime(lastUpdated)}` : "Actualización automática"}</span><span>Firplak · Portal interno</span></footer>
+        <footer className="billing-footer"><span>Firplak · Portal interno</span></footer>
   </DashboardShell>;
 }
