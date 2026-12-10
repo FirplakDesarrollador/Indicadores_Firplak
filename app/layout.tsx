@@ -12,6 +12,7 @@ import "./styles/multi-select.css";
 import "./styles/ns-plants.css";
 import "./styles/liberacion.css";
 import "./styles/pkt.css";
+import "./styles/invoice-approval.css";
 import "./styles/inventory.css";
 import "./styles/targets.css";
 import "./styles/admin.css";
