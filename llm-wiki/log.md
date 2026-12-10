@@ -1244,3 +1244,9 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 ## [2026-12-10] proyecto | Estados Financieros: botón "Actualizar datos"
 
 - Cola de solicitudes atendida por el SQL Server Agent cada minuto (`05_actualizacion_desde_app.sql`), endpoints de solicitud y estado en `reporting-api` (rama `bi/estados-financieros-actualizar`, desde `main`) y botón en la app (rama `Milton`). Detalle en la [ficha](proyectos/estados-financieros.md#botón-actualizar-datos-2026-12-10). `pendiente`: ejecución y despliegue.
+
+## [2026-12-10] proyecto | Estados Financieros: balance Local, IFRS y de terceros
+
+- Script `06_balances_area_terceros.sql` (tablas por día, SP para las dos empresas, paso en los jobs y en el botón) y endpoints `balance-area` y `balance-terceros` en `reporting-api` (rama `bi/estados-financieros-balances`). Detalle en la [ficha](proyectos/estados-financieros.md#balance-local-ifrs-y-de-terceros-2026-12-10).
+- Revisión de la API por un error reportado: 16 rutas, tres veces cada una, y cargas de 6, 15 y 30 consultas simultáneas sin errores (máximo 3 s); envío de razones de liberación desde Supabase correcto. No se reprodujo; la primera consulta de facturación tarda unos 8,5 s por el refresh bajo demanda.
+- El desarrollador ejecutó `06` (primera carga completa: Firplak 1.381.735 filas en 74 s, Viventta 5.384) y la sección 6, corregida porque `EXEC` no acepta un `CASE` como parámetro (`564159f`): paso 3 en los dos jobs. Validación `07` contra los queries originales, Firplak, 2026-01-01 a 2026-11-30: Local 1.105 cuentas, IFRS 1.143 cuentas y terceros 63.209 filas, todas sin diferencia (débitos, créditos y saldo inicial iguales). `pendiente`: despliegue de la API.
