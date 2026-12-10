@@ -103,3 +103,12 @@ Pedido del desarrollador: que cualquier usuario de la app corra la carga sin esp
 - No se crea otra solicitud si hay una pendiente o en curso, ni si la última terminó bien hace menos de 5 minutos (`ESTADOS_FINANCIEROS_ACTUALIZAR_VIGENCIA_SEGUNDOS`).
 - API: `POST /api/v1/estados-financieros/actualizar` y `GET /api/v1/estados-financieros/actualizacion`. App: botón en el encabezado de todas las páginas, ruta `/api/actualizar`; al terminar vacía la caché de la API en la app y guarda la cookie `ef_datos` para no mostrar cifras de la caché anterior.
 - `pendiente`: ejecutar el script, permisos y job; desplegar API y app.
+
+## Balance Local, IFRS y de terceros (2026-12-10)
+
+Tres queries de Contabilidad con fecha inicial y final como parámetros, para Firplak y Viventta. Solo endpoints; las páginas las hace Mateo.
+
+- [`06_balances_area_terceros.sql`](../../sql/estados-financieros/06_balances_area_terceros.sql): movimientos por día en `Informe_mov_area_diario` (cuenta y área: `EsLocal`, `EsIFRS`) e `Informe_mov_terceros_diario` (cuenta y proveedor), más `Informe_terceros` e `Informe_cuentas_contables`. SP `sp_Actualizar_Informe_balance_areas`, agregado como paso 3 de los dos jobs y al botón "Actualizar datos".
+- Reglas: Local = `U_HBT_AreVal` `Local`/`Comun`, o vacío con `U_OK1_IFRS` `L`/`C`; IFRS = `IFRS`/`Comun`, o vacío con `U_OK1_IFRS` `I`/`C`. Terceros sin filtro de área (confirmado como intencional por el desarrollador) y solo proveedores.
+- API: `GET /api/v1/balance-area` y `GET /api/v1/balance-terceros`, con cualquier rango de fechas (saldo inicial = todo lo anterior a `fechaDesde`).
+- `pendiente`: ejecutar el script y la primera carga completa, comparar con los queries originales (sección 5) y desplegar la API.

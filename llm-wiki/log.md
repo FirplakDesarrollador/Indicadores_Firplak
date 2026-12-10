@@ -1224,3 +1224,8 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 ## [2026-12-10] proyecto | Estados Financieros: botón "Actualizar datos"
 
 - Cola de solicitudes atendida por el SQL Server Agent cada minuto (`05_actualizacion_desde_app.sql`), endpoints de solicitud y estado en `reporting-api` (rama `bi/estados-financieros-actualizar`, desde `main`) y botón en la app (rama `Milton`). Detalle en la [ficha](proyectos/estados-financieros.md#botón-actualizar-datos-2026-12-10). `pendiente`: ejecución y despliegue.
+
+## [2026-12-10] proyecto | Estados Financieros: balance Local, IFRS y de terceros
+
+- Script `06_balances_area_terceros.sql` (tablas por día, SP para las dos empresas, paso en los jobs y en el botón) y endpoints `balance-area` y `balance-terceros` en `reporting-api` (rama `bi/estados-financieros-balances`). Detalle en la [ficha](proyectos/estados-financieros.md#balance-local-ifrs-y-de-terceros-2026-12-10).
+- Revisión de la API por un error reportado: 16 rutas, tres veces cada una, y cargas de 6, 15 y 30 consultas simultáneas sin errores (máximo 3 s); envío de razones de liberación desde Supabase correcto. No se reprodujo; la primera consulta de facturación tarda unos 8,5 s por el refresh bajo demanda.
