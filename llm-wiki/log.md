@@ -820,3 +820,7 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 
 - Verificación de `DBViventta` (10 consultas más 4b, 7b y 9b) y diseño multiempresa en las mismas tablas, SP y endpoints ([ficha](proyectos/estados-financieros.md#viventta-2026-11-19)).
 - Scripts: `04_multiempresa.sql` (migración) y `01`/`02` con `@Empresa`; API con `empresa`; app con la empresa del selector. `pendiente`: ejecución, primera carga de Viventta, despliegue y cuentas de Viventta para el estado de costos.
+
+## [2026-12-10] proyecto | Estados Financieros: botón "Actualizar datos"
+
+- Cola de solicitudes atendida por el SQL Server Agent cada minuto (`05_actualizacion_desde_app.sql`), endpoints de solicitud y estado en `reporting-api` (rama `bi/estados-financieros-actualizar`, desde `main`) y botón en la app (rama `Milton`). Detalle en la [ficha](proyectos/estados-financieros.md#botón-actualizar-datos-2026-12-10). `pendiente`: ejecución y despliegue.

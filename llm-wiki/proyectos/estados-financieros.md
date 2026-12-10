@@ -93,3 +93,13 @@ Cambios:
 - API: parámetro `empresa=firplak|viventta` (por defecto `firplak`) en los dos endpoints.
 - App: `fuente.ts` pide a la API la empresa del selector (`empresa2` → `viventta`); el consolidado suma las dos.
 - `pendiente`: las fórmulas del estado de costos están hechas con cuentas de Firplak; para Viventta (servicios) hay que revisarlas con Contabilidad.
+
+## Botón "Actualizar datos" (2026-12-10)
+
+Pedido del desarrollador: que cualquier usuario de la app corra la carga sin esperar al job de las 5:00.
+
+- No se ejecutan los SP desde la API (como el refresh de facturación, `sql/facturacion-diaria/02_refresh_bajo_demanda.sql`): leen `Firplak_SA` y `DBViventta` con `sp_executesql`, que corre con los permisos de quien llama, y el usuario de la API no tiene acceso a SAP.
+- En su lugar, una cola ([`05_actualizacion_desde_app.sql`](../../sql/estados-financieros/05_actualizacion_desde_app.sql)): tabla `Informe_estados_financieros_solicitudes`, SP `sp_Solicitar_…` y `sp_Estado_…` (la API solo tiene `EXECUTE` sobre ellos) y `sp_Atender_Solicitudes_Estados_Financieros`, que corre el job "BI - Estados financieros solicitudes app" cada minuto con la carga incremental de las dos empresas.
+- No se crea otra solicitud si hay una pendiente o en curso, ni si la última terminó bien hace menos de 5 minutos (`ESTADOS_FINANCIEROS_ACTUALIZAR_VIGENCIA_SEGUNDOS`).
+- API: `POST /api/v1/estados-financieros/actualizar` y `GET /api/v1/estados-financieros/actualizacion`. App: botón en el encabezado de todas las páginas, ruta `/api/actualizar`; al terminar vacía la caché de la API en la app y guarda la cookie `ef_datos` para no mostrar cifras de la caché anterior.
+- `pendiente`: ejecutar el script, permisos y job; desplegar API y app.
