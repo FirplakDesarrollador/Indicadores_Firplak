@@ -137,6 +137,16 @@ export const reports: ReportDefinition[] = [
     apiPaths: ["/api/pkt"],
   },
   {
+    slug: "semaforo-produccion",
+    area: "operaciones",
+    title: "Semáforo de producción",
+    subtitle: "Liberación, producción y entrega de órdenes de fabricación",
+    href: "/semaforo-produccion",
+    icon: Factory,
+    pagePaths: ["/semaforo-produccion"],
+    apiPaths: ["/api/semaforo-produccion"],
+  },
+  {
     // Migración del Power BI "PBI liberacion act" (dueño: Logística): llm-wiki/bi/liberacion.md.
     slug: "liberacion",
     area: "logistica",

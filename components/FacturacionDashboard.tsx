@@ -405,7 +405,7 @@ export default function FacturacionDashboard({ mode = "overview" }: FacturacionD
         {/* Barra compacta y fija al desplazarse: cada filtro se aplica al elegirlo. */}
         <form className="billing-filterbar billing-filterbar-sticky" onSubmit={applySearch} aria-label="Filtros">
             <div className="billing-quick-actions">
-              <button type="button" className={`billing-secondary-button small ${showFilters ? "active" : ""}`} onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters} aria-controls="billing-more-filters"><SlidersHorizontal size={15} /> Más filtros{activeAdvancedFilters > 0 && <span className="billing-filter-count">{activeAdvancedFilters}</span>}</button>
+              <button type="button" className={`billing-secondary-button small ${showFilters ? "active" : ""}`} onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters} aria-controls="billing-more-filters"><SlidersHorizontal size={15} /> {showFilters ? "Mostrar menos" : "Mostrar más"}{activeAdvancedFilters > 0 && <span className="billing-filter-count">{activeAdvancedFilters}</span>}</button>
               {!isDetailView && <button type="button" className={`billing-secondary-button small billing-toggle-button ${untilYesterday ? "active" : ""}`} onClick={() => setUntilYesterday((value) => !value)} aria-pressed={untilYesterday} title="Corta la meta, las ventas y las entregas en el día anterior"><History size={15} /> Hasta ayer</button>}
               <button className="billing-reset-button" type="button" onClick={resetFilters}>Limpiar</button>
             </div>

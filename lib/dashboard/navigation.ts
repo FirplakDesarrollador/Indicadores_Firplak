@@ -46,6 +46,10 @@ export const nsPlantsNavigation: DashboardNavGroup[] = [
   { label: "ANÁLISIS", items: [{ href: "/ns-plantas/detalle", label: "Detalle de órdenes", icon: Table2 }] },
 ];
 
+export const semaforoNavigation: DashboardNavGroup[] = [
+  { label: "MENÚ PRINCIPAL", items: [{ href: "/semaforo-produccion", label: "Semáforo de producción", icon: Factory }] },
+];
+
 // PKT: la matriz con las tarjetas en la vista principal y las gráficas en su propia página.
 export const pktNavigation: DashboardNavGroup[] = [
   { label: "MENÚ PRINCIPAL", items: [{ href: "/pkt", label: "PKT", icon: Gauge }] },

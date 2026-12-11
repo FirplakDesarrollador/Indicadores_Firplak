@@ -1,0 +1,97 @@
+/* Semáforo: colores funcionales de la marca acompañados siempre de texto. */
+.semaforo-report { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.semaforo-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.semaforo-heading h1 { font-size: var(--text-h1); font-weight: 300; letter-spacing: -.02em; line-height: 1.1; margin: var(--space-2) 0 var(--space-3); overflow-wrap: anywhere; }
+.semaforo-heading p, .semaforo-panel-heading p, .semaforo-note, .semaforo-cutoff, .semaforo-filter-note { color: var(--color-text-muted); font-size: .875rem; }
+.semaforo-eyebrow { color: var(--color-text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.semaforo-cutoff { display: flex; flex-direction: column; gap: var(--space-1); }
+.semaforo-cutoff span { font-size: .8125rem; }
+.semaforo-filter-panel, .semaforo-panel, .semaforo-indicator { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); min-width: 0; padding: var(--space-4); }
+.semaforo-filter-panel {
+  position: sticky;
+  top: calc(64px + var(--space-2));
+  z-index: 15;
+  box-shadow: var(--shadow-md);
+  /* El panel avanzado sigue siendo accesible en pantallas de poca altura. */
+  max-height: calc(100vh - 64px - var(--space-2) - var(--space-4));
+  max-height: calc(100dvh - 64px - var(--space-2) - var(--space-4));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.semaforo-filters, .semaforo-advanced { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: end; }
+.semaforo-advanced { margin-top: var(--space-5); border-top: 1px solid var(--color-border); padding-top: var(--space-5); }
+.semaforo-advanced[hidden] { display: none; }
+.semaforo-filter-panel label { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; font-size: .8125rem; font-weight: 500; }
+.semaforo-filter-panel input, .semaforo-filter-panel select { background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); min-height: 44px; width: 100%; min-width: 0; padding: var(--space-2) var(--space-3); font-size: .875rem; }
+.semaforo-shell button { min-height: 44px; }
+.semaforo-shell button:disabled { opacity: .45; cursor: not-allowed; }
+.semaforo-filter-note { margin-top: var(--space-3); }
+.semaforo-filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.semaforo-filter-chips button { display: flex; align-items: center; gap: var(--space-3); text-align: left; background: var(--sage-50); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); font-size: .8125rem; overflow-wrap: anywhere; max-width: 100%; }
+.semaforo-filter-chips button span { font-size: 1.25rem; }
+.semaforo-metrics, .semaforo-indicators { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.semaforo-metrics .billing-metric-card { flex-direction: row; align-items: center; }
+.semaforo-indicator header strong { display: block; font-size: var(--text-kpi); font-weight: 500; font-variant-numeric: tabular-nums; margin: var(--space-3) 0 var(--space-2); }
+.semaforo-indicator header p { font-size: .875rem; color: var(--color-text-muted); }
+.semaforo-compliance { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: .8125rem; margin: var(--space-4) 0; }
+.semaforo-compliance b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.semaforo-colors { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--color-border); }
+.semaforo-colors li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
+.semaforo-colors li strong { font-variant-numeric: tabular-nums; font-size: .875rem; }
+.semaforo-badge { display: inline-flex; align-items: baseline; gap: var(--space-2); color: var(--color-text); font-size: .8125rem; font-weight: 500; line-height: 1.5; text-transform: none; letter-spacing: normal; white-space: normal; overflow-wrap: anywhere; }
+.semaforo-badge i { display: inline-block; width: 9px; height: 9px; flex: 0 0 9px; border-radius: var(--radius-pill); background: var(--color-border-control); }
+.semaforo-tone-black i { background: var(--black); }
+.semaforo-tone-red i { background: var(--danger); }
+.semaforo-tone-yellow i { background: var(--warning); }
+.semaforo-tone-green i { background: var(--success); }
+.semaforo-tone-cyan i { background: var(--color-accent); border: 1px solid var(--color-accent-text); }
+.semaforo-panel { padding: 0; overflow: hidden; }
+.semaforo-panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4); }
+.semaforo-panel-heading h2 { font-size: var(--text-h2); font-weight: 500; margin-bottom: var(--space-1); }
+.semaforo-scroll { overflow: auto; max-height: 720px; }
+.semaforo-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .875rem; }
+.semaforo-table th, .semaforo-table td { border-bottom: 1px solid var(--color-border); padding: var(--space-3) var(--space-4); vertical-align: top; text-align: left; }
+.semaforo-table thead th { position: sticky; top: 0; z-index: 2; background: var(--color-surface-muted); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.semaforo-table tbody th { font-weight: 500; }
+.semaforo-table tbody tr:not([hidden]):hover > td, .semaforo-table tbody tr:not([hidden]):hover > th { background: var(--navy-50); }
+.semaforo-table small { display: block; color: var(--color-text-muted); margin-top: var(--space-1); font-size: .8125rem; font-weight: 400; }
+.semaforo-table td > strong, .semaforo-table td > span:not(.semaforo-badge) { display: block; }
+.semaforo-table td > strong { font-weight: 500; }
+.semaforo-orders { min-width: 1160px; }
+.semaforo-orders td:nth-child(2) { min-width: 220px; max-width: 310px; overflow-wrap: anywhere; }
+.semaforo-orders td:nth-child(n+6) { min-width: 150px; max-width: 240px; }
+.semaforo-orders > thead > tr > th:first-child, .semaforo-orders > tbody > tr > th:first-child { position: sticky; left: 0; background: var(--color-surface); z-index: 1; min-width: 150px; }
+.semaforo-orders > thead > tr > th:first-child { background: var(--color-surface-muted); z-index: 3; }
+.semaforo-table .semaforo-number, .semaforo-plants td, .semaforo-plants thead th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.semaforo-plants { min-width: 740px; }
+.semaforo-expand { display: inline-flex; align-items: center; gap: var(--space-1); border: 0; padding: 0; background: transparent; font-weight: 600; }
+.semaforo-expand:hover { color: var(--color-accent-text); text-decoration: underline; }
+.semaforo-row-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); white-space: normal; max-width: 1120px; padding: var(--space-4) 0; }
+.semaforo-row-detail section { min-width: 0; }
+.semaforo-row-detail h3 { font-size: .875rem; font-weight: 600; margin-bottom: var(--space-3); }
+.semaforo-row-detail dl { margin: 0; display: grid; gap: var(--space-3); }
+.semaforo-row-detail dt { color: var(--color-text-muted); font-size: .8125rem; }
+.semaforo-row-detail dd { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+.semaforo-table .semaforo-empty { padding: var(--space-6); text-align: center; color: var(--color-text-muted); }
+.semaforo-page-label { padding: var(--space-3) var(--space-4) 0; font-size: .8125rem; color: var(--color-text-muted); }
+.semaforo-loading-card { min-height: 300px; }
+.semaforo-loading-block { width: 100%; height: 150px; margin-top: var(--space-4); }
+.semaforo-loading-table { height: 240px; margin-top: var(--space-5); }
+.semaforo-shell .billing-table-footer { flex-wrap: wrap; gap: var(--space-3); padding: var(--space-4); }
+@media (min-width: 640px) {
+  .semaforo-filters, .semaforo-advanced { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .semaforo-search { grid-column: 1 / -1; }
+  .semaforo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .semaforo-filter-panel, .semaforo-indicator { padding: var(--space-5); }
+  .semaforo-panel-heading { padding: var(--space-5); }
+  .semaforo-row-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 760px) {
+  .semaforo-indicators { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .semaforo-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .semaforo-search { grid-column: auto; }
+  .semaforo-advanced { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1440px) {
+  .semaforo-row-detail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

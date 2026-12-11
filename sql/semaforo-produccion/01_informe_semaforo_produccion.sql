@@ -14,8 +14,8 @@
         falla con un lote sin dos guiones o con una línea no numérica).
       - "Hoy" se fija una vez (@Hoy). La API lee la tabla; SAP ya no se consulta en cada uso.
     Lógica (ver la ficha, sección "Problemas de lógica")
-      L1  Fecha ideal: si la liberación cae en día no laborable, el día de liberación cuenta como día 1
-          (misma regla que NS Plantas, validada por Manufactura). El original daba un día hábil más.
+      L1  Fecha ideal: si la liberación cae en día no laborable, el próximo día hábil cuenta como día 1.
+          El consumo de producción usa ese mismo inicio (decisión del desarrollador, 2026-12-09).
       L2  Liberación recomendada STANDARD con amortiguador 1: la fecha de entrega del lote, no el día
           calendario anterior (el original podía devolver un sábado o domingo).
       L3  Liberación recomendada STANDARD con amortiguador >= 12 (ESPGAB = 13): el original buscaba solo
@@ -31,7 +31,8 @@
           (el original comparaba con GETDATE() con hora).
       L9  Color de producción de una OP sin liberar: 'SIN LIBERAR' (el original la dejaba en GREEN porque
           el consumo era 0). El consumo queda en NULL.
-      L10 Sin dato no es CYAN: cuando no hay fecha recomendada o de entrega, el color es 'SIN DATO'.
+      L10 Sin dato no es CYAN: cuando falta información, el color es 'SIN DATO', salvo el mensaje L4
+          explícito 'La orden de fabricación no tiene fecha de entrega' si falta la entrega.
       L11 Cumplimiento de liberación de una OP liberada sin fecha recomendada: 'Sin fecha recomendada'
           (el original decía 'Sin liberar').
       L12 Cantidad pendiente del lote: los lotes sin formato pedido-línea-consecutivo no se agrupan entre
@@ -92,8 +93,8 @@ BEGIN
         FechaLiberacion             date           NULL,       -- 'Fecha Real Liberación'
         ConsumoLiberacion           int            NULL,       -- Días hábiles desde la liberación recomendada
         PctLiberacion               decimal(10, 2) NULL,       -- 'Color Liberación'
-        ColorLiberacion             nvarchar(12)   NOT NULL,   -- 'Color Liberación Txt'
-        CumplimientoLiberacion      nvarchar(30)   NOT NULL,
+        ColorLiberacion             nvarchar(100)  NOT NULL,   -- 'Color Liberación Txt'; incluye diagnóstico L4
+        CumplimientoLiberacion      nvarchar(100)  NOT NULL,
         FechaEntregaLote            date           NULL,       -- OWOR.DueDate
         FechaRecomendadaEntrega     date           NULL,
         FechaIdealProduccion        date           NULL,       -- 'Fecha Ideal Entrega Producción'
@@ -104,8 +105,8 @@ BEGIN
         CumplimientoPlanta          nvarchar(30)   NULL,
         DiasRetrasoFirplak          int            NULL,       -- Días hábiles contra la fecha de entrega del lote
         PctFirplak                  decimal(10, 2) NULL,       -- 'Color Firplak'
-        ColorFirplak                nvarchar(12)   NOT NULL,   -- 'Color Firplak Txt'
-        CumplimientoFirplak         nvarchar(30)   NULL,
+        ColorFirplak                nvarchar(100)  NOT NULL,   -- 'Color Firplak Txt'; incluye diagnóstico L4
+        CumplimientoFirplak         nvarchar(100)  NULL,
         FechaPrometidaItem          date           NULL,       -- RDR1.ShipDate menos los días de distribución
         FechaCargaMolde             date           NULL,
         FechaCarga                  datetime2(0)   NOT NULL,   -- Corte de los valores que dependen de hoy
@@ -118,6 +119,17 @@ BEGIN
         ON dbo.Informe_semaforo_produccion (Planta, FechaRecomendadaEntrega)
         INCLUDE (Familia, Estado, ColorLiberacion, ColorProduccion, ColorFirplak);
 END
+GO
+
+-- L4 (2026-12-09): ampliar también tablas existentes para el mensaje explícito, sin perder datos.
+IF COL_LENGTH(N'dbo.Informe_semaforo_produccion', N'ColorLiberacion') < 200
+    ALTER TABLE dbo.Informe_semaforo_produccion ALTER COLUMN ColorLiberacion nvarchar(100) NOT NULL;
+IF COL_LENGTH(N'dbo.Informe_semaforo_produccion', N'ColorFirplak') < 200
+    ALTER TABLE dbo.Informe_semaforo_produccion ALTER COLUMN ColorFirplak nvarchar(100) NOT NULL;
+IF COL_LENGTH(N'dbo.Informe_semaforo_produccion', N'CumplimientoLiberacion') < 200
+    ALTER TABLE dbo.Informe_semaforo_produccion ALTER COLUMN CumplimientoLiberacion nvarchar(100) NOT NULL;
+IF COL_LENGTH(N'dbo.Informe_semaforo_produccion', N'CumplimientoFirplak') < 200
+    ALTER TABLE dbo.Informe_semaforo_produccion ALTER COLUMN CumplimientoFirplak nvarchar(100) NULL;
 GO
 
 /* ───────────── 2. SP de carga ───────────── */
@@ -195,6 +207,7 @@ BEGIN
             -- Número de día hábil de cada fecha (dbo.Calendario_Laboral.NumDiaHabil)
             hCreacion                   int            NULL,
             hLiberacion                 int            NULL,
+            hInicioProduccion           int            NULL,       -- L1: próximo hábil si la liberación no es laborable
             hEntrega                    int            NULL,
             hCierre                     int            NULL,
             hEnvioItem                  int            NULL,
@@ -207,16 +220,16 @@ BEGIN
             FechaCargaMolde             date           NULL,
             ConsumoLiberacion           int            NULL,
             PctLiberacion               decimal(10, 2) NULL,
-            ColorLiberacion             nvarchar(12)   NULL,
-            CumplimientoLiberacion      nvarchar(30)   NULL,
+            ColorLiberacion             nvarchar(100)  NULL,
+            CumplimientoLiberacion      nvarchar(100)  NULL,
             ConsumoAmortiguador         int            NULL,
             PctProduccion               decimal(10, 2) NULL,
             ColorProduccion             nvarchar(12)   NULL,
             CumplimientoPlanta          nvarchar(30)   NULL,
             DiasRetrasoFirplak          int            NULL,
             PctFirplak                  decimal(10, 2) NULL,
-            ColorFirplak                nvarchar(12)   NULL,
-            CumplimientoFirplak         nvarchar(30)   NULL
+            ColorFirplak                nvarchar(100)  NULL,
+            CumplimientoFirplak         nvarchar(100)  NULL
         );
 
         INSERT INTO #Base (
@@ -364,6 +377,7 @@ BEGIN
         UPDATE b
         SET b.hCreacion   = c1.NumDiaHabil,
             b.hLiberacion = c2.NumDiaHabil,
+            b.hInicioProduccion = c2.NumDiaHabil + CASE WHEN c2.EsLaborable = 0 THEN 1 ELSE 0 END,
             b.hEntrega    = c3.NumDiaHabil,
             b.hCierre     = c4.NumDiaHabil,
             b.hEnvioItem  = c5.NumDiaHabil
@@ -387,15 +401,15 @@ BEGIN
         /* ── Paso 6. Fechas en días hábiles ── */
         UPDATE b
         SET b.FechaLiberacionRecomendada = cR.Fecha,
-            -- Fecha ideal (regla de NS Plantas): amortiguador 1 = la liberación; N >= 2 = el día hábil N - 1
-            -- después de la liberación (la liberación cuenta como día 1).
-            b.FechaIdealProduccion = CASE WHEN b.Amortiguador = 1 THEN b.FechaLiberacion ELSE cI.Fecha END,
+            -- L1 (2026-12-09): el primer día de producción es la liberación si es hábil;
+            -- de lo contrario, el próximo hábil. Ese día cuenta como día 1, incluso con amortiguador 1.
+            b.FechaIdealProduccion = cI.Fecha,
             -- Fecha prometida del ítem: envío del pedido menos los días de distribución, en días hábiles
             b.FechaPrometidaItem = CASE WHEN b.DiasDistribucion IS NULL THEN b.FechaEnvioItem ELSE cP.Fecha END
         FROM #Base b
             LEFT JOIN dbo.Calendario_Laboral cR ON cR.EsLaborable = 1 AND cR.NumDiaHabil = b.hRecoLib
-            LEFT JOIN dbo.Calendario_Laboral cI ON cI.EsLaborable = 1 AND b.Amortiguador >= 2
-                AND cI.NumDiaHabil = b.hLiberacion + b.Amortiguador - 1
+            LEFT JOIN dbo.Calendario_Laboral cI ON cI.EsLaborable = 1 AND b.Amortiguador >= 1
+                AND cI.NumDiaHabil = b.hInicioProduccion + b.Amortiguador - 1
             LEFT JOIN dbo.Calendario_Laboral cP ON cP.EsLaborable = 1
                 AND cP.NumDiaHabil = b.hEnvioItem - b.DiasDistribucion;
 
@@ -411,7 +425,7 @@ BEGIN
         SET ConsumoLiberacion   = CASE WHEN FechaLiberacionRecomendada IS NOT NULL
                                        THEN COALESCE(hLiberacion, @hHoy) - hRecoLib END,
             ConsumoAmortiguador = CASE WHEN FechaLiberacion IS NOT NULL
-                                       THEN COALESCE(hCierre, @hHoy) - hLiberacion + 1 END,
+                                       THEN COALESCE(hCierre, @hHoy) - hInicioProduccion + 1 END,
             DiasRetrasoFirplak  = CASE WHEN FechaEntregaLote IS NOT NULL
                                        THEN COALESCE(hCierre, @hHoy) - hEntrega END;
 
@@ -423,6 +437,8 @@ BEGIN
         /* ── Paso 8. Colores y cumplimientos (umbrales y textos del original) ── */
         UPDATE #Base
         SET ColorLiberacion = CASE
+                WHEN TipoOrden = N'STANDARD' AND FechaEntregaLote IS NULL
+                    THEN N'La orden de fabricación no tiene fecha de entrega'
                 WHEN PctLiberacion IS NULL  THEN N'SIN DATO'
                 WHEN PctLiberacion >= 100   THEN N'BLACK'
                 WHEN PctLiberacion >= 66.6  THEN N'RED'
@@ -431,6 +447,8 @@ BEGIN
                 ELSE N'CYAN'
             END,
             CumplimientoLiberacion = CASE
+                WHEN TipoOrden = N'STANDARD' AND FechaEntregaLote IS NULL
+                    THEN N'La orden de fabricación no tiene fecha de entrega'
                 WHEN FechaLiberacion IS NOT NULL AND FechaLiberacionRecomendada IS NULL THEN N'Sin fecha recomendada'
                 WHEN FechaLiberacion IS NOT NULL AND FechaLiberacion <= FechaLiberacionRecomendada THEN N'Si cumplió'
                 WHEN FechaLiberacion IS NOT NULL THEN N'No cumplió'
@@ -455,6 +473,7 @@ BEGIN
                 WHEN @Hoy <= FechaIdealProduccion THEN N'Sin Entregar'
             END,
             ColorFirplak = CASE
+                WHEN FechaEntregaLote IS NULL THEN N'La orden de fabricación no tiene fecha de entrega'
                 WHEN PctFirplak IS NULL  THEN N'SIN DATO'
                 WHEN PctFirplak > 0      THEN N'BLACK'
                 WHEN PctFirplak > -33.3  THEN N'RED'
@@ -463,6 +482,7 @@ BEGIN
                 ELSE N'CYAN'
             END,
             CumplimientoFirplak = CASE
+                WHEN FechaEntregaLote IS NULL THEN N'La orden de fabricación no tiene fecha de entrega'
                 WHEN FechaCierre IS NOT NULL AND FechaCierre <= FechaEntregaLote THEN N'Cumplió'
                 WHEN FechaCierre IS NOT NULL AND FechaCierre > FechaEntregaLote THEN N'No Cumplió'
                 WHEN FechaCierre IS NULL AND @Hoy > FechaEntregaLote THEN N'No Cumplió'

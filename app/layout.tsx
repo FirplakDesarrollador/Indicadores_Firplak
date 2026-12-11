@@ -10,6 +10,7 @@ import "./styles/moldes.css";
 import "./styles/commercial.css";
 import "./styles/multi-select.css";
 import "./styles/ns-plants.css";
+import "./styles/semaforo-produccion.css";
 import "./styles/liberacion.css";
 import "./styles/pkt.css";
 import "./styles/inventory.css";

@@ -1264,3 +1264,80 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Publicadas las ramas proyecto/ventas-costos-kits: frontend 6c020b6, API 0054399. PR en borrador: portal #31 y API #13, enlazados desde la ficha. No se unieron a main. Vista previa automática de Vercel SUCCESS; no es prueba autenticada ni despliegue de producción.
 - Preparado ZIP local en _logs/kits-release/reporting-api-ventas-costos-kits-20261207-0054399.zip. Incluye aplicación compilada completa, lockfile, pruebas, runbook, SQL y manifiesto. SHA256 7932ed0db6fcd8e25e79698c4c34edb969d3b744ad8aadea2697ef3ac995d72f. Verificadas 29 huellas internas, ausencia de archivos .env y conservación de las 21 rutas previas (22 actuales).
 - Validación API local: 21 pruebas correctas; ruta HTTP sin SQL ni configuración real. Falta instalar en el servidor y ejecutar el smoke de datos reales; el agente no tiene URL/token de API ni conexión SQL. Permisos de usuarios pendientes de destinatarios y soporte. Sin escrituras SQL ni cambios de producción.
+
+## [2026-12-09] decisión | Semáforo: L1 inicia en el próximo día hábil
+
+- El desarrollador define que una liberación en día no hábil se asume en el próximo día hábil para L1. Ese día cuenta como día 1 de producción, también con amortiguador 1.
+- Ajustado el [SP de carga](../sql/semaforo-produccion/01_informe_semaforo_produccion.sql): `hInicioProduccion` separado de `hLiberacion`, usado por fecha ideal y consumo del amortiguador. Se conserva la fecha real de SAP y la lógica del indicador de liberación. NS Plantas sin cambios.
+- Actualizados la [ficha](proyectos/semaforo-produccion.md) y el [índice](index.md). Los resultados de noviembre se marcan como históricos; ejecución y nueva conciliación en SQL Server pendientes. Sin cambios en producción.
+
+## [2026-12-09] aprobación | Semáforo: L2, L3 y L5–L12; mensaje explícito para L4
+
+- El desarrollador aprueba L2, L3 y L5–L12. Para L4 indica que SAP exige fecha de entrega, pero si falta debe aparecer `La orden de fabricación no tiene fecha de entrega`. La obligatoriedad en SAP se registra como información del desarrollador, sin comprobación de su configuración.
+- Ajustados el [SP](../sql/semaforo-produccion/01_informe_semaforo_produccion.sql) y la [conciliación](../sql/semaforo-produccion/03_validacion.sql): mensaje en color/cumplimiento Firplak y, para STANDARD, en liberación. STOCK conserva la liberación calculada por creación. Columnas persistidas/temporales ampliadas a 100 caracteres, con ALTER condicional para tablas existentes. Otros faltantes conservan SIN DATO.
+- Revisada la API local: tipos string, resumen por color dinámico y filtros NVarChar(100) admiten el mensaje sin cambios. Actualizados ficha e índice con aprobaciones, validación, rollback y diagnóstico. Ejecución, conciliación SQL Server y prueba HTTP/Excel pendientes; sin cambios en producción.
+- Verificación local: 8 escenarios correctos evaluando los CASE extraídos del SP en SQLite (STANDARD/STOCK sin entrega, liberadas/sin liberar/cerradas y controles con entrega). Comprobados anchos de tabla, temporal y ALTER; `git diff --check` correcto. Esta evaluación aislada no compila T-SQL ni sustituye las pruebas en SQL Server.
+
+## [2026-12-09] diagnóstico | Conciliación del semáforo: error 213 en SEMAFORO
+
+- El desarrollador reporta mediante captura error 213, nivel 16, estado 7 en `SEMAFORO`, línea 417 (inicio de lote 108), a las 15:56. La conciliación L1/L4 sigue pendiente; la captura no confirma que la carga nueva haya terminado.
+- El original inmutable guardado y la definición de `#orig` en el script 03 tienen 39 columnas cada uno. Pendiente distinguir cambio de salida en el servidor frente a fallo interno del original: ejecutar `dbo.SEMAFORO` solo e inspeccionar su definición/salida real. Sin cambios especulativos al procedimiento o a la tabla temporal. Actualizada la [ficha](proyectos/semaforo-produccion.md).
+
+## [2026-12-09] fix | Conciliación: capturar Disponible PT08 del original actual
+
+- El desarrollador aporta los encabezados de `dbo.SEMAFORO` ejecutado por separado: 40 columnas, con `Disponible PT08` inmediatamente después de `Disponible PT01`. Esto explica el error 213 de la captura anterior de 39 columnas.
+- Agregado `DPT08 numeric(18,3)` en esa posición en [03_validacion.sql](../sql/semaforo-produccion/03_validacion.sql). Solo captura de compatibilidad; el reporte nuevo no incluye ni concilia disponible PT08. Fuente original preservada. Actualizada la [ficha](proyectos/semaforo-produccion.md); pendiente repetir B0–B6 en SQL Server.
+
+## [2026-12-09] validación | Semáforo: nueva comparación de 3.133 OP
+
+- El desarrollador aporta A2–A7, B0/B1/B2 y B5 en texto/capturas; detalle B4 en adjunto `Pasted text.txt`. Verificado el adjunto completo: 500 filas, 74 L2, 22 L3 y 404 L6, ninguna Revisar. B4 está limitado a 500 y no representa todos los cambios.
+- Original 8.850 ms frente a nuevo 1.616 ms (5,48 veces más rápido); mismas 3.133 OP, sin duplicados ni filas exclusivas. B5 solo causas explicadas: L2 (74), L3 (22), L6 (702), consumo/color/cumplimiento liberación (85/66/66), L9 (397 en consumo y color), L7 (945 en retraso y 471 en color), L8 (13).
+- No se aportaron B3/B6 ni A1. Sin evidencia específica de casos L1/L4; no se cierra aún la conciliación completa ni se afirma validación HTTP/Excel. Actualizados [ficha](proyectos/semaforo-produccion.md) e [índice](index.md). Sin cambios SQL ni de producción por el agente.
+
+## [2026-12-09] validación | Semáforo: B3/B6 cierran la conciliación de la corrida
+
+- El desarrollador aporta B3 (3.133 OP) y confirma B6 sin información. B3: cero diferencias en fecha ideal, fecha recomendada de entrega, fecha de carga del molde, cumplimiento de planta, cantidad pendiente del lote, cantidades, disponible PT01, capacidad y amortiguador.
+- Diferencias B3 conciliadas con B5: recomendada de liberación 96 = 74 L2 + 22 L3; prometida del ítem 702 L6; consumo/color/cumplimiento liberación 85/66/66; consumo/color producción 397/397 L9; retraso/color/cumplimiento Firplak 945/471/13 (L7 y L8). Ninguna diferencia sin explicar.
+- Cerrada la conciliación de esta corrida, sin cerrar cobertura específica de L1/L4, PT08, API/Excel ni el proyecto. Actualizados [ficha](proyectos/semaforo-produccion.md) e [índice](index.md). Sin cambios SQL ni de producción por el agente.
+
+## [2026-12-10] implementación | Dashboard del semáforo de producción
+
+- El desarrollador aplaza las validaciones específicas L1/L4 y autoriza continuar. Implementados [dashboard](../components/SemaforoProduccionDashboard.tsx), [página](../app/semaforo-produccion/page.tsx), [tipos](../lib/semaforo-produccion/types.ts), [filtros](../lib/semaforo-produccion/filters.ts), [proxy JSON](../app/api/semaforo-produccion/route.ts), [Excel](../app/api/semaforo-produccion/export/route.ts) y [estilos](../app/styles/semaforo-produccion.css), siguiendo la skill local crear-dashboard. No se modificó la API separada ni se hicieron escrituras SQL.
+- Tres semáforos con agregados completos de la API, totales de OP/unidades pendientes, resumen por planta, filtros en borrador con Aplicar, detalle de OP paginado/desplegable y exportación con filtros aplicados. Mensaje L4 íntegro y nulos conservados; loadedAt en hora de Colombia.
+- Registrado `semaforo-produccion` en Operaciones, catálogo de permisos y navegación; página y ambos proxies protegidos por middleware existente. Sin asignar permisos, commits, PR ni despliegue.
+- Verificación: lint y build correctos; 8 pruebas aisladas correctas con `npm run test:semaforo` ([fuente](../tests/semaforo-produccion.test.mjs)). Sin red ni credenciales reales en las pruebas. Revisión visual pendiente: host de navegador no disponible y fallo de continuación de la herramienta nativa. Se eliminó la copia temporal de prueba, sin alterar middleware ni fuentes del portal.
+- Actualizados [ficha](proyectos/semaforo-produccion.md), [frontend](components/frontend.md) e [índice](index.md). Pendientes prueba visual/autenticada de filtros y Excel, permisos, PR/despliegue y cierre con Manufactura. Validaciones L1/L4 aplazadas por instrucción del desarrollador.
+
+## [2026-12-10] entrega | ZIP de API para semáforo de producción
+
+- A petición del desarrollador, generado `reporting-api-semaforo-20261210.zip` en la raíz del portal, con API completa compilada desde `005439928aa42c49fb78fe40c4ad09f7f4c304c7`. Base publicada `f45f6a1` confirmada como ancestro. Conserva las 22 rutas del paquete anterior de kits; incluye semáforo JSON/Excel, sin modificar código API ni desplegar.
+- Incluye dist/fuentes, package.json/lockfile, pruebas, SQL de referencia, VERSION.json, SHA256SUMS.json, INSTALACION.md y prueba PowerShell con token oculto. No incluye .env, credenciales reales ni node_modules. [Runbook](../docs/semaforo-produccion-api.md), [ficha](proyectos/semaforo-produccion.md) y [componente API](components/reporting-api.md) actualizados.
+- TypeScript y 22 pruebas correctas. Primer intento aislado detectó que dotenv no está entre las dependencias del portal; repetido con las dependencias reales instaladas de la API, sin instalarlas ni modificarlas. ZIP verificado: 44 archivos/43 huellas correctas. Sintaxis del script PowerShell correcta; respuesta con SQL real pendiente.
+- ZIP 211.156 bytes; SHA-256 `c967facc5219c287031f21e8c36f6d7e0a546d75481d780cb2895acb720383a5`. Instalación, prueba autenticada y publicación del dashboard pendientes; SQL no ejecutado y permisos no modificados.
+
+## [2026-12-10] sincronización | ZIP del semáforo integra main y despliegue financiero nuevo
+
+- Por instrucción del desarrollador, actualizadas referencias remotas de API y portal. API main sigue en `e3360e0`; nueva rama `origin/deploy/2026-12-10` en `987e708` aporta actualización de Estados Financieros. Integrada sin conflictos con la base de kits `0054399`: commit `f455a429f216855978b19a1f827275aea4b1143a`, guardado/seleccionado en rama local `deploy/2026-12-10-semaforo` del repositorio vecino. No se hizo push ni se modificó main. Se conserva la eliminación local previa de un ZIP antiguo.
+- Regenerado **`reporting-api-semaforo-20261210-sincronizada.zip`**, reemplaza al paquete sin sufijo. API completa con 24 rutas (22 previas + POST actualizar/GET actualizacion financieros); SQL financiero de referencia extraído del main actual del portal (`87e7e37`), sin ejecutar scripts ni integrar cambios ajenos al frontend local.
+- Compilación y 22 pruebas correctas; autenticación de semáforo/Excel/financieros y validación de id financiero probadas sin SQL. ZIP abierto y verificadas 44 huellas (45 archivos), sin .env ni node_modules. Tamaño 219.137 bytes; SHA-256 `403283358d056ad39829facc06b38719201c77b5942518b92f32299463f59d10`.
+- Actualizados [runbook](../docs/semaforo-produccion-api.md), [ficha](proyectos/semaforo-produccion.md), [API](components/reporting-api.md) e índice. Instalación y respuesta autenticada con datos reales pendientes.
+
+## [2026-12-10] publicación | API sincronizada subida a main
+
+- El desarrollador solicita subir los cambios de la API a main. Fetch previo sin novedades; confirmada ascendencia de main y diff sin errores. Publicado `HEAD -> refs/heads/main`: `e3360e0..f455a429f216855978b19a1f827275aea4b1143a`, sin force push ni reescritura de historial.
+- El semáforo ya estaba en main; la integración añade kits y actualización financiera del ZIP sincronizado (compilación y 22 pruebas previamente correctas, mismo código). No se incluyó la eliminación local previa de un ZIP antiguo. El ZIP conserva su validez; no se desplegó el servicio ni se publicó el frontend.
+- Actualizados [ficha](proyectos/semaforo-produccion.md), [API](components/reporting-api.md) e índice con la publicación.
+
+## [2026-12-10] interfaz | Filtros del semáforo fijos al desplazarse
+
+- A petición del desarrollador, [barra de filtros](../app/styles/semaforo-produccion.css) con `position: sticky`, debajo del encabezado existente, en móvil y escritorio. Fondo opaco, sombra y capas compatibles con encabezado/menú. Altura limitada al viewport con scroll interno para que el panel avanzado sea accesible en pantallas bajas.
+- Actualizada la [ficha](proyectos/semaforo-produccion.md). Ajuste solo de CSS, sin cambiar consultas ni filtros aplicados. Revisión visual en navegador pendiente por indisponibilidad previa de la herramienta; sin despliegue.
+
+## [2026-12-10] interfaz | Botón de filtros: Mostrar más / Mostrar menos
+
+- A petición del desarrollador, el botón antes llamado Más filtros alterna `Mostrar más` y `Mostrar menos` según el estado del panel en [Facturación](../components/FacturacionDashboard.tsx) y [Semáforo](../components/SemaforoProduccionDashboard.tsx). Conserva atributos de accesibilidad y contador de filtros activos de facturación. Documentado en [Frontend](components/frontend.md); sin despliegue.
+
+## [2026-12-11] preparación | Rama del dashboard y controles de filtros
+
+- El desarrollador solicita subir los cambios sin crear PR. Preparada rama `proyecto/semaforo-dashboard` para el dashboard del semáforo, filtros fijos y botón Mostrar más / Mostrar menos en semáforo y facturación, con SQL/documentación de la tarea.
+- Excluidos `_logs/` de TypeScript y ESLint: contiene copias temporales y artefactos de empaquetado ya excluidos por Git; no son código del portal. Excel y fuentes Power BI locales no se incluyen en la entrega. Sin publicación en main ni creación de PR.

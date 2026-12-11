@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-07
+updated: 2026-12-10
 sources:
   - ../../app/page.tsx
   - ../../app/login/page.tsx
@@ -47,6 +47,8 @@ sources:
 - `/liberacion`: liberación de órdenes de producción para Logística ([`LiberacionDashboard.tsx`](../../components/LiberacionDashboard.tsx); reglas en la [ficha del BI](../bi/liberacion.md)). Las 5 páginas del Power BI: cumplimiento por día (`/liberacion`), acumulado por año, trimestre o mes (`/acumulado`), Pareto de razones (`/razones`), razones por día con tabla y Pareto (`/razones-dia`) y control de OP sin razón (`/control`). Abre en el mes en curso; meta del 98 %.
 - `/ns-plantas/detalle`: detalle paginado de órdenes de fabricación, abre en las incumplidas; filtro de cumplimiento, búsqueda y panel lateral.
 - `/api/ns-plantas`: proxy server-side hacia `GET /api/v1/ns-plantas`.
+- `/semaforo-produccion`: dashboard de estado actual de las OP para Operaciones ([componente](../../components/SemaforoProduccionDashboard.tsx), [ficha](../proyectos/semaforo-produccion.md)). Tres semáforos, OP/unidades pendientes, resumen por planta, filtros con Aplicar, detalle paginado y desplegable, corte en hora de Colombia y Excel con filtros aplicados. Preparado localmente; revisión visual, prueba autenticada y despliegue pendientes.
+- `/api/semaforo-produccion` y `/api/semaforo-produccion/export`: proxies JSON y Excel de la Reporting API, protegidos junto a la página por el permiso `semaforo-produccion` en `lib/reports.ts`. Sin concesión automática de acceso. Pruebas aisladas: `npm run test:semaforo`.
 - `/pkt`: PKT (productividad del capital de trabajo) consolidado de Firplak y Viventta para Dirección Financiera ([`PktDashboard.tsx`](../../components/PktDashboard.tsx); reglas en la [ficha del BI](../bi/pkt.md)). Abre en el último mes cerrado: tarjetas de ventas, matriz de capital de trabajo, proveedores de bienes y servicios y KTNO frente al 31 de diciembre anterior, y tarjetas del PKT.
 - `/pkt/graficas`: gráficas del PKT (cierre por año y meses del año elegido), con el mismo filtro de periodo.
 - `/api/pkt`: proxy server-side hacia `GET /api/v1/pkt`.
@@ -85,6 +87,8 @@ En la composición visual del dashboard, la tabla de acumulados aparece inmediat
 La navegación lateral sale de [`lib/dashboard/navigation.ts`](../../lib/dashboard/navigation.ts). Desde el 2026-10-27, por decisión del desarrollador, cada reporte solo muestra su vista principal y su detalle: facturación (`billingNavigation`) muestra Facturación y entregas, Detalle de facturas y Detalle de entregas; notas crédito (`creditNoteNavigation`) muestra Notas crédito y Detalle de notas crédito. Para volver al portal se usa el enlace "Indicadores" de las migas de pan. No muestra `Comparativos`; el encabezado no muestra el estado de conexión SQL Server ni un botón de exportación.
 
 ## Componentes comunes de dashboard
+
+Desde el 2026-12-10, el botón que expande filtros en [Facturación](../../components/FacturacionDashboard.tsx) y [Semáforo de producción](../../components/SemaforoProduccionDashboard.tsx) muestra `Mostrar más` con el panel cerrado y `Mostrar menos` al abrirlo. Conserva `aria-expanded`, `aria-controls` y, en facturación, el contador de filtros activos.
 
 Extraídos de `FacturacionDashboard.tsx` el 2026-10-27, antes del segundo dashboard, sin cambiar el comportamiento ni la apariencia de facturación:
 

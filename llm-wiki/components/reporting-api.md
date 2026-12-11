@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-07
+updated: 2026-12-10
 sources:
   - https://github.com/Firplak/firplak-reporting-api/blob/main/src/server.ts
   - https://github.com/Firplak/firplak-reporting-api/blob/main/src/db.ts
@@ -23,6 +23,10 @@ Usa [SP_Consultar_Ventas_Costos_Kits](../../sql/ventas-costos-kits/03_consulta_p
 Compilación TypeScript y 16 pruebas locales correctas sin conexión SQL. Procedimiento completo corregido probado por el desarrollador: factura 172779 y rango del 1 al 7 de diciembre (471 filas, 135 kits, cero pendientes/exclusiones, 94–116 ms por llamada SQL). Login de lectura de la API, comparación independiente del periodo con SAP, rango máximo/concurrencia y prueba de extremo a extremo: pendientes. Contrato, permisos, excepción al patrón de tabla preparada, diagnóstico y rollback en [la ficha del proyecto](../proyectos/ventas-costos-kits.md#integración-preparada-2026-12-07).
 
 ## Base de despliegue vigente (2026-11-30)
+
+Paquete preparado y sincronizado el 2026-12-10: **`reporting-api-semaforo-20261210-sincronizada.zip`**, API completa `f455a42` en la rama local `deploy/2026-12-10-semaforo`. Integra `origin/main` (`e3360e0`), kits (`0054399`) y `origin/deploy/2026-12-10` (`987e708`, actualización financiera); conserva las 22 rutas previas y agrega las dos de actualización de Estados Financieros (24 en total). Compilación y 22 pruebas aisladas correctas; 44 huellas del ZIP verificadas. Sin configuración real ni node_modules. El ZIP anterior sin sufijo queda reemplazado. **Instalación pendiente**; no implica nuevo despliegue vigente. [Instrucciones de instalación, prueba y rollback](../../docs/semaforo-produccion-api.md), [detalle y SHA-256](../proyectos/semaforo-produccion.md#paquete-de-api-para-el-servidor-2026-12-10).
+
+La integración `f455a42` se publicó después en `origin/main` el 2026-12-10 por instrucción del desarrollador (avance desde `e3360e0`, sin reescribir historial). El ZIP sincronizado sigue correspondiendo al código publicado. Publicar main no demuestra instalación en el servidor.
 
 La [ficha del consolidado comercial](../proyectos/consolidado-comercial.md#detalle-por-documento-en-ov-y-tránsito-2026-11-30) registra `origin/deploy/2026-11-30` (`f45f6a1`) como la versión publicada y base de los próximos despliegues. Incluye 17 rutas y el detalle del consolidado agrupado por documento. No preparar actualizaciones desde `deploy/2026-11-24`, porque omitirían cambios ya publicados.
 

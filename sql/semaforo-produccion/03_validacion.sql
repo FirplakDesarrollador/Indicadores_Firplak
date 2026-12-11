@@ -118,7 +118,9 @@ CREATE TABLE #orig (
     SKU nvarchar(100) COLLATE DATABASE_DEFAULT, DescSKU nvarchar(200) COLLATE DATABASE_DEFAULT,
     Planta nvarchar(100) COLLATE DATABASE_DEFAULT, Familia nvarchar(50) COLLATE DATABASE_DEFAULT,
     TipoOrden nvarchar(50) COLLATE DATABASE_DEFAULT, CantPen numeric(18,3), CantPenItem numeric(18,3),
-    CantTot numeric(18,3), DPT01 numeric(18,3), FCont date, Estado nvarchar(50) COLLATE DATABASE_DEFAULT,
+    -- Salida actual confirmada por el desarrollador el 2026-12-09: 40 columnas.
+    -- Disponible PT08 se captura para respetar el orden de INSERT EXEC; no está en el reporte nuevo.
+    CantTot numeric(18,3), DPT01 numeric(18,3), DPT08 numeric(18,3), FCont date, Estado nvarchar(50) COLLATE DATABASE_DEFAULT,
     FRecoLib date, FRealLib date, ConsumoLib numeric(18,3), ColorLibText nvarchar(20) COLLATE DATABASE_DEFAULT,
     ColorLib numeric(10,2), Cumplimiento nvarchar(50) COLLATE DATABASE_DEFAULT,
     FEntLote date, FRecomEnt date, FCierreOP date, FIdeal date, ConsumoAmort numeric(18,3),
@@ -197,6 +199,8 @@ SELECT
     o.ColorFirplakText, t.ColorFirplak,
     o.CumplimientoFirplak, t.CumplimientoFirplak AS CumplimientoFirplakNuevo,
     CASE
+        WHEN t.FechaEntregaLote IS NULL AND t.ColorFirplak = N'La orden de fabricación no tiene fecha de entrega'
+            THEN N'L4 sin fecha de entrega'
         WHEN o.FIdeal <> t.FechaIdealProduccion AND cL.EsLaborable = 0 THEN N'L1 liberación en día no laborable'
         WHEN t.TipoOrden = N'STANDARD' AND t.Amortiguador = 1 AND ISNULL(o.FRecoLib, '19000101') <> ISNULL(t.FechaLiberacionRecomendada, '19000101') THEN N'L2 amortiguador 1'
         WHEN t.TipoOrden = N'STANDARD' AND o.FRecoLib IS NULL AND t.FechaLiberacionRecomendada IS NOT NULL THEN N'L3 amortiguador largo'
@@ -288,13 +292,15 @@ FROM (
     FROM #j WHERE dConsLib = 1
     UNION ALL
     SELECT DocNum, N'05 ColorLib',
-           CASE WHEN ColorLibText = N'CYAN' AND ColorLiberacion = N'SIN DATO' THEN N'L10 sin dato'
+           CASE WHEN FechaEntregaLote IS NULL AND TipoOrden = N'STANDARD' THEN N'L4 sin fecha de entrega'
+                WHEN ColorLibText = N'CYAN' AND ColorLiberacion = N'SIN DATO' THEN N'L10 sin dato'
                 WHEN dReco = 1 OR dConsLib = 1 THEN N'Por el consumo de liberación'
                 ELSE N'Revisar' END
     FROM #j WHERE dColLib = 1
     UNION ALL
     SELECT DocNum, N'06 CumplLib',
-           CASE WHEN CumplimientoLiberacion = N'Sin fecha recomendada' THEN N'L11 liberada sin fecha recomendada'
+           CASE WHEN FechaEntregaLote IS NULL AND TipoOrden = N'STANDARD' THEN N'L4 sin fecha de entrega'
+                WHEN CumplimientoLiberacion = N'Sin fecha recomendada' THEN N'L11 liberada sin fecha recomendada'
                 WHEN FRecoLib = '19000101' THEN N'L4 fecha centinela 1900'
                 WHEN dReco = 1 THEN N'Por la fecha recomendada (L2 a L5)'
                 ELSE N'Revisar' END
@@ -326,13 +332,15 @@ FROM (
     FROM #j WHERE dRet = 1
     UNION ALL
     SELECT DocNum, N'11 ColorFirplak',
-           CASE WHEN ColorFirplakText = N'CYAN' AND ColorFirplak = N'SIN DATO' THEN N'L10 sin dato'
+           CASE WHEN FechaEntregaLote IS NULL THEN N'L4 sin fecha de entrega'
+                WHEN ColorFirplakText = N'CYAN' AND ColorFirplak = N'SIN DATO' THEN N'L10 sin dato'
                 WHEN dRet = 1 THEN N'Por los días de retraso'
                 ELSE N'Revisar' END
     FROM #j WHERE dColFir = 1
     UNION ALL
     SELECT DocNum, N'12 CumplFirplak',
-           CASE WHEN FechaCierre IS NULL AND FechaEntregaLote = CAST(GETDATE() AS date) THEN N'L8 entrega hoy'
+           CASE WHEN FechaEntregaLote IS NULL THEN N'L4 sin fecha de entrega'
+                WHEN FechaCierre IS NULL AND FechaEntregaLote = CAST(GETDATE() AS date) THEN N'L8 entrega hoy'
                 ELSE N'Revisar' END
     FROM #j WHERE dCumFir = 1
 ) x;

@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-03
+updated: 2026-12-10
 sources:
   - ../README.md
   - ../package.json
@@ -69,7 +69,7 @@ SP o proceso de actualización periódica
 
 - [Ventas y costos con kits](proyectos/ventas-costos-kits.md): SP y periodo confirmados (471 filas, 135 kits, cero pendientes, 94–116 ms SQL); PR en borrador de portal #31 y API #13, vista previa Vercel correcta y ZIP de API verificado. Faltan instalación del servicio, prueba integral y permisos de usuarios (2026-12-07).
 - [Consolidado comercial SAP](proyectos/consolidado-comercial.md): ofertas + OV + tránsito + facturación neta desde SAP B1 (proyecto nuevo, cerrado el 2026-11-24; en producción en `/consolidado-comercial`).
-- [Semáforo de producción](proyectos/semaforo-produccion.md): SP `dbo.SEMAFORO` (liberación, producción y entrega por OP) llevado a tabla de reporte + job para la API; problemas de lógica L1–L12, rendimiento y contrato propuesto de `/api/v1/semaforo-produccion` (2026-11-23, scripts sin ejecutar).
+- [Semáforo de producción](proyectos/semaforo-produccion.md): corrida del 2026-12-09 conciliada (3.133 OP, B6 vacío). Dashboard local preparado; API y ZIP sincronizados (`f455a42`, 24 rutas, 22 pruebas correctas), integración publicada en main el 2026-12-10. Pendientes: revisión visual, prueba autenticada, permisos y despliegue. L1/L4 aplazadas por el desarrollador.
 
 ### Decisiones
 
