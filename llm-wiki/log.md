@@ -1,5 +1,12 @@
 # Registro de mantenimiento
 
+## [2026-12-11] close | NS Plantas aprobado por Manufactura
+
+- Héctor Chinchilla (Manufactura), encargado del BI, dio el visto bueno al dashboard y autorizó retirar el Power BI; lo comunicó al desarrollador. Registrado en las secciones 6 y 7 de [bi/ns-plantas.md](bi/ns-plantas.md).
+- La aprobación fue sobre el dashboard: la tabla de tres periodos de `sql/ns-plantas/04_conciliacion.sql` no se llenó; la única comparación registrada sigue siendo la de noviembre (81,63 % frente a 81,60 %).
+- Cambio a 5 plantas aplicado en SQL Server por el desarrollador.
+- VibeWorkFlow: conciliación de la acción del portal actualizada con la aprobación.
+
 ## [2026-12-10] feat | Facturas sin aprobar: endpoint y dashboard (fases 4 y 5)
 
 - Portal, rama `bi/facturas-sin-aprobar-analisis`: `lib/aprobacion-facturas/` (tipos, cliente Supabase con la service role, fechas, facturas y resumen operativo), Route Handlers `/api/aprobacion-facturas` y `/api/aprobacion-facturas/tiempos`, páginas `/aprobacion-facturas` y `/aprobacion-facturas/tiempos`, informe `aprobacion-facturas` en `lib/reports.ts`, navegación y `app/styles/invoice-approval.css`.
