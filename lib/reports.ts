@@ -1,4 +1,4 @@
-import { Boxes, ClipboardCheck, Factory, FileMinus, Gauge, Handshake, Layers, ReceiptText, Target, Warehouse, Wrench, type LucideIcon } from "lucide-react";
+import { Boxes, ClipboardCheck, Factory, FileCheck, FileMinus, Gauge, Handshake, Layers, ReceiptText, Target, Warehouse, Wrench, type LucideIcon } from "lucide-react";
 
 // Catálogo de informes del portal. El slug es el que se guarda en public.report_permissions.
 // Un informe nuevo no lo ve nadie hasta que un administrador lo agrega a un cargo o lo asigna a una persona en /admin/permisos.
@@ -145,6 +145,18 @@ export const reports: ReportDefinition[] = [
     icon: Factory,
     pagePaths: ["/semaforo-produccion"],
     apiPaths: ["/api/semaforo-produccion"],
+  },
+  {
+    // Migración del Power BI "BI Facturas sin aprobar" + resumen operativo de la app de Contabilidad (dueño: Contabilidad):
+    // llm-wiki/bi/facturas-sin-aprobar.md. Lee el Supabase de la app; /api/aprobacion-facturas cubre también /tiempos.
+    slug: "aprobacion-facturas",
+    area: "contabilidad-finanzas",
+    title: "Aprobación de facturas",
+    subtitle: "Facturas sin aprobar y tiempos de aprobación y causación",
+    href: "/aprobacion-facturas",
+    icon: FileCheck,
+    pagePaths: ["/aprobacion-facturas"],
+    apiPaths: ["/api/aprobacion-facturas"],
   },
   {
     // Migración del Power BI "PBI liberacion act" (dueño: Logística): llm-wiki/bi/liberacion.md.

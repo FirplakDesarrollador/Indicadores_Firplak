@@ -1,5 +1,32 @@
 # Registro de mantenimiento
 
+## [2026-12-11] close | NS Plantas aprobado por Manufactura
+
+- Héctor Chinchilla (Manufactura), encargado del BI, dio el visto bueno al dashboard y autorizó retirar el Power BI; lo comunicó al desarrollador. Registrado en las secciones 6 y 7 de [bi/ns-plantas.md](bi/ns-plantas.md).
+- La aprobación fue sobre el dashboard: la tabla de tres periodos de `sql/ns-plantas/04_conciliacion.sql` no se llenó; la única comparación registrada sigue siendo la de noviembre (81,63 % frente a 81,60 %).
+- Cambio a 5 plantas aplicado en SQL Server por el desarrollador.
+- VibeWorkFlow: conciliación de la acción del portal actualizada con la aprobación.
+
+## [2026-12-10] feat | Facturas sin aprobar: endpoint y dashboard (fases 4 y 5)
+
+- Portal, rama `bi/facturas-sin-aprobar-analisis`: `lib/aprobacion-facturas/` (tipos, cliente Supabase con la service role, fechas, facturas y resumen operativo), Route Handlers `/api/aprobacion-facturas` y `/api/aprobacion-facturas/tiempos`, páginas `/aprobacion-facturas` y `/aprobacion-facturas/tiempos`, informe `aprobacion-facturas` en `lib/reports.ts`, navegación y `app/styles/invoice-approval.css`.
+- Validación: servicios probados contra el Supabase real (7 048 facturas; 89 por aprobar, igual que la app; resumen 92 / 75 / 42); `tsc`, lint y build sin errores. Revisión visual con sesión `pendiente`.
+- Hallazgos de datos en la sección 4 de [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): fechas como texto con formatos mezclados y 3 176 facturas con `FechaAprobacion` reescrita en bloque (días de causación negativos).
+- Pendiente: asignar el permiso `aprobacion-facturas` a `mateo.benavides@firplak.com`.
+- Rollback: revertir el pull request; no hay cambios en bases de datos.
+
+## [2026-12-10] decision | Facturas sin aprobar: fase 1 cerrada y contrato
+
+- Decisiones del desarrollador D1 a D4 en [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): única fuente el Supabase "Otros desarrollos, visitantes y proveedores"; patrón Moldes (Route Handlers de Next.js, sin tabla en SQL Server ni endpoint en la Reporting API); lectura con la service role (`SUPABASE_CONTABILIDAD_URL`, `SUPABASE_CONTABILIDAD_SERVICE_ROLE_KEY`); se traslada exactamente lo que ya existe, sin preguntas a Contabilidad.
+- Fase 2 no aplica. Contrato (fase 3) de `GET /api/aprobacion-facturas` y `GET /api/aprobacion-facturas/tiempos`, aprobado por el desarrollador el mismo día. Variables agregadas a `.env.example`.
+
+## [2026-12-10] analysis | Facturas sin aprobar: fase 1
+
+- Rama `bi/facturas-sin-aprobar-analisis` desde `main`. Sección 1 de [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): fuente, transformaciones, dos columnas calculadas (días de aprobación y de causación, en días calendario), tres visuales, siete segmentadores, sin RLS.
+- App de Contabilidad (`Desktop/Contabilidad`) analizada: indicadores en vivo por módulo (por aprobar, por procesar, vencidas a 2 días hábiles, por persona) e historial diario `Historial_Metricas_Diarias`. No tiene un indicador de días de aprobación.
+- Hallazgo: la app desactivó la sincronización con SharePoint (Supabase es su única base activa); el Power BI lee SharePoint. Propuesta: el portal lee `Registro_Facturas` del Supabase de la app desde un Route Handler (patrón Moldes), sin tabla en SQL Server ni endpoint en la Reporting API.
+- Sin validación con datos: el Supabase de la app no está entre los proyectos que ve el conector. Consultas V1 a V4 en la ficha. Preguntas P1 a P9 `pendiente`.
+
 ## [2026-12-03] start | Facturas sin aprobar: fase 0
 
 - Rama `bi/facturas-sin-aprobar` desde `main`. Ficha [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): dueño Contabilidad, usuario `mateo.benavides@firplak.com`, prioridad baja.
@@ -1341,3 +1368,32 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 
 - El desarrollador solicita subir los cambios sin crear PR. Preparada rama `proyecto/semaforo-dashboard` para el dashboard del semáforo, filtros fijos y botón Mostrar más / Mostrar menos en semáforo y facturación, con SQL/documentación de la tarea.
 - Excluidos `_logs/` de TypeScript y ESLint: contiene copias temporales y artefactos de empaquetado ya excluidos por Git; no son código del portal. Excel y fuentes Power BI locales no se incluyen en la entrega. Sin publicación en main ni creación de PR.
+
+- Integrado `desarrollador/main` (`daea0bd`), conservando semáforo y Aprobación de facturas en el catálogo, todas las páginas y ambas documentaciones. Resueltos conflictos de adiciones concurrentes en catálogo/wiki sin descartar los cambios de main. Lint y 8 pruebas de semáforo correctos tras la integración. Revisión visual y prueba autenticada siguen pendientes; PR expresamente aplazada.
+- Build del portal integrado correcto (35 páginas estáticas generadas); incluye página y proxies del semáforo junto con Aprobación de facturas. Entrega en la rama indicada, sin fusionar el frontend a main ni crear PR.
+
+
+## [2026-11-19] proyecto | Estados Financieros: tablas, SP y jobs en Planos_Symphony
+
+- Proyecto nuevo ([ficha](proyectos/estados-financieros.md)), rama `bi/estados-financieros`: reemplaza las tablas de Supabase que la app de Estados Financieros llenaba a mano o con la sincronización por Service Layer.
+- Scripts en `sql/estados-financieros/`: `Informe_cuentas_14_74` (query de Contabilidad sin cambios de reglas), `Informe_mov_contable_diario` + `Informe_balance` (balance en 5 niveles, calculado mes por mes desde los movimientos diarios) y jobs diario 5:00 y completo domingo 3:00.
+- `pendiente`: ejecución por el desarrollador, primera carga, validación contra las cifras de Supabase del 2026-11-13 y contrato de los endpoints `balance` y `cuentas-14-74`.
+- Contratos de `GET /api/v1/balance` y `GET /api/v1/cuentas-14-74` aprobados por el desarrollador. Implementados en `reporting-api`, rama `bi/estados-financieros` (módulo `src/estados-financieros.ts`); compilan y responden 400/401/404/502 en la prueba sin base de datos. `pendiente`: prueba contra SQL Server y despliegue.
+- El desarrollador ejecutó `01` y `02` y las primeras cargas completas (2026-11-19). Cuentas 14 y 74: 27.251 filas en 3 s; 2021-2025 iguales a Supabase en filas, débitos y créditos; octubre 2026 igual (429 filas). Balance: 1.970 filas por mes, 0 cuentas sin encadenar, débitos de nivel 5 de nov-2025 a sep-2026 iguales a Supabase; octubre 2026 cuenta por cuenta: 1.935 de 1.970 filas iguales y saldo inicial igual en todas, las otras 35 por 181,3 M de reclasificaciones de cierre de octubre (CEFI y cuentas de orden 92) registradas después del 2026-11-13.
+- Jobs creados con `03`: incremental diario 5:00 y completa domingo 3:00.
+- `reporting-api`: commit `8924512` en `bi/estados-financieros` y rama local `deploy/2026-11-19` (= `deploy/2026-11-18` + Estados Financieros, merge `c184b6e`; conflictos en `server.ts` y `.env.example` resueltos conservando todas las rutas). Paquete `reporting-api-dist-c184b6e.zip`. Sin push. `pendiente`: despliegue y prueba en el servidor.
+
+## [2026-11-19] proyecto | Estados Financieros: Viventta
+
+- Verificación de `DBViventta` (10 consultas más 4b, 7b y 9b) y diseño multiempresa en las mismas tablas, SP y endpoints ([ficha](proyectos/estados-financieros.md#viventta-2026-11-19)).
+- Scripts: `04_multiempresa.sql` (migración) y `01`/`02` con `@Empresa`; API con `empresa`; app con la empresa del selector. `pendiente`: ejecución, primera carga de Viventta, despliegue y cuentas de Viventta para el estado de costos.
+
+## [2026-12-10] proyecto | Estados Financieros: botón "Actualizar datos"
+
+- Cola de solicitudes atendida por el SQL Server Agent cada minuto (`05_actualizacion_desde_app.sql`), endpoints de solicitud y estado en `reporting-api` (rama `bi/estados-financieros-actualizar`, desde `main`) y botón en la app (rama `Milton`). Detalle en la [ficha](proyectos/estados-financieros.md#botón-actualizar-datos-2026-12-10). `pendiente`: ejecución y despliegue.
+
+## [2026-12-10] proyecto | Estados Financieros: balance Local, IFRS y de terceros
+
+- Script `06_balances_area_terceros.sql` (tablas por día, SP para las dos empresas, paso en los jobs y en el botón) y endpoints `balance-area` y `balance-terceros` en `reporting-api` (rama `bi/estados-financieros-balances`). Detalle en la [ficha](proyectos/estados-financieros.md#balance-local-ifrs-y-de-terceros-2026-12-10).
+- Revisión de la API por un error reportado: 16 rutas, tres veces cada una, y cargas de 6, 15 y 30 consultas simultáneas sin errores (máximo 3 s); envío de razones de liberación desde Supabase correcto. No se reprodujo; la primera consulta de facturación tarda unos 8,5 s por el refresh bajo demanda.
+- El desarrollador ejecutó `06` (primera carga completa: Firplak 1.381.735 filas en 74 s, Viventta 5.384) y la sección 6, corregida porque `EXEC` no acepta un `CASE` como parámetro (`564159f`): paso 3 en los dos jobs. Validación `07` contra los queries originales, Firplak, 2026-01-01 a 2026-11-30: Local 1.105 cuentas, IFRS 1.143 cuentas y terceros 63.209 filas, todas sin diferencia (débitos, créditos y saldo inicial iguales). `pendiente`: despliegue de la API.

@@ -59,17 +59,19 @@ SP o proceso de actualización periódica
   - [Facturación diaria: metas, empresas y entregas](bi/facturacion-diaria.md): metas, filtros, detalle y actualización incremental bajo demanda con vigencia de 60 segundos (2026-11-30; activación en SQL Server y despliegue `pendiente`).
   - [Costo actual de producto terminado](bi/costo-actual-pt.md): en migración (fases 1 a 5 cerradas; fase 6 conciliada, a la espera de la aprobación de Contabilidad; fase 7 prevista para el 2026-11-10). Usa el query optimizado del desarrollador, con reglas corregidas y la explosión de todos los niveles (D9).
   - [Moldes](bi/moldes.md): en migración (fase 1 completada el 2026-11-17; a la espera de validación de reglas y confirmación de tablas en Supabase).
-  - [NS Plantas](bi/ns-plantas.md): migrado (fase 7 cerrada el 2026-12-03 por el desarrollador tras revisarlo con Manufactura; dashboard `/ns-plantas` en producción con 5 plantas; documentado en VibeWorkFlow; Power BI en retiro).
+  - [NS Plantas](bi/ns-plantas.md): migrado (fase 7 cerrada el 2026-12-03; aprobado por Manufactura el 2026-12-11; dashboard `/ns-plantas` en producción con 5 plantas; documentado en VibeWorkFlow; Power BI en retiro).
   - [PKT](bi/pkt.md): en migración, fase 1 cerrada el 2026-11-19 (validada por Dirección Financiera); fases 2 a 5 hechas (tabla, endpoint `/api/v1/pkt` y páginas `/pkt` y `/pkt/graficas`); fase 6 cerrada el 2026-11-23 (conciliación aprobada por Dirección Financiera); fase 7 (despliegue) en curso. PKT consolidado Firplak + Viventta con saldos contables de SAP y ventas de `Informe_ventas`. Prioridad baja.
   - [Liberación](bi/liberacion.md): en migración (fase 7: tablas, envío de razones desde Supabase, API y dashboard listos; conciliación de septiembre a noviembre de 2026 igual al Power BI; en `main` y con permiso asignado; conciliación firmada por Logística el 2026-11-25; faltan las respuestas a las 16 preguntas y retirar el Power BI).
   - [Inventario disponible](bi/inventario-disponible.md): en migración (fases 2 y 4 hechas y validadas con la base real: tabla `Informe_inventario_disponible` y endpoint `/api/v1/inventario-disponible`; dashboard `/inventario-disponible` en `main`, con el ajuste visual y la descarga Excel del 2026-12-03; pendientes: job de 15 minutos, pull request de la API, permisos, conciliación y despliegue).
-  - [Facturas sin aprobar](bi/facturas-sin-aprobar.md): en migración, fase 0 (2026-12-03; dueño Contabilidad, prioridad baja). Se une con los indicadores de tiempos de aprobación de facturas de otra aplicación en un solo informe; fuente en una lista de SharePoint (riesgo).
+  - [Facturas sin aprobar](bi/facturas-sin-aprobar.md): en migración, fase 5 (2026-12-10; dueño Contabilidad, prioridad baja). Informe `aprobacion-facturas` construido en `/aprobacion-facturas` (réplica del Power BI) y `/aprobacion-facturas/tiempos` (réplica del resumen operativo de la app de Contabilidad), leyendo el Supabase "Otros desarrollos, visitantes y proveedores" con Route Handlers (patrón Moldes). Pendientes: revisión visual con sesión, permisos y conciliación.
 
 ### Proyectos
 
 - [Ventas y costos con kits](proyectos/ventas-costos-kits.md): SP y periodo confirmados (471 filas, 135 kits, cero pendientes, 94–116 ms SQL); PR en borrador de portal #31 y API #13, vista previa Vercel correcta y ZIP de API verificado. Faltan instalación del servicio, prueba integral y permisos de usuarios (2026-12-07).
 - [Consolidado comercial SAP](proyectos/consolidado-comercial.md): ofertas + OV + tránsito + facturación neta desde SAP B1 (proyecto nuevo, cerrado el 2026-11-24; en producción en `/consolidado-comercial`).
 - [Semáforo de producción](proyectos/semaforo-produccion.md): corrida del 2026-12-09 conciliada (3.133 OP, B6 vacío). Dashboard local preparado; API y ZIP sincronizados (`f455a42`, 24 rutas, 22 pruebas correctas), integración publicada en main el 2026-12-10. Pendientes: revisión visual, prueba autenticada, permisos y despliegue. L1/L4 aplazadas por el desarrollador.
+
+- [Estados Financieros](proyectos/estados-financieros.md): balance mensual en 5 niveles y detalle de cuentas 14 y 74 en `Planos_Symphony` para la app de Estados Financieros (scripts escritos el 2026-11-19; ejecución y endpoints `pendientes`).
 
 ### Decisiones
 

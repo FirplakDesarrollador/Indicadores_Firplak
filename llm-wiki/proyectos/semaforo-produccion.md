@@ -1,6 +1,6 @@
 ---
 status: draft
-updated: 2026-12-10
+updated: 2026-12-11
 sources:
   - ../../proyectos/semaforo-produccion/fuentes/SEMAFORO_original.sql
   - ../../sql/semaforo-produccion/01_informe_semaforo_produccion.sql
@@ -20,6 +20,8 @@ sources:
 # Proyecto: Semáforo de producción
 
 Informe nuevo en el portal a partir del SP `Planos_Symphony.dbo.SEMAFORO`. **No es una migración de BI**: no hay `.pbip` y no sigue la skill `migrar-bi`, aunque usa el mismo patrón (tabla de reporte + SP + job, endpoint y dashboard). Rama `proyecto/semaforo-produccion`.
+
+Entrega del frontend preparada en `proyecto/semaforo-dashboard` (2026-12-11), integrada con `desarrollador/main` (`daea0bd`). Incluye filtros fijos y botón Mostrar más / Mostrar menos en semáforo y facturación. El desarrollador solicita subir la rama **sin crear PR**; no se une el frontend a main. Las fuentes Excel/Power BI locales quedan fuera de esta entrega.
 
 - **Dueño de negocio:** `pendiente` (Manufactura; en NS Plantas dijeron que "los amortiguadores son fijos y están en el semáforo de producción", [respuesta 1](../bi/ns-plantas.md)).
 - **Consumidores actuales de `dbo.SEMAFORO`:** `pendiente` (Excel u otros reportes que lo llamen).
