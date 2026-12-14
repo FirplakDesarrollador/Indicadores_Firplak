@@ -1,0 +1,46 @@
+/* Informe de junta del canal propio: /informe-junta/colocacion (hoja 2).
+   Reutiliza las clases billing-* y solo agrega lo propio. Tokens: app/globals.css */
+
+/* El orden de billing.css es de facturación; aquí manda el orden del DOM. */
+.junta-shell .billing-content > * { order: 0; }
+
+/* Selector Digital / Físico / Otros dentro de la barra de filtros. */
+.junta-medio { border-bottom: 0; flex-wrap: wrap; margin: 0; padding: 0; }
+.junta-medio button { min-height: 44px; }
+
+.junta-metric-row { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+
+.junta-chart-scroll { margin-top: var(--space-4); overflow-x: auto; overscroll-behavior-x: contain; }
+.junta-chart { height: 340px; width: 100%; }
+.junta-chart-tall { height: 420px; }
+.junta-chart-skeleton { border-radius: var(--radius-sm); display: block; height: 320px; margin-top: var(--space-4); width: 100%; }
+.junta-chart-empty { align-items: center; color: var(--color-text-muted); display: flex; font-size: .875rem; justify-content: center; min-height: 200px; }
+
+/* Tabla de Pareto bajo la gráfica: las razones graficadas van resaltadas. */
+.junta-pareto-table { margin-top: var(--space-4); max-height: 360px; overflow-y: auto; }
+.junta-pareto-table tr.junta-in-chart td { font-weight: 600; }
+.junta-pareto-table tr.junta-in-chart td:first-child { box-shadow: inset 3px 0 0 var(--navy-700); }
+
+@media (min-width: 640px) {
+  .junta-metric-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .junta-metric-row { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+
+/* Hoja 1 (/informe-junta): selects de año, rankings lado a lado, pestañas de sala y tabla de salas. */
+.junta-select { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.junta-select span { color: var(--color-text); font-size: .8125rem; font-weight: 500; }
+.junta-select select { background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); color: var(--color-text); font: inherit; font-size: .875rem; min-height: var(--control-height); padding: 0 var(--space-3); }
+.junta-select select:focus-visible { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.junta-two-column { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.junta-scroll-list { max-height: 460px; overflow-y: auto; }
+.junta-room-tabs { margin-top: var(--space-3); }
+.junta-room-tabs button { min-height: 44px; }
+.junta-room-table { margin-top: var(--space-4); }
+.junta-room-table td, .junta-room-table th { white-space: nowrap; }
+
+@media (min-width: 1024px) {
+  .junta-two-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

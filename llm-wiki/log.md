@@ -1,5 +1,63 @@
 # Registro de mantenimiento
 
+## [2026-12-14] feat | Informe de junta: correcciones de la hoja 1 y pull requests
+
+- Correcciones del chat de la solicitante en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md#correcciones-de-la-solicitante-chat-de-teams-2026-12-14): ticket promedio por clientes facturados, Zona de labores y Baño en F5, selector de subgrupo en F5 y F6, F7 con todas las categorías y F7 y F8 en líneas, totales en la tabla de F8 y filtros guardados en la sesión. `tsc` y lint sin errores; API 26 de 26 pruebas.
+- Commits y push de las ramas `proyecto/informe-junta-canal-propio` (portal y API) y de `bi/liberacion-respuestas` (API, commit `0c5ba9e`, PR propio). Paquete `reporting-api-dist-junta-liberacion-20261214.zip` con las dos ramas de la API.
+- Rollback: en la API, volver al `dist/` anterior; en el portal, revertir el merge.
+
+## [2026-12-14] ops | Informe de junta: presupuesto 2026 cargado
+
+- `sql/informe-junta/03_carga_presupuesto_2026.sql` generado del archivo de la solicitante y ejecutado por el desarrollador. Pregunta 2 resuelta: el 795 M es el presupuesto de octubre de 2026; el Excel manual tenía invertidas la venta y el presupuesto.
+- Revisión del informe manual ("Informe manual de muestra.xlsx"): el comparativo 2025–2026 cuadra con la API; las categorías del Excel salen de otro campo (indoor y outdoor no cuadran con la homologación por `GrupoArticulo`), `pendiente`.
+
+## [2026-12-11] decision | Informe de junta: filtros automáticos
+
+- D8 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): `ColocacionDashboard` y `FacturacionJuntaDashboard` consultan al cambiar un filtro (espera de 400 ms; las respuestas viejas se descartan), sin botón "Aplicar filtros". `tsc` y lint sin errores.
+- Servidor de desarrollo levantado con `NODE_OPTIONS=--max-http-header-size=65536` por el error 431 (cookies grandes de otras apps en `localhost`).
+
+## [2026-12-11] feat | Informe de junta: hoja 1 (facturación)
+
+- Decisiones D5 a D7 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): comparación cortada en el mismo mes y día, tabla `Presupuesto_canal_propio` y rama en `reporting-api`. Contrato aprobado. Resultados 1 a 6 del descubrimiento registrados (octubre de 2026 = 716,7 M, igual que la presentación de la solicitante).
+- `reporting-api`, rama `proyecto/informe-junta-canal-propio`: `GET /api/v1/informe-junta/facturacion` (`src/informe-junta.ts`), pruebas (25 de 25) y README. No se pudo probar contra SQL Server; paquete `reporting-api-dist-informe-junta-20261211.zip` pendiente de desplegar.
+- Portal: `sql/informe-junta/02_presupuesto.sql`, proxy `/api/informe-junta/facturacion`, página `/informe-junta` y navegación con las dos hojas. `tsc`, lint y build sin errores.
+- Rollback: en la API, volver al `dist/` anterior (la ruta nueva es independiente). En el portal, revertir los archivos de la rama. Tabla de presupuesto: `DROP TABLE dbo.Presupuesto_canal_propio`.
+
+## [2026-12-11] analysis | Informe de junta: inicio de la hoja 1
+
+- Consultas de descubrimiento de solo lectura en `sql/informe-junta/01_descubrimiento.sql` (subgrupos, salas, categorías, asesores, venta por mes y tipos de documento), que ejecuta el desarrollador porque no hay conexión a SQL Server desde el equipo de desarrollo.
+- Contrato propuesto de `GET /api/v1/informe-junta/facturacion` y de la tabla de presupuesto en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md), sin aprobar.
+
+## [2026-12-11] feat | Informe de junta: hoja 2 (colocación)
+
+- Rama `proyecto/informe-junta-canal-propio`: `lib/informe-junta/` (cliente Supabase, tipos, razones, servicio), Route Handler `/api/informe-junta/colocacion`, página `/informe-junta/colocacion`, informe `informe-junta-canal-propio` en `lib/reports.ts`, navegación `juntaNavigation`, `app/styles/junta.css` y colores de series en `lib/brand.ts`.
+- Validación: servicio probado contra el CRM real (3 769 ganadas y 17 149 perdidas en 2025 a 2026; Pareto con 6 razones). `tsc`, lint y build sin errores. Revisión visual con sesión `pendiente`.
+- Columnas de `Informe_ventas` registradas en la ficha para la hoja 1 (punto de venta, grupo de artículo y familia como candidatas).
+- Rollback: borrar los archivos nuevos y revertir `lib/reports.ts`, `lib/dashboard/navigation.ts`, `lib/brand.ts`, `app/layout.tsx` y `.env.example`. No hay cambios en bases de datos.
+
+## [2026-12-11] decision | Informe de junta: hoja 2 lista para desarrollar
+
+- Decisiones D2 a D4 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): Físico/Online/Otros por `CRM_Canales_Vendedores`; Pareto al 80 % con razones normalizadas; lectura del Supabase "Servicios y comercial" desde Route Handlers.
+- Variables `SUPABASE_COMERCIAL_URL` y `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` agregadas vacías a `.env.example` y `.env.local` (el desarrollador pone los valores).
+
+## [2026-12-11] decision | Informe de junta: mes de cierre
+
+- D1 del desarrollador en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): el mes de cierre del CRM es `fecha_cierre_estimada`, no la fecha de `_sync_metadata`. Así no entra el cierre masivo de la migración en octubre de 2026.
+- Efecto (H7): quedan fuera 13 629 perdidas y 54 ganadas sin esa fecha (533 y 17 creadas en 2026). Pregunta 12 agregada.
+
+## [2026-12-11] analysis | Informe de junta: fuente del CRM
+
+- El desarrollador indicó que el CRM vive en el Supabase "Servicios y comercial" (tablas `CRM_*`). Exploración de solo lectura de esquema y agregados, más el código de la app CRM (`Desktop/CRM`). Resultado en la sección "Fuente del CRM" de [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md).
+- Reglas del CRM reutilizables: cerrada = fase; fecha de cierre por `_sync_metadata` con respaldo en `fecha_cierre_estimada`; Físico/Online desde `CRM_Canales_Vendedores`.
+- Hallazgos H1 a H6. El principal: el cierre masivo de la migración (14 276 perdidas en octubre de 2026 según `_sync_metadata`), y los indicadores del CRM usan otra fecha (`fecha_cierre_estimada`). Preguntas 10 y 11 agregadas.
+
+## [2026-12-11] start | Informe de junta del canal propio B2C
+
+- Proyecto nuevo solicitado por Daniela Castro (Comercial); no es una migración de BI. Ficha en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md).
+- Fuente: transcripción de Teams de la reunión, guardada en `proyectos/informe-junta-canal-propio/fuentes/`.
+- Alcance: hoja de facturación (F1 a F8; la F3 la descartó la solicitante) y hoja de colocación desde el CRM (C1 a C3). El análisis de calidad de clientes queda para después.
+- Pendientes: presupuesto, presentación de referencia, homologación de categorías, acceso al CRM, clasificación de asesores y 9 preguntas abiertas. Rama `proyecto/informe-junta-canal-propio` creada desde `main`; sin código todavía.
+
 ## [2026-12-11] close | NS Plantas aprobado por Manufactura
 
 - Héctor Chinchilla (Manufactura), encargado del BI, dio el visto bueno al dashboard y autorizó retirar el Power BI; lo comunicó al desarrollador. Registrado en las secciones 6 y 7 de [bi/ns-plantas.md](bi/ns-plantas.md).

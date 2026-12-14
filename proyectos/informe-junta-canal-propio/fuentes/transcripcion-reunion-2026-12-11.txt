@@ -1,0 +1,452 @@
+Transcripción automática de Teams de la reunión entre Daniela Castro Correa (Comercial) y Milton David Rendon Cano (desarrollador).
+Recibida el 2026-12-11. La fecha exacta de la reunión está pendiente de confirmar.
+La transcripción automática trae errores de reconocimiento (palabras en inglés o sin sentido, como "Nissan", "Kane" o "Need some", que en la reunión eran asentimientos). Se conserva tal como llegó y termina cortada al final.
+
+---
+
+Daniela Castro Correa  0:03
+B2C entre el año anterior y el presente, sí.
+
+Milton David Rendon Cano  0:10
+Mhm.
+
+Daniela Castro Correa  0:11
+En.
+¿Básicamente, entonces qué vemos por mes? Sí, vemos todos los meses del año o lo que corre del año.
+que debe ser igual. Por ejemplo, si estamos en noviembre, no puedo mostrar datos de diciembre de los otros años, cierto, como ir parejo y versus el 2026. Eso me da una variación. Sí, me imagino conoces la fórmula.
+
+Milton David Rendon Cano  0:39
+Mhm.
+Che, claro.
+
+Daniela Castro Correa  0:45
+Listo, entonces una variación en donde esto pues ya me lo grafica y me dice cuánto crecí o decrecí por mes.
+cada mes cierto Acá está todo canal propio es decir que en su grupo vas a ver tanto e-commerce como firpla home sí y acá me va a aparecer por ejemplo el total de la venta entonces acá yo allá veo que me fue 716 millones Mira cómo se ve el valor de reducido pues no tantos eh
+
+Milton David Rendon Cano  0:57
+Mhm.
+Yes, sir.
+
+Daniela Castro Correa  1:16
+números y 530 eso y acá para la Gráfica se va moviendo a medida pues claramente que activo el filtro Acá tengo como uno pequeño que podría hacer esos cuadritos que viste que me diga cuánto fue de ecommerce
+
+Milton David Rendon Cano  1:16
+Ahí es el resumido.
+Mhm.
+
+Daniela Castro Correa  1:35
+¿Y cuánto fue de salas frente al presupuesto? Entonces ahí, por ejemplo, yo te pasaría el archivo de presupuesto. ¿Por qué? Porque sigue, sigue otro que dice venta versus presupuesto. Sí.
+
+Milton David Rendon Cano  1:51
+Okay.
+
+Daniela Castro Correa  1:53
+entonces lo que a este también es consolidado acá simplemente es un cuadrito como el que viste fuera de la Gráfica como informativo en donde digamos e-commerce cumplió al tanto y salas al tanto con tanto valor Sí con tanta venta Por qué Porque este lo muestra general Entonces ellos necesitan ir viendo por separado
+Acá en venta versus presupuesto también es consolidado.
+sumo la misma venta que mira que es estos siete bueno acá por ejemplo esto que es ventas mira que acá por ejemplo hay una distorsión no sé si lo notas que estos son las cosas que uno quiere evitar acá dice que son 716 y acá dice que son 795 y el presupuesto
+
+Milton David Rendon Cano  2:30
+Mhm.
+
+Daniela Castro Correa  2:39
+Sí, me sale 715 y ya el cumplimiento, cierto, cumplimiento al 111 esta este datico se grafica.
+y finalmente se ve de esta manera o sea Necesito ver eh dos columnas una que sea la venta frente al presupuesto y una raya de cumplimiento que permita ver el porcentaje así como lo estás viendo Igual yo te puedo pasar también este archivo para que te fijes y te referencies en él
+Sí, entonces acá, por ejemplo, ya veo que solamente 3 meses del año hemos cumplido sobre el 100%, ¿cierto?
+
+Milton David Rendon Cano  3:09
+This time is everything.
+Mhm.
+
+Daniela Castro Correa  3:18
+Bueno, el tercero es participación por medio, yo le llamo medio medio físico, medio digital, cierto.
+
+Milton David Rendon Cano  3:26
+Team.
+
+Daniela Castro Correa  3:28
+Bueno.
+Este no lo hagamos.
+Ya me arrepentí y no lo quiero volver a mostrar.
+
+Milton David Rendon Cano  3:40
+¿Por qué?
+
+Daniela Castro Correa  3:41
+No, porque cuestionan, entonces no quiero, creo que mejor no poner eso para no ponerlos a hablar.
+
+Milton David Rendon Cano  3:49
+Nice.
+
+Daniela Castro Correa  3:49
+Entonces ya sigue la.
+De venta por asesor.
+
+Milton David Rendon Cano  3:56
+Okay.
+
+Daniela Castro Correa  3:57
+Venta por asesor.
+Por medio.
+Entonces es como un ranking de ventas.
+Sí, ranking.
+
+Milton David Rendon Cano  4:06
+Mhm.
+
+Daniela Castro Correa  4:09
+De ventas en donde que vemos, pongámoslo acá, amarillito que está poniendo los títulos, vemos, por ejemplo, en ecommerce están estos asesores.
+
+Milton David Rendon Cano  4:19
+Sí.
+
+Daniela Castro Correa  4:19
+que muestran venta y ya él me muestra en una torta. ¿Qué participación va teniendo cada uno? Yo no los mezclo físico con digital porque pues son medios muy diferentes. Entonces también tengo acá tengo el de ecommerce y vuelvo y filtro acá para no hacer dos y me llevo el gráfico de tiendas.
+
+Milton David Rendon Cano  4:25
+Okay.
+
+Daniela Castro Correa  4:39
+Sí.
+
+Milton David Rendon Cano  4:39
+Kane.
+
+Daniela Castro Correa  4:41
+que tratamos que pues esto ya es estético que los colores sean muy corporativos bonitos así pues no como tan coloridos por ejemplo cuando yo lo llevo ahorita te muestro a junta con son colores pues corporativos listo
+¿De ahí qué sigue?
+Pues estoy tratando, eso sí.
+Pero.
+Mira, acá está el ecommerce solito, estoy tratando como de ver.
+
+Milton David Rendon Cano  5:11
+Mhm.
+
+Daniela Castro Correa  5:14
+Por monto, míralo así.
+¿Cómo va? Sí, pero me parece muy grande verlo así tan extenso. Entonces lo que estaba pensando es mejor el total. Es cada asesora y sí, todo medio físico.
+
+Milton David Rendon Cano  5:18
+O sea, el monto de cada asesor.
+
+Daniela Castro Correa  5:33
+Junto veré.
+
+Milton David Rendon Cano  5:35
+Sobre si se le pone el total y con un filtro de fecha, ya tú sabes exactamente qué mes, cuánto vendió y listo.
+
+Daniela Castro Correa  5:38
+eso correcto por qué Porque así podemos ver en un top de Cuánto ha vendido total año cada asesor eso ya lo tengo también en la presentación y te la paso te va a pasar todos esos insumos bueno
+
+Milton David Rendon Cano  5:48
+Uh-huh.
+De una.
+
+Daniela Castro Correa  5:54
+¿Esta qué es? Vamos a ver.
+No, esta es la misma que vimos arriba.
+
+Milton David Rendon Cano  6:02
+Sí, eso es como entra por presupuesto.
+
+Daniela Castro Correa  6:04
+Mhm.
+Bueno, acá está el de las categorías, por eso te digo que hay que homologala. ¿Por qué? Porque mira cómo lo presento.
+Ojo, las categorías que mayor peso tiene, que son deberían de ser estas, pero igual digamos que el filtro tenga múltiple selección para que nosotros y que quede fija, o sea, que no se nos mueva a menos de que nosotros la movamos.
+
+Milton David Rendon Cano  6:30
+Mhm.
+
+Daniela Castro Correa  6:31
+Yo solo tomo esto para verlo y son muchas categorías. ¿Por qué? Porque son las más representativas, indoor, outdoor, cocina tina y las vemos así.
+Mira, cada mes es una columna y me permite ver clara con claridad, eso sí, pues ellos son muy estrictos con eso, el numerito.
+
+Milton David Rendon Cano  6:45
+Okay.
+
+Daniela Castro Correa  6:53
+El crecimiento, la categoría por cada mes y, por ejemplo, acá me dice que esto es alas. Entonces, ¿qué me toca hacer para llevarme el gráfico para allá?
+
+Milton David Rendon Cano  6:59
+Yeah.
+
+Daniela Castro Correa  7:04
+lo cambio simplemente acá para también tener el análisis de cómo nos fue con esas mismas categorías, pero en salas. Sí, en e-commerce. Entonces este es también barras, nos ha funcionado mucho.
+
+Milton David Rendon Cano  7:12
+Need some.
+
+Daniela Castro Correa  7:18
+Bueno, este cómo se llama o K, esta es un zoom.
+Entonces, indoor.
+Outdoor.
+Por medio sí hacemos un zoom a solo a estas 2 categorías que realmente es una que es hidromasajes con la clasificación por mes.
+teniendo esta pendiente cierto por ejemplo esta pendiente la obtengo tanto para simplemente no me lo tiene que repetir solo es que tengo un botoncito que me diga salas y el otro tan y ya que me cambie entonces mira acá yo veo el crecimiento que viene por color en cada una de las dos categorías y acá está filtrado claramente
+
+Milton David Rendon Cano  7:45
+Mhm.
+
+Daniela Castro Correa  8:03
+Y acá yo inmediatamente paso acá y veo el comportamiento en sala, cierto, sí.
+
+Milton David Rendon Cano  8:11
+Dame una pregunta.
+¿El filtro ese por ecommerce o filtro uno para todo o cada epa ese filtro uno por gráfica o quieres uno para todo para todas las gráficas?
+
+Daniela Castro Correa  8:18
+Se llama su grupo.
+No, ajá.
+No, uno para todas que uno pueda moverse entre uno y el otro, siempre hay que rendir cuentas.
+Por ejemplo, los que yo te dije que era.
+Un dato general, pues va a quedar siempre los 2 filtrados, pero si yo quiero ver una, pues pues lo puedo coger, ¿cierto?
+
+Milton David Rendon Cano  8:43
+Mhm.
+Nissan.
+
+Daniela Castro Correa  8:47
+Bueno.
+Bueno, hasta acá no creo que hasta acá. Espérate, yo bajo un poquito más, no, por acá no, por acá no.
+Bueno, ya sigue venta por sala, cierto, entonces, ¿qué les gusta ver? ¿Les gusta ver?
+¿Cómo se cómo fue la venta por sala?
+O venta física, establezcamos, pues, unos términos que sean igual venta.
+por sala entonces mira entonces acá vemos las categorías que te digo que se seleccionan mira que son las mismas Solo que acá le agregamos griferías Porque es importante entonces a eso sí te lo voy a pedir que detallemos esto porque para tienda sí es importante griferías por mes
+
+Milton David Rendon Cano  9:26
+Mhm.
+
+Daniela Castro Correa  9:38
+solo el año en curso no necesito ver pues igual si existe el filtro Pues de año súper y como yo filtré ya por te acordás que te dije que clasificamos por tienda entonces solo es filtrar por tienda y que en esas categorías me muestre la pendiente en este tipo de gráficos cierto en donde
+
+Milton David Rendon Cano  9:50
+Seen.
+Mhm.
+Sí.
+
+Daniela Castro Correa  10:13
+No, yo cojo y tengo que enseñarlo, vea, así se comportó Cali, así se comportó Bogotá.
+Y así sucesivamente.
+Entonces este es venta por sala, esa venta por sala es por como ves, es por mes, pero también es bueno, pues.
+No, a veces por mes, esa no tiene otras, no otro significado. ¿Qué más muestro por acá las 3 alas juntas?
+Venta.
+
+Milton David Rendon Cano  10:43
+Okey, el total.
+
+Daniela Castro Correa  10:44
+Ajá venta total mes por sala acá no veo categoría acá simplemente veo cómo se viene comportando la venta cierto en tres colores diferentes por sala que permita ver un cuadro Mira este cuadro de datos Porque permite que el que no sea muy visual gráficamente
+Deseado visual, leyendo el número y tengo como público de los 2 tipos. Bueno, entonces este es unificado.
+
+Milton David Rendon Cano  11:09
+Mhm.
+
+Daniela Castro Correa  11:17
+¿Qué es eso? Listo. Entonces, hasta acá es todo de facturación detallada cruzada con nota a crédito del histórico de ventas, pues en de varios años. Pero hay otro informe que debo de conectar ahí.
+
+Milton David Rendon Cano  11:28
+Need some.
+
+Daniela Castro Correa  11:36
+CRM.
+
+Milton David Rendon Cano  11:39
+Okay.
+
+Daniela Castro Correa  11:40
+Para 3 gráficas.
+La primera es esta.
+Se llama CRM, es acá CRM, razones de cierre.
+Así se llama en el nuevo CRM.
+
+Milton David Rendon Cano  11:55
+Pero ahí se combina, ahí se combina SAP con CRM o solamente CRM.
+
+Daniela Castro Correa  11:59
+no solo seré M.
+
+Milton David Rendon Cano  12:02
+Niso.
+
+Daniela Castro Correa  12:02
+No combina nada porque esto.
+Se llama ya colocación.
+Es más, si usted me puede dividir el como tú gustes hoja uno, hoja dos, hoja dos veo colocación, porque lo que estamos viendo es full facturación. Son 2 términos diferentes. Una cosa es lo que yo vendo y una cosa es lo que yo facturo dentro del mes. Sí, entonces acá empieza la colocación.
+
+Milton David Rendon Cano  12:08
+Okay.
+Mhm.
+Sean.
+
+Daniela Castro Correa  12:30
+Y necesito esto de dónde se trae? Del CRM de nosotros. Eso ya está todo diseñado allá. Entonces necesito que nos traigamos las razones de cierre por mes de cierre, mes de cierre, razones de cierre por mes de cierre. Obviamente ahí debe ir a año cierre porque no se nos vaya a cruzar ahí.
+
+Milton David Rendon Cano  12:37
+Nissan.
+Mhm.
+
+Daniela Castro Correa  12:52
+Hm etapa, hay unos filtros que debe haber.
+Definidos ya fijos, que uno también pueda manipularlo, sí se puede, etapa de venta, porque hay veces.
+esa es fase cerrada perdida etapa de venta asignado a esa no importa o no sí importa sí importa entonces ahí ahí en este caso esto únicamente es canal vito sí que es canal propio en CRM cierto
+
+Milton David Rendon Cano  13:08
+Nissan.
+Yeah.
+Sí.
+
+Daniela Castro Correa  13:24
+Asignado a sí es importante.
+Porque bueno, porque es que a veces no tiran tanta basura. Entonces necesitamos ver solamente lo digital, entonces sepárame.
+Yo creo que ahí nos toca hacer una selección entre digital, físico.
+Otros y todos.
+
+Milton David Rendon Cano  13:46
+Okay.
+
+Daniela Castro Correa  13:46
+¿Por qué? ¿Por qué? Porque mira, por ejemplo, como yo tengo diferentes seguimientos, yo hay veces que tengo reuniones, solo de digital, cierto, entonces necesito solo tomar los asesores de digital.
+
+Milton David Rendon Cano  13:56
+Mhm.
+
+Daniela Castro Correa  14:01
+Y se me se me se me daña el dato si yo cojo toda esa mano de gente, cierto que ni siquiera ya sé parte de la empresa. Oportunidades tipo.
+
+Milton David Rendon Cano  14:05
+Yes.
+
+Daniela Castro Correa  14:13
+No, eso es un filtro que sí nos gustaría verlo ahí, pero ahorita no se está, pues lo pone semana cierre.
+Esa también la tenemos.
+
+Milton David Rendon Cano  14:22
+Ching.
+
+Daniela Castro Correa  14:24
+Entonces simplemente es como dejarla en el filtro y año cierre. Ya te lo había dicho. ¿Cómo nos gusta verla? A ver, lo que pasa es que no puedo poner todos los paretos a jugar, pues ahí en la gráfica, porque se vuelve una gráfica interminable. Entonces yo coloco los que más mayor dato.
+¿Cómo le ponemos la regla?
+
+Milton David Rendon Cano  14:47
+Los que mayor valor tienen son los que están ahí.
+
+Daniela Castro Correa  14:47
+Como el 8020, correcto, como el 8020, entonces no significa que siempre vayan a ver los mismos, ellos van rotando de posición.
+hay unos que sí se mantienen entre uno y dos correcto Entonces eso no se me puede ir a ver porque tengo infinidad de paretos con con resultados chiquiticos entonces estos yo los tengo filtraditos pero si me permites pues dejar el filtro también lo podemos condicionar desde ahí entonces acá yo veo por mes porque se me están cerrando Cuántas oportunidades eso es la cuenta de la oportunidad
+
+Milton David Rendon Cano  14:58
+Según cómo avanzan.
+Claro.
+K.
+
+Daniela Castro Correa  15:22
+¿Cuenta oportunidad, cuántas se me están cerrando por mes por cada razón de cierre, cierto, y botón de físico y digital y todos, cierto?
+
+Milton David Rendon Cano  15:29
+K.
+Nice one.
+
+Daniela Castro Correa  15:34
+Y otros también está la segunda, que es cerradas ganadas versus cerradas perdidas.
+
+Milton David Rendon Cano  15:45
+Y son.
+
+Daniela Castro Correa  15:46
+espérenme que es que tenemos que pensar algo acá un momento a ver resulta que esto es por fecha será ganada eso es fácil por ser nunca me hables de estado porque está de salida del crm es fácil Entonces será perdida será ganada por mes de cierre
+
+Milton David Rendon Cano  15:51
+Cuéntamelo.
+Nissan.
+
+Daniela Castro Correa  16:08
+Siempre me cierre.
+Me cierre y en él me cierre me dice.
+Y es más que me dejes el título me cierre porque también hay otro análisis mes origen Entonces ya la cuenta también es cuenta oportunidad Cuántas se regale versus cuántas r perdí Bueno eso está está está bien Es que eso es otra forma y también así en barra
+
+Milton David Rendon Cano  16:34
+Nissan.
+
+Daniela Castro Correa  16:39
+Para nosotros alcanzar a ver, bueno, este ya es de ticket promedio.
+De la colocación, cierto que estamos hablando fácil por mes de cierre, necesitamos ver el monto promedio de cierre en el CRM.
+
+Milton David Rendon Cano  16:48
+Mhm.
+
+Daniela Castro Correa  16:56
+Ajá, perdón, el promedio de cierre. No necesitamos ver cuánto es el ticket. ¿Conoces la fórmula del ticket?
+
+Milton David Rendon Cano  17:06
+¿Es así, no?
+
+Daniela Castro Correa  17:08
+El era bueno, entonces la fórmula del ticket es sencilla, coges el total, el valor de cerrada ganada.
+
+Milton David Rendon Cano  17:15
+Okay.
+
+Daniela Castro Correa  17:16
+Sí, dividido.
+El total de cerradas ganadas en cantidad. ¿Entonces, por ejemplo, venga, mirémoslo en esto de 3000000 dice que yo cerré 61 oportunidades, sí o no?
+
+Milton David Rendon Cano  17:32
+Mhm.
+
+Daniela Castro Correa  17:33
+¿Y que esas 61 oportunidades, cuánto, cuánto plata es son?
+1810, eso parece todo charo, mirémoslo desde el valor grande, 183000000.
+Sí.
+esto dividido las 61 oportunidades me dice que promedio la venta que yo realizo es de 3 millones Entonces eso es lo que finalmente se trae acá mira
+
+Milton David Rendon Cano  18:03
+Okay.
+
+Daniela Castro Correa  18:07
+3000011 se llama ticket promedio qué fase que qué filtros hay pues la fase de cerrada ganada solamente funcionan las ganadas el tipo sí aparece por ahí por si nosotros queremos de pronto ver arquitectos o algo
+Asignados lo mismo, digital, físico, todo eso funciona así, otros. Bueno, y mira que acá lo vamos manteniendo por mes y por año para ir. Cuando yo le meto acá al año, me viene otro colorcito comparándome si se me viene cayendo o no el ticket promedio. Y eso es un dato pues importante para nosotros.
+Bueno, y está otro que yo no lo metería aún porque me parece más indispensable todos estos, todo construir esta primera parte que yo venía. Lo que pasa es que nos hemos estado, pues mutando mucho, ¿cierto? Y sí, entonces el informe era pues muy gigante.
+
+Milton David Rendon Cano  19:06
+Estamos también de muchas cosas.
+
+Daniela Castro Correa  19:13
+El reporte que yo presentaba.
+Y del otro CRM, nosotros pues teníamos por a través de 1/3 del CRMY en ese informe que ya no lo puedo tomar porque finalizó el 10 el 20 de octubre.
+
+Milton David Rendon Cano  19:22
+Mhm.
+
+Daniela Castro Correa  19:32
+Yo estaba llevando un análisis de calidad de los clientes.
+
+Milton David Rendon Cano  19:37
+O.K.
+
+Daniela Castro Correa  19:39
+Esa calidad lo hacía muy manual.
+pero quiero que eso sea como nuestro nuestra cereza del pastel que lo hagamos cuando ya garanticemos que todo lo que eso que ya está míralo acá
+
+Milton David Rendon Cano  19:50
+Cuando tenemos todo eso.
+
+Daniela Castro Correa  19:57
+¿Por qué? Porque resulta que tiene que tener ciertos cortes para alimentarlo. Y así yo voy viendo cuál es el mes y eso tiene un dato dinámico y uno fijo que no puede mover. Entonces quiero entender porque a veces, pues uno como que no, no dimensiona.
+
+Milton David Rendon Cano  20:10
+Mhm.
+
+Daniela Castro Correa  20:17
+Puede ser sencillo, como no. Y así, por ejemplo, para mí, hasta donde yo llevaba el análisis en agosto, el mes con mayor calidad de venta ha sido
+En marzo, sí. Entonces yo con eso también califico la agencia. Yo con eso miro y replicamos buenas acciones. Yo con eso también puedo justificar. Bueno, eso tiene mil razones que yo empecé a analizar este año, entonces no lo puedo dejar. Entonces, para decirte, pues que esto sería como lo final.
+
+Milton David Rendon Cano  20:32
+Mhm.
+Nice.
+
+Daniela Castro Correa  20:51
+Y pues ya los eventos que esto pues ya lo presento en otra no en junta eso ya usted me lo tiene en el tablero de crm Sí entonces ahí si quieres corta la grabación Porque esa es la petición y ya me dice si te monto ticket y te quería Mostrar algo en crm Y es que
+
+Milton David Rendon Cano  21:01
+Mhm.
+
+Daniela Castro Correa  21:11
+No te No tiene concordancia con el.

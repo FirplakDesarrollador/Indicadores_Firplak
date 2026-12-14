@@ -14,6 +14,7 @@ import "./styles/liberacion.css";
 import "./styles/pkt.css";
 import "./styles/invoice-approval.css";
 import "./styles/inventory.css";
+import "./styles/junta.css";
 import "./styles/targets.css";
 import "./styles/admin.css";
 import "./styles/user-menu.css";

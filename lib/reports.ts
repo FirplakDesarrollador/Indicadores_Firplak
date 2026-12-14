@@ -1,4 +1,4 @@
-import { Boxes, ClipboardCheck, Factory, FileCheck, FileMinus, Gauge, Handshake, Layers, ReceiptText, Target, Warehouse, Wrench, type LucideIcon } from "lucide-react";
+import { Boxes, ClipboardCheck, Factory, FileCheck, FileMinus, Gauge, Handshake, Layers, Presentation, ReceiptText, Target, Warehouse, Wrench, type LucideIcon } from "lucide-react";
 
 // Catálogo de informes del portal. El slug es el que se guarda en public.report_permissions.
 // Un informe nuevo no lo ve nadie hasta que un administrador lo agrega a un cargo o lo asigna a una persona en /admin/permisos.
@@ -72,6 +72,18 @@ export const reports: ReportDefinition[] = [
     icon: Handshake,
     pagePaths: ["/consolidado-comercial"],
     apiPaths: ["/api/consolidado-comercial"],
+  },
+  {
+    // Proyecto nuevo (no es migración de BI): llm-wiki/proyectos/informe-junta-canal-propio.md.
+    // Hoja 1 (facturación, /informe-junta, Reporting API) y hoja 2 (colocación desde el CRM, /informe-junta/colocacion).
+    slug: "informe-junta-canal-propio",
+    area: "ventas",
+    title: "Informe de junta canal propio",
+    subtitle: "Facturación y colocación del canal propio B2C",
+    href: "/informe-junta",
+    icon: Presentation,
+    pagePaths: ["/informe-junta"],
+    apiPaths: ["/api/informe-junta"],
   },
   {
     slug: "costo-actual-pt",
