@@ -1,7 +1,7 @@
 ---
 status: en-migracion
-fase: 5
-updated: 2026-12-10
+fase: 7
+updated: 2026-12-11
 sources:
   - ../../bi-origen/bi-facturas-sin-aprobar/
   - ../../bi-origen/bi-facturas-sin-aprobar/BI Facturas sin aprobar.SemanticModel/definition/tables/Registro_de_Facturas.tmdl
@@ -405,14 +405,85 @@ Ruta aprobada por el desarrollador (2026-12-03), con el mismo patrón de `/pkt` 
 - Componentes reutilizados: `DashboardShell`, `MetricCard`, `MultiSelectFilter`, `ShareList`, `TablePager` y las clases `billing-*`.
 - Validación: `tsc --noEmit`, `npm run lint` y `npm run build` sin errores (2026-12-10).
 - Revisión visual (375 / 820 / 1440 px): `pendiente`. Necesita una sesión real con el permiso asignado. No se hizo la copia temporal sin middleware que propone la skill, porque el proyecto trabaja en una sola carpeta.
-- Permisos: `pendiente` que un administrador asigne `aprobacion-facturas` a `mateo.benavides@firplak.com` en `/admin/permisos`.
+- Permisos: el desarrollador asignó `aprobacion-facturas` en `/admin/permisos` (2026-12-11).
+- Variables de entorno: el desarrollador configuró `SUPABASE_CONTABILIDAD_URL` y `SUPABASE_CONTABILIDAD_SERVICE_ROLE_KEY` en el despliegue (2026-12-11).
 
 ## 6. Conciliación con Power BI
 
+Hecha el 2026-12-11. El Power BI se abrió en Power BI Desktop con su caché (`cache.abf`, sin actualizar) y se consultó con DAX de solo lectura. Después se cruzó fila por fila con `public.Registro_Facturas` de Supabase, usando las reglas del portal ([`lib/aprobacion-facturas`](../../lib/aprobacion-facturas/)). Scripts temporales: no quedan en el repositorio.
+
+### Cobertura de cada fuente
+
+| | Power BI (lista de SharePoint) | Portal (Supabase de la app) |
+|---|---|---|
+| Facturas | 1.485 | 7.080 (2026-12-11) |
+| Fecha de registro | 2026-07-31 a 2026-09-23 | desde 2026-03 hasta hoy |
+| Última modificación | 2026-10-02 (`Modified`) | en línea |
+
+La lista de SharePoint dejó de recibir facturas hacia el **2026-09-22**, cuando la app pasó a Supabase: las 63 facturas del 22 y el 23 de septiembre ya solo están en Supabase, con identificadores nuevos. Por eso diciembre y noviembre no se pueden comparar (el Power BI no tiene datos) y septiembre solo hasta el 21.
+
+### Cruce fila por fila
+
+Las 1.485 facturas del Power BI existen en Supabase con el mismo `ID` (y el mismo proveedor y número). Las diferencias de campos se explican así:
+
+| Campo | Filas | Causa |
+|---|---|---|
+| Fecha de registro | 55 | Zona horaria. El Power BI convierte a fecha la hora UTC de SharePoint; el portal usa la fecha de Colombia. Una factura registrada después de las 7:00 p. m. cae al día siguiente en el Power BI. |
+| Fecha de procesado | 100 | 99 por la misma zona horaria; 1 cambió después del corte. |
+| Fecha de aprobación | 400 | 21 por zona horaria. 305 tienen en Supabase la misma fecha del procesado, y 72 una fecha posterior a la del Power BI: la app reescribió `FechaAprobacion` después de la migración (sección 4). 2 no tenían fecha en el Power BI. |
+| Días de causación | 483 | Consecuencia de las dos fechas anteriores. |
+| Responsable | 101 | 43 sin responsable en Supabase (28 aprobadas, 15 rechazadas); 58 con otro nombre: reasignaciones (por ejemplo, 15 de Daniela Patiño Isaza a Daniel Alfonso Cortés) y nombres cortos (22 "Maria Elena Perez Ospina" como "Maria Elena Perez"). |
+| Estado, gestión y digitador | 1 cada uno | Facturas gestionadas después del corte (ID 53160 aprobada; ID 53071 procesada por Mateo Benavides Rios). |
+
+No se encontró ninguna diferencia causada por el cálculo del portal: con los mismos datos de entrada, los días y los conteos siguen las reglas del Power BI.
+
+### Indicadores por periodo
+
+Periodos comparables: agosto de 2026 completo y septiembre de 2026 hasta el 21. Diciembre y noviembre se registran solo con el valor del portal.
+
 | Indicador | Periodo | Dashboard | Power BI | Diferencia | Causa |
 |---|---|---|---|---|---|
+| Facturas | Ago 2026 | 803 | 805 | −2 | Zona horaria en la fecha de registro (entran y salen facturas del borde del mes). |
+| Aprobado / Rechazado | Ago 2026 | 776 / 27 | 778 / 27 | −2 / 0 | La misma. |
+| Gestión Procesado / Por Procesar | Ago 2026 | 776 / 27 | 778 / 27 | −2 / 0 | La misma. |
+| Facturas | Sep 2026 | 918 | 664 | +254 | La lista de SharePoint no tiene las facturas desde el 22 de septiembre. |
+| Facturas | Nov 2026 | 794 | — | — | Sin datos en el Power BI. |
+| Facturas | Dic 2026 (1-11) | 320 | — | — | Sin datos en el Power BI. |
+| Máximo de días de causación | Ago 2026 | Mateo Benavides Rios 10; Duvan Esteban Ramirez Rua 7; Jesús Angel Villalobos Rincon 7 | Mateo Benavides Rios 14; Duvan Esteban Ramirez Rua 7; Jesús Angel Villalobos Rincon 7 | −4 / 0 / 0 | `FechaAprobacion` reescrita en Supabase: con la fecha de aprobación más tardía, la causación es más corta. |
+| Facturas por responsable (3 primeros) | Ago 2026 | Daniela Patiño Isaza 321; Laura Lorena Buitrago 79; Maria Elena Perez Ospina 73 | Daniela Patiño Isaza 333; Maria Elena Perez Ospina 99; Laura Lorena Buitrago 78 | −12 / −26 / +1 | Responsables reasignados o con nombre corto en Supabase ("Maria Elena Perez" suma 23 aparte), más la zona horaria. |
 
-**Firma del dueño de negocio:** nombre — fecha — `pendiente`
+La página `/aprobacion-facturas/tiempos` no existe en el Power BI: replica el "Resumen Operativo" de la app de Contabilidad, que lee las mismas tablas de Supabase.
+
+**Conclusión:** el portal es fiel a la fuente vigente. El Power BI muestra un corte viejo de SharePoint (hasta el 2026-09-23, fechas en UTC), así que no sirve de referencia desde octubre.
+
+Consultas de solo lectura que explican cada cifra (SQL Editor del Supabase de la app). Cambia las fechas del periodo:
+
+```sql
+-- C1. Facturas, por estado y por gestión
+select "Aprobacion_Doliente", "Gestion_Contabilidad", count(*)
+from public."Registro_Facturas"
+where (("Creado")::timestamptz at time zone 'America/Bogota')::date between '2026-11-01' and '2026-11-30'
+group by grouping sets ((), ("Aprobacion_Doliente"), ("Gestion_Contabilidad"))
+order by 1, 2;
+
+-- C2. Facturas por responsable (con estado, como el visual del Power BI)
+select coalesce(nullif(trim("Responsable_de_Autorizar"), ''), '(En blanco)') as responsable, count("Aprobacion_Doliente") as facturas
+from public."Registro_Facturas"
+where (("Creado")::timestamptz at time zone 'America/Bogota')::date between '2026-11-01' and '2026-11-30'
+group by 1 order by 2 desc;
+
+-- C3. Máximo de días de causación por digitador (días calendario en hora de Colombia)
+select "DigitadoPor",
+       max((("FechaProcesado")::timestamptz at time zone 'America/Bogota')::date
+         - (("FechaAprobacion")::timestamptz at time zone 'America/Bogota')::date) as max_dias
+from public."Registro_Facturas"
+where (("Creado")::timestamptz at time zone 'America/Bogota')::date between '2026-11-01' and '2026-11-30'
+  and nullif(trim("DigitadoPor"), '') is not null
+  and nullif("FechaAprobacion", '') is not null and nullif("FechaProcesado", '') is not null
+group by 1 order by 2 desc;
+```
+
+**Visto bueno del dueño de negocio:** Mateo Benavides (Contabilidad) — 2026-12-11 — aprobado (comunicado por el desarrollador).
 
 ## 7. Despliegue y retiro
 
