@@ -1,5 +1,14 @@
 # Registro de mantenimiento
 
+## [2026-12-14] feat | Informe de junta: categorías de la solicitante, exportar y tabla de ganadas por asesor
+
+- Respuestas de la solicitante registradas como D9 (categorías por familia; indoor y outdoor por grupo de artículo multipersonal), D10 (variación verde o roja) y D11 (exportar con selección de gráficas) en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md).
+- `reporting-api`: `juntaCategorySql` nuevo y categorías por defecto Indoor, Outdoor, Cocina, Bañeras, Ropas y Baño; 26 de 26 pruebas. Portal: exportar en las dos hojas, variación coloreada, cantidades en C1, tabla de ganadas por mes y asesor, y filtros guardados en la hoja 2. `tsc` y lint sin errores; servicio de colocación probado contra el CRM real.
+- Validación de categorías ejecutada por el desarrollador: la familia viene como `BAÑERA` y `CLOSETS`; se aceptan singular y plural. Lo que queda en Otros es PROTYMUEST y FINANZAS.
+- C4 (oportunidades por fecha de creación, ruta `/api/informe-junta/colocacion/creadas`) y C5 (ganadas por semana o mes de cierre) como D12 y D13; probados contra el CRM real. La nota "311 digital / 81 físico" no cuadra con ninguna cifra del CRM (pregunta 14).
+- F6 en pesos y unidades (D14): la API suma `Cantidad` en el recordset de categorías; consulta 3 de `04_validar_categorias.sql`: las notas crédito traen la cantidad en negativo (−55 unidades en 50 líneas), la suma neta es correcta.
+- Permiso `informe-junta-canal-propio` asignado por el desarrollador.
+
 ## [2026-12-14] feat | Informe de junta: correcciones de la hoja 1 y pull requests
 
 - Correcciones del chat de la solicitante en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md#correcciones-de-la-solicitante-chat-de-teams-2026-12-14): ticket promedio por clientes facturados, Zona de labores y Baño en F5, selector de subgrupo en F5 y F6, F7 con todas las categorías y F7 y F8 en líneas, totales en la tabla de F8 y filtros guardados en la sesión. `tsc` y lint sin errores; API 26 de 26 pruebas.

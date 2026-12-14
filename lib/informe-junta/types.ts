@@ -40,7 +40,16 @@ export type ColocacionPayload = {
     porMes: Array<{ mes: string; valores: number[]; otras: number }>;
     criterio: "pareto" | "filtro";
   };
-  ganadasPerdidas: Array<{ mes: string; ganadas: number; perdidas: number }>;
+  ganadasPerdidas: Array<{ mes: string; ganadas: number; perdidas: number; valorGanado: number }>;
+  // C5: cerradas ganadas por semana ISO de cierre (año ISO). Solo semanas con ganadas.
+  ganadasPorSemana: Array<{ anio: number; semana: number; ganadas: number; valor: number }>;
+  // Cerradas ganadas de cada mes de cierre por asesor, con su medio (revisión del 2026-12-14). Solo meses con ganadas.
+  asesoresPorMes: Array<{
+    mes: string;
+    ganadas: number;
+    valor: number;
+    asesores: Array<{ id: string; nombre: string; medio: Medio; ganadas: number; valor: number }>;
+  }>;
   ticket: {
     anios: number[];
     // Una fila por mes del año (1 a 12) con el ticket de cada año (mismo orden que anios).
@@ -82,8 +91,9 @@ export type JuntaBillingPayload = {
   summary: JuntaComparison & { bySubgroup: Array<JuntaComparison & { subgroup: JuntaSubgroup }> };
   byMonth: Array<JuntaComparison & { month: number }>;
   advisors: Array<{ subgroup: JuntaSubgroup; advisor: string; sales: number; share: number | null }>;
-  // Solo las categorías del filtro (por defecto Indoor, Outdoor, Cocina, Tina, Zona de labores y Baño), por subgrupo.
-  categories: Array<{ month: number; subgroup: JuntaSubgroup; category: string; sales: number; previousSales: number }>;
+  // Solo las categorías del filtro (por defecto Indoor, Outdoor, Cocina, Bañeras, Ropas y Baño), por subgrupo.
+  // units y previousUnits = suma de Cantidad tal como viene en Informe_ventas (F6 en unidades).
+  categories: Array<{ month: number; subgroup: JuntaSubgroup; category: string; sales: number; previousSales: number; units: number; previousUnits: number }>;
   // Firplak Home por sala, mes y categoría (todas las categorías) del periodo actual.
   rooms: Array<{ room: string; month: number; category: string; sales: number }>;
   filterOptions: {
@@ -97,4 +107,18 @@ export type JuntaBillingPayload = {
   budgetLoaded: boolean;
   source: "sql-server";
   updatedAt: string;
+};
+
+// Contrato de GET /api/informe-junta/colocacion/creadas (C4): oportunidades del canal propio que ingresan
+// al CRM por fecha de creación (created_at en hora de Colombia), en el rango elegido.
+export type Agrupacion = "dia" | "semana" | "mes";
+export type CreadasQuery = { desde: string; hasta: string; agrupar: Agrupacion; medio: MedioFiltro; asesores: string[] };
+export type CreadasPayload = {
+  updatedAt: string;
+  desde: string;
+  hasta: string;
+  agrupar: Agrupacion;
+  total: number;
+  // Un punto por día, semana ISO o mes del rango, con ceros donde no hubo ingresos.
+  puntos: Array<{ clave: string; desde: string; total: number; Online: number; Fisico: number; Otros: number }>;
 };

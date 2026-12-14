@@ -8,7 +8,7 @@ const canal = "PROPIO";
 const paretoLimit = 0.8;
 
 type Fase = { id: number; nombre: string | null };
-type CanalVendedor = { vendedor_id: string; Tipo_Canal: string | null; created_at: string | null };
+export type CanalVendedor = { vendedor_id: string; Tipo_Canal: string | null; created_at: string | null };
 type Usuario = { id: string; full_name: string | null };
 type Oportunidad = {
   owner_user_id: string | null;
@@ -22,6 +22,7 @@ type Cierre = {
   anio: number;
   mes: number;
   semana: number;
+  anioSemana: number;
   owner: string;
   medio: Medio;
   ganada: boolean;
@@ -29,17 +30,34 @@ type Cierre = {
   razon: string;
 };
 
-function bogotaToday() {
+// D2: el registro más reciente de cada asesor en CRM_Canales_Vendedores. Lo comparten C1 a C5.
+export function medioByOwnerFrom(vendedores: CanalVendedor[]) {
+  const medioByOwner = new Map<string, Medio>();
+  const latestAt = new Map<string, string>();
+  for (const row of vendedores) {
+    if (row.Tipo_Canal !== "Fisico" && row.Tipo_Canal !== "Online") continue;
+    const at = row.created_at ?? "";
+    const previous = latestAt.get(row.vendedor_id);
+    if (previous === undefined || at > previous) {
+      latestAt.set(row.vendedor_id, at);
+      medioByOwner.set(row.vendedor_id, row.Tipo_Canal);
+    }
+  }
+  return medioByOwner;
+}
+
+export function bogotaToday() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
 // Semana ISO 8601, igual que las gráficas semanales del CRM (components/indicadores/reportes/weekUtils.ts).
-function isoWeek(year: number, month: number, day: number) {
+// Devuelve también el año ISO: el 31 de diciembre puede ser la semana 1 del año siguiente.
+export function isoWeekOf(year: number, month: number, day: number) {
   const date = new Date(Date.UTC(year, month - 1, day));
   const dayNum = date.getUTCDay() || 7;
   date.setUTCDate(date.getUTCDate() + 4 - dayNum);
   const yearStart = Date.UTC(date.getUTCFullYear(), 0, 1);
-  return Math.ceil(((date.getTime() - yearStart) / 86400000 + 1) / 7);
+  return { year: date.getUTCFullYear(), week: Math.ceil(((date.getTime() - yearStart) / 86400000 + 1) / 7) };
 }
 
 const monthKey = (anio: number, mes: number) => `${anio}-${String(mes).padStart(2, "0")}`;
@@ -76,18 +94,7 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
   const closedIds = Array.from(outcomeByFase.keys()).join(",");
   if (!closedIds) throw new Error("El CRM no tiene fases cerradas para el canal propio.");
 
-  // D2: el registro más reciente de cada asesor en CRM_Canales_Vendedores.
-  const medioByOwner = new Map<string, Medio>();
-  const latestAt = new Map<string, string>();
-  for (const row of vendedores) {
-    if (row.Tipo_Canal !== "Fisico" && row.Tipo_Canal !== "Online") continue;
-    const at = row.created_at ?? "";
-    const previous = latestAt.get(row.vendedor_id);
-    if (previous === undefined || at > previous) {
-      latestAt.set(row.vendedor_id, at);
-      medioByOwner.set(row.vendedor_id, row.Tipo_Canal);
-    }
-  }
+  const medioByOwner = medioByOwnerFrom(vendedores);
   const nameById = new Map(usuarios.map((user) => [user.id, user.full_name?.trim() || "Sin nombre"]));
 
   // D1: mes de cierre = fecha_cierre_estimada. Fuera de rango o futura no cuenta (H4, H7).
@@ -109,10 +116,12 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
     if (!yearSet.has(anio)) continue;
     const ganada = outcomeByFase.get(row.fase_id) === "ganada";
     const owner = row.owner_user_id ?? "";
+    const week = isoWeekOf(anio, mes, dia);
     cierres.push({
       anio,
       mes,
-      semana: isoWeek(anio, mes, dia),
+      semana: week.week,
+      anioSemana: week.year,
       owner,
       medio: medioByOwner.get(owner) ?? "Otros",
       ganada,
@@ -151,6 +160,8 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
   const razonTotals = new Map<string, number>();
   const razonByMonth = new Map<string, Map<string, number>>();
   const ticketCells = new Map<string, { ganadas: number; valor: number }>();
+  const ownerCells = new Map<string, Map<string, { medio: Medio; ganadas: number; valor: number }>>();
+  const weekCells = new Map<string, { anio: number; semana: number; ganadas: number; valor: number }>();
   for (const cierre of filtered) {
     const key = monthKey(cierre.anio, cierre.mes);
     const month = byMonth.get(key);
@@ -162,6 +173,17 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
       cell.ganadas += 1;
       cell.valor += cierre.valor;
       ticketCells.set(key, cell);
+      const owners = ownerCells.get(key) ?? new Map<string, { medio: Medio; ganadas: number; valor: number }>();
+      const owner = owners.get(cierre.owner) ?? { medio: cierre.medio, ganadas: 0, valor: 0 };
+      owner.ganadas += 1;
+      owner.valor += cierre.valor;
+      owners.set(cierre.owner, owner);
+      ownerCells.set(key, owners);
+      const weekKey = `${cierre.anioSemana}-${String(cierre.semana).padStart(2, "0")}`;
+      const weekCell = weekCells.get(weekKey) ?? { anio: cierre.anioSemana, semana: cierre.semana, ganadas: 0, valor: 0 };
+      weekCell.ganadas += 1;
+      weekCell.valor += cierre.valor;
+      weekCells.set(weekKey, weekCell);
     } else {
       if (month) month.perdidas += 1;
       razonTotals.set(cierre.razon, (razonTotals.get(cierre.razon) ?? 0) + 1);
@@ -207,7 +229,13 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
         return { mes, valores: enGrafica.map((razon) => perMonth.get(razon) ?? 0), otras };
       }),
     },
-    ganadasPerdidas: monthKeys.map((mes) => ({ mes, ...byMonth.get(mes)! })),
+    ganadasPerdidas: monthKeys.map((mes) => ({ mes, ...byMonth.get(mes)!, valorGanado: ticketCells.get(mes)?.valor ?? 0 })),
+    ganadasPorSemana: Array.from(weekCells.values()).sort((a, b) => a.anio - b.anio || a.semana - b.semana),
+    asesoresPorMes: monthKeys.filter((mes) => ownerCells.has(mes)).map((mes) => {
+      const asesoresMes = Array.from(ownerCells.get(mes)!, ([id, cell]) => ({ id, nombre: id ? nameById.get(id) ?? "Sin nombre" : "Sin asesor", ...cell }))
+        .sort((a, b) => b.valor - a.valor || a.nombre.localeCompare(b.nombre, "es"));
+      return { mes, ganadas: asesoresMes.reduce((sum, item) => sum + item.ganadas, 0), valor: asesoresMes.reduce((sum, item) => sum + item.valor, 0), asesores: asesoresMes };
+    }),
     ticket: {
       anios,
       porMes: Array.from({ length: 12 }, (_, index) => index + 1)
