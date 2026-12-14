@@ -2,22 +2,26 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BadgeDollarSign, CircleCheck, CircleX, Database, Filter, ReceiptText, RefreshCw } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Legend, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
+import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
 import { chartColors, chartOtherColor, chartSeriesColors, chartTooltipStyle } from "@/lib/brand";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatMonthName, formatNumber, formatPercent } from "@/lib/dashboard/format";
 import { juntaNavigation } from "@/lib/dashboard/navigation";
 import type { FilterOption } from "@/lib/dashboard/options";
-import type { ColocacionPayload, MedioFiltro } from "@/lib/informe-junta/types";
+import { readStoredFilters, storeFilters } from "@/lib/informe-junta/storage";
+import type { Agrupacion, ColocacionPayload, CreadasPayload, Medio, MedioFiltro } from "@/lib/informe-junta/types";
 
 type ListKey = "anio" | "mes" | "semana" | "asesor" | "razon";
 type Filters = Record<ListKey, string[]> & { medio: MedioFiltro };
 
 // Sin año elegido, la API toma el año en curso y el anterior.
 const emptyFilters: Filters = { anio: [], mes: [], semana: [], asesor: [], razon: [], medio: "todos" };
+const storageKey = "informe-junta:colocacion:filtros";
+const medioLabels: Record<Medio, string> = { Online: "Digital", Fisico: "Físico", Otros: "Otros" };
 
 const medioTabs: Array<{ value: MedioFiltro; label: string }> = [
   { value: "todos", label: "Todos" },
@@ -46,6 +50,29 @@ function toParams(filters: Filters) {
   return params;
 }
 
+async function fetchCreadas(params: URLSearchParams) {
+  const response = await fetch(`/api/informe-junta/colocacion/creadas?${params.toString()}`, { cache: "no-store" });
+  const payload = await readJsonPayload<CreadasPayload & { error?: string }>(response, "La consulta de oportunidades creadas");
+  if (!response.ok) throw new Error(payload.error ?? "No fue posible cargar las oportunidades creadas.");
+  return payload;
+}
+
+// C4: rango de creación (por defecto los últimos 90 días, por semana), guardado en la sesión.
+type CreadasRange = { desde: string; hasta: string; agrupar: Agrupacion };
+const creadasStorageKey = "informe-junta:colocacion:creadas";
+const agrupacionTabs: Array<{ value: Agrupacion; label: string }> = [{ value: "dia", label: "Día" }, { value: "semana", label: "Semana" }, { value: "mes", label: "Mes" }];
+function defaultCreadasRange(): CreadasRange {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const from = new Date(Date.parse(`${today}T00:00:00Z`) - 89 * 86400000).toISOString().slice(0, 10);
+  return { desde: from, hasta: today, agrupar: "semana" };
+}
+const dayLabel = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", timeZone: "UTC" });
+function creadasLabel(clave: string, desde: string, agrupar: Agrupacion) {
+  if (agrupar === "mes") return monthLabel(clave);
+  if (agrupar === "semana") return `Semana ${Number(clave.slice(6))}`;
+  return dayLabel.format(new Date(`${desde}T00:00:00Z`)).replace(".", "");
+}
+
 async function fetchColocacion(params: URLSearchParams) {
   const response = await fetch(`/api/informe-junta/colocacion?${params.toString()}`, { cache: "no-store" });
   const payload = await readJsonPayload<ColocacionPayload & { error?: string }>(response, "La consulta del CRM");
@@ -63,6 +90,15 @@ const axisTick = { fill: chartColors.axis, fontSize: 12 };
 const countLabel = (value: unknown) => (typeof value === "number" && value > 0 ? formatNumber(value) : "");
 const ticketLabel = (value: unknown) => (typeof value === "number" && value > 0 ? formatCompactCurrency(value) : "");
 
+// C1: cantidad dentro de cada tramo de la barra apilada, si cabe (revisión del 2026-12-14).
+type SegmentProps = { x?: number | string; y?: number | string; width?: number | string; height?: number | string; value?: unknown };
+function SegmentLabel({ x, y, width, height, value }: SegmentProps) {
+  const h = Number(height);
+  const w = Number(width);
+  if (typeof value !== "number" || value <= 0 || !Number.isFinite(h) || h < 14 || w < 18) return null;
+  return <text x={Number(x) + w / 2} y={Number(y) + h / 2} textAnchor="middle" dominantBaseline="central" fontSize={10} fontWeight={600} fill={chartColors.surface}>{formatNumber(value)}</text>;
+}
+
 function ChartSkeleton() {
   return <div className="junta-chart-skeleton billing-skeleton" />;
 }
@@ -77,6 +113,13 @@ export default function ColocacionDashboard() {
   const [error, setError] = useState("");
   const [draftFilters, setDraftFilters] = useState<Filters>(emptyFilters);
   const [appliedFilters, setAppliedFilters] = useState<Filters>(emptyFilters);
+  const [restored, setRestored] = useState(false);
+  const [tableMonths, setTableMonths] = useState<string[]>([]);
+  const [closeGrouping, setCloseGrouping] = useState<"semana" | "mes">("semana");
+  const [creadasRange, setCreadasRange] = useState<CreadasRange | null>(null);
+  const [creadas, setCreadas] = useState<CreadasPayload | null>(null);
+  const [creadasLoading, setCreadasLoading] = useState(true);
+  const [creadasError, setCreadasError] = useState("");
 
   // Respuestas fuera de orden: solo cuenta la última consulta.
   const requestId = useRef(0);
@@ -97,7 +140,42 @@ export default function ColocacionDashboard() {
     }
   }, []);
 
-  useEffect(() => { void loadData(emptyFilters); }, [loadData]);
+  // Primera carga con los filtros guardados en la sesión, si los hay.
+  useEffect(() => {
+    const stored = readStoredFilters(storageKey, emptyFilters);
+    const initial = stored ? { ...stored, medio: medioTabs.some((tab) => tab.value === stored.medio) ? stored.medio : "todos" } : emptyFilters;
+    setDraftFilters(initial);
+    setAppliedFilters(initial);
+    setRestored(true);
+    void loadData(initial);
+  }, [loadData]);
+
+  useEffect(() => { if (restored) storeFilters(storageKey, appliedFilters); }, [restored, appliedFilters]);
+
+  // C4 tiene su propio rango de fechas; el medio y los asesores salen de los filtros de la hoja.
+  useEffect(() => {
+    const stored = readStoredFilters(creadasStorageKey, defaultCreadasRange());
+    const valid = stored && /^\d{4}-\d{2}-\d{2}$/.test(stored.desde) && /^\d{4}-\d{2}-\d{2}$/.test(stored.hasta) && agrupacionTabs.some((tab) => tab.value === stored.agrupar);
+    setCreadasRange(valid ? stored : defaultCreadasRange());
+  }, []);
+  const creadasRequest = useRef(0);
+  useEffect(() => {
+    if (!creadasRange || !restored) return;
+    storeFilters(creadasStorageKey, creadasRange);
+    const params = new URLSearchParams({ desde: creadasRange.desde, hasta: creadasRange.hasta, agrupar: creadasRange.agrupar });
+    if (appliedFilters.medio !== "todos") params.set("medio", appliedFilters.medio);
+    for (const id of appliedFilters.asesor) params.append("asesor", id);
+    const id = ++creadasRequest.current;
+    const timer = setTimeout(() => {
+      setCreadasLoading(true);
+      fetchCreadas(params)
+        .then((payload) => { if (id === creadasRequest.current) { setCreadas(payload); setCreadasError(""); } })
+        .catch((loadError: unknown) => { if (id === creadasRequest.current) { setCreadas(null); setCreadasError(loadError instanceof Error ? loadError.message : "No fue posible cargar las oportunidades creadas."); } })
+        .finally(() => { if (id === creadasRequest.current) setCreadasLoading(false); });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [creadasRange, restored, appliedFilters.medio, appliedFilters.asesor]);
+  const updateCreadas = (patch: Partial<CreadasRange>) => setCreadasRange((current) => ({ ...(current ?? defaultCreadasRange()), ...patch }));
 
   // Los filtros se aplican solos al cambiar (pedido del desarrollador, 2026-12-11), con una espera corta
   // para no consultar por cada casilla mientras se marcan varias.
@@ -148,13 +226,86 @@ export default function ColocacionDashboard() {
   const chartSet = new Set(reasonSeries);
   const periodWidth = Math.max(640, reasonRows.length * 56);
 
+  // C5: cerradas ganadas por semana o mes de cierre.
+  const closeRows = useMemo(() => {
+    if (closeGrouping === "mes") return (data?.ganadasPerdidas ?? []).map((row) => ({ periodo: monthLabel(row.mes), ganadas: row.ganadas, valor: row.valorGanado }));
+    const weeks = data?.ganadasPorSemana ?? [];
+    // Con varios años, la semana lleva el año para no repetir "Semana 1".
+    const severalYears = new Set(weeks.map((row) => row.anio)).size > 1;
+    return weeks.map((row) => ({ periodo: severalYears ? `Semana ${row.semana} · ${String(row.anio).slice(2)}` : `Semana ${row.semana}`, ganadas: row.ganadas, valor: row.valor }));
+  }, [data, closeGrouping]);
+  const closeLabelled = closeRows.length <= 16;
+
+  // C4: una línea por medio (o solo la del medio elegido) y el total.
+  const creadasSeries: Array<{ key: "total" | Medio; name: string; color: string }> = appliedFilters.medio === "todos"
+    ? [{ key: "total", name: "Total", color: chartColors.primary }, { key: "Online", name: "Digital", color: chartColors.secondary }, { key: "Fisico", name: "Físico", color: chartColors.delivery }, { key: "Otros", name: "Otros", color: chartOtherColor }]
+    : [{ key: "total", name: medioTabs.find((tab) => tab.value === appliedFilters.medio)?.label ?? "Total", color: chartColors.primary }];
+  const creadasRows = useMemo(() => (creadas?.puntos ?? []).map((row) => ({ ...row, periodo: creadasLabel(row.clave, row.desde, creadas?.agrupar ?? "semana") })), [creadas]);
+
+  // Tabla de meses de cierre: los meses elegidos (por defecto el último con ganadas) y sus asesores.
+  const advisorMonths = useMemo(() => data?.asesoresPorMes ?? [], [data]);
+  const tableMonthOptions = useMemo(() => advisorMonths.map((row) => ({ value: row.mes, label: monthLabel(row.mes) })), [advisorMonths]);
+  const shownMonths = useMemo(() => {
+    const chosen = tableMonths.filter((mes) => advisorMonths.some((row) => row.mes === mes));
+    return chosen.length ? advisorMonths.filter((row) => chosen.includes(row.mes)) : advisorMonths.slice(-1);
+  }, [advisorMonths, tableMonths]);
+  const shownTotal = shownMonths.reduce((total, row) => ({ ganadas: total.ganadas + row.ganadas, valor: total.valor + row.valor }), { ganadas: 0, valor: 0 });
+
+  // Exportar: una hoja por gráfica con las cifras que se ven, y los filtros activos.
+  const exportFilters: Array<[string, string]> = [
+    ["Medio", medioTabs.find((tab) => tab.value === appliedFilters.medio)?.label ?? "Todos"],
+    ["Años de cierre", appliedFilters.anio.join(", ") || "Año actual y anterior"],
+    ["Meses de cierre", appliedFilters.mes.length ? appliedFilters.mes.map((month) => formatMonthName(Number(month))).join(", ") : "Todos"],
+    ["Semanas de cierre", appliedFilters.semana.join(", ") || "Todas"],
+    ["Asignado a", appliedFilters.asesor.map((id) => advisorName.get(id) ?? id).join(", ") || "Todos"],
+    ["Razones en la gráfica", appliedFilters.razon.join(", ") || "Las del 80 % (Pareto)"],
+    ["C4: fecha de creación", creadas ? `${creadas.desde} a ${creadas.hasta}` : ""],
+  ];
+  const exportItems: ExportItem[] = data ? [
+    { id: "resumen", label: "Resumen", build: () => ({
+      columns: [{ header: "Indicador" }, { header: "Cantidad", format: "integer" }, { header: "Valor", format: "money" }],
+      rows: [["Cerradas ganadas", data.summary.ganadas, data.summary.valorGanado], ["Cerradas perdidas", data.summary.perdidas, null], ["Ticket promedio", null, data.summary.ticketPromedio], ["Cerradas sin fecha de cierre válida", data.summary.sinFechaCierre, null]],
+    }) },
+    { id: "c1", label: "C1 Razones por mes", build: () => ({
+      columns: [{ header: "Mes de cierre" }, ...data.razones.enGrafica.map((razon) => ({ header: razon, format: "integer" as const })), { header: "Otras razones", format: "integer" }],
+      rows: data.razones.porMes.map((row) => [monthLabel(row.mes), ...row.valores, row.otras]),
+    }) },
+    { id: "pareto", label: "C1 Pareto de razones", build: () => ({
+      columns: [{ header: "Razón de cierre" }, { header: "Perdidas", format: "integer" }, { header: "Participación", format: "percent" }, { header: "Acumulado", format: "percent" }],
+      rows: data.razones.pareto.map((item) => [item.razon, item.perdidas, item.participacion, item.acumulado]),
+    }) },
+    { id: "c2", label: "C2 Ganadas vs perdidas", build: () => ({
+      columns: [{ header: "Mes de cierre" }, { header: "Cerradas ganadas", format: "integer" }, { header: "Cerradas perdidas", format: "integer" }],
+      rows: data.ganadasPerdidas.map((row) => [monthLabel(row.mes), row.ganadas, row.perdidas]),
+    }) },
+    { id: "c5", label: `C5 Ganadas por ${closeGrouping === "semana" ? "semana" : "mes"} de cierre`, build: () => ({
+      columns: [{ header: closeGrouping === "semana" ? "Semana de cierre" : "Mes de cierre" }, { header: "Cerradas ganadas", format: "integer" }, { header: "Valor ganado", format: "money" }],
+      rows: closeRows.map((row) => [row.periodo, row.ganadas, row.valor]),
+    }) },
+    ...(creadas ? [{ id: "c4", label: "C4 Oportunidades creadas", build: (): ReturnType<ExportItem["build"]> => ({
+      columns: [{ header: `Fecha de creación (${agrupacionTabs.find((tab) => tab.value === creadas.agrupar)?.label.toLowerCase()})` }, { header: "Desde" }, { header: "Total", format: "integer" }, { header: "Digital", format: "integer" }, { header: "Físico", format: "integer" }, { header: "Otros", format: "integer" }],
+      rows: creadasRows.map((row) => [row.periodo, row.desde, row.total, row.Online, row.Fisico, row.Otros]),
+    }) }] : []),
+    { id: "asesores", label: "Ganadas por mes y asesor", build: () => ({
+      columns: [{ header: "Mes de cierre" }, { header: "Asesor" }, { header: "Medio" }, { header: "Cerradas ganadas", format: "integer" }, { header: "Valor ganado", format: "money" }],
+      rows: data.asesoresPorMes.flatMap((row) => [
+        ...row.asesores.map((item) => [monthLabel(row.mes), item.nombre, medioLabels[item.medio], item.ganadas, item.valor]),
+        [monthLabel(row.mes), "Total del mes", "", row.ganadas, row.valor],
+      ]),
+    }) },
+    { id: "c3", label: "C3 Ticket promedio", build: () => ({
+      columns: [{ header: "Mes" }, ...data.ticket.anios.flatMap((anio) => [{ header: `Ganadas ${anio}`, format: "integer" as const }, { header: `Valor ${anio}`, format: "money" as const }, { header: `Ticket ${anio}`, format: "money" as const }])],
+      rows: data.ticket.porMes.map((row) => [formatMonthName(row.mes), ...row.valores.flatMap((value) => [value.ganadas, value.valor, value.ticket])]),
+    }) },
+  ] : [];
+
   return <DashboardShell navigation={juntaNavigation} activeHref="/informe-junta/colocacion" title="Colocación" className="junta-shell">
     <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> CANAL PROPIO B2C</div><h1>Colocación</h1><p>Oportunidades cerradas en el CRM del canal propio por mes de cierre: razones de pérdida, ganadas frente a perdidas y ticket promedio. Es lo que se vende, no lo que se factura.</p></div></div>
 
     <form className="billing-filterbar" onSubmit={applyFilters}>
       <div className="billing-filterbar-primary">
         <div className="billing-tabs junta-medio" role="tablist" aria-label="Medio del asesor">{medioTabs.map((tab) => <button key={tab.value} type="button" role="tab" aria-selected={draftFilters.medio === tab.value} className={draftFilters.medio === tab.value ? "active" : ""} onClick={() => changeMedio(tab.value)}>{tab.label}</button>)}</div>
-        <div className="billing-filter-actions"><button className="billing-reset-button" type="button" onClick={resetFilters} disabled={!isFiltered}>Limpiar</button></div>
+        <div className="billing-filter-actions"><ExportMenu fileName="informe-junta-colocacion.xlsx" filters={exportFilters} items={exportItems} disabled={!data} /><button className="billing-reset-button" type="button" onClick={resetFilters} disabled={!isFiltered}>Limpiar</button></div>
       </div>
       <div className="billing-advanced-filters junta-advanced-filters">
         <div className="billing-advanced-filters-heading"><div><Filter size={15} /><span>Más filtros</span></div></div>
@@ -182,8 +333,8 @@ export default function ColocacionDashboard() {
         <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatNumber(value)} width={56} />
         <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatNumber(value)} />
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        {reasonSeries.map((razon, index) => <Bar key={razon} dataKey={`r${index}`} name={razon} stackId="razones" fill={chartSeriesColors[index % chartSeriesColors.length]} isAnimationActive={false} />)}
-        {hasOtherReasons && <Bar dataKey="otras" name="Otras razones" stackId="razones" fill={chartOtherColor} isAnimationActive={false} />}
+        {reasonSeries.map((razon, index) => <Bar key={razon} dataKey={`r${index}`} name={razon} stackId="razones" fill={chartSeriesColors[index % chartSeriesColors.length]} isAnimationActive={false}><LabelList dataKey={`r${index}`} content={(props: SegmentProps) => <SegmentLabel {...props} />} /></Bar>)}
+        {hasOtherReasons && <Bar dataKey="otras" name="Otras razones" stackId="razones" fill={chartOtherColor} isAnimationActive={false}><LabelList dataKey="otras" content={(props: SegmentProps) => <SegmentLabel {...props} />} /></Bar>}
       </BarChart></ResponsiveContainer></div></div>}
       {data && data.razones.pareto.length > 0 && <div className="billing-table-scroll junta-pareto-table"><table className="billing-data-table"><thead><tr><th>Razón de cierre</th><th className="align-right">Perdidas</th><th className="align-right">Participación</th><th className="align-right">Acumulado</th></tr></thead><tbody>
         {data.razones.pareto.map((item) => <tr key={item.razon} className={chartSet.has(item.razon) ? "junta-in-chart" : ""}><td>{item.razon}</td><td className="align-right number-cell">{formatNumber(item.perdidas)}</td><td className="align-right number-cell">{formatPercent(item.participacion)}</td><td className="align-right number-cell">{formatPercent(item.acumulado)}</td></tr>)}
@@ -202,6 +353,31 @@ export default function ColocacionDashboard() {
       </BarChart></ResponsiveContainer></div></div>}
     </section>
 
+    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C5 · COLOCADO</span><h2>Cerradas ganadas por {closeGrouping === "semana" ? "semana" : "mes"} de cierre</h2><p>Valor colocado (línea continua, eje izquierdo) y cantidad de cerradas ganadas (línea punteada, eje derecho). Responde a los filtros de medio, asesor, año, mes y semana de la hoja.</p></div></div>
+      <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Agrupar C5">{(["semana", "mes"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={closeGrouping === value} className={closeGrouping === value ? "active" : ""} onClick={() => setCloseGrouping(value)}>{value === "semana" ? "Por semana" : "Por mes"}</button>)}</div>
+      {loading && !data ? <ChartSkeleton /> : !closeRows.length ? <EmptyChart text="No hay cerradas ganadas para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, closeRows.length * (closeGrouping === "semana" ? 44 : 64)) }} role="img" aria-label="Cerradas ganadas por periodo de cierre"><ResponsiveContainer width="100%" height="100%"><LineChart data={closeRows} margin={{ top: 24, right: 8, left: 0, bottom: closeGrouping === "semana" ? 24 : 0 }}>
+        <CartesianGrid vertical={false} stroke={chartColors.grid} />
+        <XAxis dataKey="periodo" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} angle={closeGrouping === "semana" ? -40 : 0} textAnchor={closeGrouping === "semana" ? "end" : "middle"} height={closeGrouping === "semana" ? 56 : 30} />
+        <YAxis yAxisId="valor" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatCompactCurrency(value)} width={84} />
+        <YAxis yAxisId="ganadas" orientation="right" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatNumber(value)} width={48} />
+        <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number, name: string) => (name === "Valor ganado" ? formatCompactCurrency(value) : formatNumber(value))} />
+        <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+        <Line yAxisId="valor" dataKey="valor" name="Valor ganado" stroke={chartColors.primary} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}>{closeLabelled && <LabelList dataKey="valor" position="top" formatter={ticketLabel} fontSize={10} fill={chartColors.axis} />}</Line>
+        <Line yAxisId="ganadas" dataKey="ganadas" name="Cerradas ganadas" stroke={chartColors.delivery} strokeWidth={1.5} strokeDasharray="4 3" dot={{ r: 2 }} isAnimationActive={false}>{closeLabelled && <LabelList dataKey="ganadas" position="bottom" formatter={countLabel} fontSize={10} fill={chartColors.delivery} />}</Line>
+      </LineChart></ResponsiveContainer></div></div>}
+    </section>
+
+    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">GANADAS POR ASESOR</span><h2>Cerradas ganadas por mes de cierre y asesor</h2><p>Elige uno o varios meses de cierre; debajo de cada mes van sus asesores con el medio (físico o digital) y el valor total de las cerradas ganadas.</p></div></div>
+      {tableMonthOptions.length > 0 && <div className="junta-month-filter"><MultiSelectFilter label="Meses de cierre" values={tableMonths} options={tableMonthOptions} emptyLabel="Último mes" onChange={setTableMonths} /></div>}
+      {loading && !data ? <ChartSkeleton /> : !shownMonths.length ? <EmptyChart text="No hay cerradas ganadas para los filtros seleccionados." /> : <div className="billing-table-scroll junta-room-table junta-month-table"><table className="billing-data-table"><thead><tr><th>Mes de cierre / asesor</th><th>Medio</th><th className="align-right">Cerradas ganadas</th><th className="align-right">Valor ganado</th></tr></thead>
+        {shownMonths.map((row) => <tbody key={row.mes}>
+          <tr className="junta-month-row"><th scope="rowgroup">{monthLabel(row.mes)}</th><td /><td className="align-right number-cell">{formatNumber(row.ganadas)}</td><td className="align-right number-cell">{formatCompactCurrency(row.valor)}</td></tr>
+          {row.asesores.map((item) => <tr key={item.id || "sin-asesor"}><td className="junta-advisor-cell">{item.nombre}</td><td>{medioLabels[item.medio]}</td><td className="align-right number-cell">{formatNumber(item.ganadas)}</td><td className="align-right number-cell">{formatCompactCurrency(item.valor)}</td></tr>)}
+        </tbody>)}
+        {shownMonths.length > 1 && <tfoot><tr><th scope="row">Total</th><td /><td className="align-right number-cell">{formatNumber(shownTotal.ganadas)}</td><td className="align-right number-cell">{formatCompactCurrency(shownTotal.valor)}</td></tr></tfoot>}
+      </table></div>}
+    </section>
+
     <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C3 · TICKET PROMEDIO</span><h2>Ticket promedio por mes de cierre</h2><p>Valor de las cerradas ganadas dividido por su cantidad, un color por año.</p></div></div>
       {loading && !data ? <ChartSkeleton /> : !ticketRows.length ? <EmptyChart text="No hay meses para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, ticketRows.length * 40 * Math.max(1, ticketYears.length)) }} role="img" aria-label="Ticket promedio por mes de cierre y año"><ResponsiveContainer width="100%" height="100%"><BarChart data={ticketRows} margin={{ top: 20, right: 8, left: 0, bottom: 0 }} barCategoryGap="16%">
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
@@ -211,6 +387,23 @@ export default function ColocacionDashboard() {
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
         {ticketYears.map((year, index) => <Bar key={year} dataKey={`y${index}`} name={String(year)} fill={yearColor(index, ticketYears.length)} isAnimationActive={false}><LabelList dataKey={`y${index}`} position="top" formatter={ticketLabel} fontSize={10} fill={chartColors.axis} /></Bar>)}
       </BarChart></ResponsiveContainer></div></div>}
+    </section>
+
+    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C4 · INGRESO</span><h2>Oportunidades que ingresan por fecha de creación</h2><p>Oportunidades del canal propio creadas en el CRM en el rango elegido, abiertas o cerradas{creadas ? ` (${formatNumber(creadas.total)} en total)` : ""}. Responde a los filtros de medio y asesor de la hoja; no a los de cierre.</p></div></div>
+      <div className="junta-range">
+        <label className="junta-select"><span>Desde</span><input type="date" value={creadasRange?.desde ?? ""} max={creadasRange?.hasta} onChange={(event) => event.target.value && updateCreadas({ desde: event.target.value })} /></label>
+        <label className="junta-select"><span>Hasta</span><input type="date" value={creadasRange?.hasta ?? ""} min={creadasRange?.desde} onChange={(event) => event.target.value && updateCreadas({ hasta: event.target.value })} /></label>
+        <div className="billing-tabs junta-medio" role="tablist" aria-label="Agrupar C4">{agrupacionTabs.map((tab) => <button key={tab.value} type="button" role="tab" aria-selected={creadasRange?.agrupar === tab.value} className={creadasRange?.agrupar === tab.value ? "active" : ""} onClick={() => updateCreadas({ agrupar: tab.value })}>{tab.label}</button>)}</div>
+      </div>
+      {creadasError && <div className="billing-alert"><Database size={16} /><span>{creadasError}</span></div>}
+      {creadasLoading && !creadas ? <ChartSkeleton /> : !creadasRows.length ? <EmptyChart text="No hay datos para el rango elegido." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, creadasRows.length * 44) }} role="img" aria-label="Oportunidades creadas por fecha de creación"><ResponsiveContainer width="100%" height="100%"><LineChart data={creadasRows} margin={{ top: 24, right: 16, left: 0, bottom: 24 }}>
+        <CartesianGrid vertical={false} stroke={chartColors.grid} />
+        <XAxis dataKey="periodo" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={creadasRows.length > 40 ? "preserveStartEnd" : 0} angle={-40} textAnchor="end" height={56} />
+        <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatNumber(value)} width={56} />
+        <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatNumber(value)} />
+        <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+        {creadasSeries.map((series) => <Line key={series.key} dataKey={series.key} name={series.name} stroke={series.color} strokeWidth={series.key === "total" ? 2.5 : 1.5} dot={creadasRows.length <= 40 ? { r: 2.5 } : false} isAnimationActive={false}>{series.key === "total" && creadasRows.length <= 20 && <LabelList dataKey="total" position="top" formatter={countLabel} fontSize={10} fill={chartColors.axis} />}</Line>)}
+      </LineChart></ResponsiveContainer></div></div>}
     </section>
 
     <footer className="billing-footer">

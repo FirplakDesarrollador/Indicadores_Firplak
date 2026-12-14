@@ -118,6 +118,8 @@ Patrón estándar: endpoint `GET /api/v1/informe-junta/facturacion` en `reportin
 
 E-commerce va casi todo en `GV-SOPTE` (5 873,1 M), así que no tiene sala.
 
+**Reemplazado por D9 (2026-12-14):** la tabla de abajo era un borrador; la regla vigente es la de la solicitante.
+
 **Resultado 3 del descubrimiento (categorías, desde 2025):** `Familia` no es confiable para homologar, porque el mismo grupo aparece en dos familias (`BAN11-Espejos` en ESPEJOS y en BAÑO; `GRI03` en GRIFERIA y en BAÑO; `BAN10-Sanitarios` y `PLM01` en GRIFERIA). Propuesta: homologar por el **prefijo de 3 letras de `GrupoArticulo`**. Es un borrador que debe validar la solicitante:
 
 | Categoría propuesta | Prefijos de `GrupoArticulo` | Neto aprox. | Supuesto |
@@ -209,7 +211,7 @@ E-commerce va casi todo en `GV-SOPTE` (5 873,1 M), así que no tiene sala.
 - Los meses del año en curso se cortan en el mes actual.
 - Prueba con datos reales: 2025 a 2026 sin filtros dan 3 769 ganadas, 17 149 perdidas y ticket de 2,61 M. El Pareto deja 6 razones (81,1 %). 13 693 cerradas no tienen fecha válida (H7). Responde en unos 4 s.
 - `tsc`, lint y build sin errores. Revisión visual con sesión `pendiente`.
-- Nadie ve el informe hasta que un administrador lo asigne en `/admin/permisos`.
+- Permiso `informe-junta-canal-propio` asignado en `/admin/permisos` por el desarrollador (2026-12-14).
 
 ### Correcciones de la solicitante (chat de Teams, 2026-12-14)
 
@@ -221,9 +223,16 @@ Aplicadas en la hoja 1:
 - **Filtros guardados** en `sessionStorage` ([`lib/informe-junta/storage.ts`](../../lib/informe-junta/storage.ts)), mismo patrón del Consolidado comercial.
 - API: 26 de 26 pruebas. Paquete `reporting-api-dist-junta-liberacion-20261214.zip` (rama local `deploy/2026-12-14-junta-liberacion`: este proyecto más el commit `0c5ba9e` de liberación, que el desarrollador pidió incluir). Reemplaza al paquete del 2026-12-11.
 
-`pendiente` en la hoja 2: rótulos numéricos en C1 y tabla de varios meses de cierre con el desglose por asesor (medio y valor de cerradas ganadas).
+Segunda tanda (rama `proyecto/informe-junta-canal-propio` desde `main`, 2026-12-14):
 
-`pendiente` de respuesta: fuente de las categorías del Excel manual (indoor y outdoor salen al revés), F6 en unidades o pesos, color de la variación, alcance del botón de exportar, cifras "311 digital / 81 físico" y asesores del Excel, C4 (oportunidades por fecha de creación) y C5 (valor ganado por semana de cierre).
+- **Categorías** con la regla de la solicitante (D9), en `juntaCategorySql` de `reporting-api/src/informe-junta.ts`. Requiere desplegar la API.
+- **F1:** variación en verde o rojo (D10).
+- **Exportar** en las dos hojas (D11): [`components/informe-junta/ExportMenu.tsx`](../../components/informe-junta/ExportMenu.tsx).
+- **Hoja 2:** filtros guardados en la sesión; cantidad dentro de cada tramo de C1 (si el tramo mide al menos 14 px); tabla "Cerradas ganadas por mes de cierre y asesor" con selección de varios meses (por defecto el último con ganadas), asesor, medio (Digital, Físico u Otros), cantidad y valor, subtotal por mes y total. El servicio entrega `asesoresPorMes`. Prueba con el CRM real: 3 776 ganadas en 2025 y 2026, y la tabla suma lo mismo; septiembre de 2026 da 102 Digital, 17 Físico y 15 Otros.
+
+Tercera tanda (2026-12-14): C4 (D12) y C5 (D13), también en la exportación; familias en singular y plural (D9). Prueba con el CRM real: diciembre de 2026 da 314 Digital, 20 Físico y 10 Otros creadas (igual que el conteo por SQL); las semanas de C5 suman las 1 722 ganadas de 2026.
+
+F6 en pesos y unidades (D14). `pendiente` de respuesta: la nota "311 en digital, 81 en físico" (pregunta 14).
 
 ## Decisiones tomadas
 
@@ -237,6 +246,12 @@ Aplicadas en la hoja 1:
 | D7 | El endpoint de la hoja 1 vive en `reporting-api`, rama `proyecto/informe-junta-canal-propio` desde `main`. | 2026-12-11 | Desarrollador |
 | D8 | **Filtros automáticos** en las dos hojas: se aplican solos al cambiar un filtro (espera de 400 ms; las respuestas viejas se descartan), sin botón "Aplicar filtros". Es una excepción al patrón de la skill `crear-dashboard`, solo para este informe. | 2026-12-11 | Desarrollador |
 | D4 | La hoja 2 lee el Supabase "Servicios y comercial" desde Route Handlers del portal (patrón Moldes / Facturas sin aprobar), con las variables `SUPABASE_COMERCIAL_URL` y `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` (solo servidor). Sin tabla en SQL Server ni endpoint en la Reporting API. | 2026-12-11 | Desarrollador |
+| D9 | **Categorías (regla de la solicitante, igual que su informe manual):** hidromasajes (`GrupoArticulo` HEM y HPT) en **Outdoor** si el grupo es multipersonal (HEM05-Hidros MULTIPE, HEM06-Hidroaero MULT, HPT05-HidroaerSPAMUL, HPT09-Hidro SPAMULTI; regla: "MUL" en la descripción) e **Indoor** el resto. Lo demás por `Familia`: MPDIRECT = Acc. hidros; BAÑO = Baño; CLOSET(S) y COCINA(S) = Cocina; ESPEJOS; GRIFERIA = Grifería; CUIDYMNTTOHIDROS, INDIPROD y PRODUCCN = Mantenimiento de agua; OTRASMP y PLOMERIA = Plomería; QUARTZSTONE = Quarz; REPUESTO; ROPAS; SERVICIOS; BAÑERA(S) = Bañeras; el resto = Otros (en la base: PROTYMUEST, prototipos y muestras, y FINANZAS, no operacional). Por defecto se grafican Indoor, Outdoor, Cocina, Bañeras, Ropas y Baño. Validación: [`sql/informe-junta/04_validar_categorias.sql`](../../sql/informe-junta/04_validar_categorias.sql) (ejecutada el 2026-12-14: la familia viene como `BAÑERA` y `CLOSETS`, no como la dictó la solicitante; se aceptan singular y plural. Indoor y Outdoor del e-commerce 2026 quedan en 1 163,7 M y 582,9 M, mismo orden que el informe manual). | 2026-12-14 | Solicitante |
+| D10 | **Color de la variación (F1):** verde (`--success`) si crece y rojo (`--danger`) si cae. | 2026-12-14 | Solicitante |
+| D14 | **F6 en pesos y en unidades:** dos gráficas lado a lado con el mismo selector de subgrupo. Unidades = `SUM(Cantidad)` de `Informe_ventas` tal como viene, igual que la tabla dinámica del informe manual. Validado el 2026-12-14 con la consulta 3 de `04_validar_categorias.sql`: las 50 líneas de valor negativo de hidromasajes desde 2025 traen la cantidad en negativo (−55 unidades, −461,4 M) y las positivas suman 825 unidades (6 912,4 M), así que la suma neta es correcta. | 2026-12-14 | Solicitante |
+| D12 | **C4, oportunidades que ingresan:** línea con las oportunidades del canal propio (fase del canal PROPIO, abiertas o cerradas) por `created_at` en hora de Colombia, con rango de fechas propio (por defecto los últimos 90 días) y agrupación por día, semana ISO o mes. Una línea por medio más el total. Responde a los filtros de medio y asesor, no a los de cierre. `created_at` conserva la fecha real de creación (no la de la migración). Ruta `GET /api/informe-junta/colocacion/creadas`. | 2026-12-14 | Solicitante |
+| D13 | **C5, colocado por semana de cierre:** línea con el valor de las cerradas ganadas (eje izquierdo) y su cantidad (eje derecho) por semana ISO de cierre (rotulada "Semana N") o por mes, con los filtros de la hoja (medio, asesor, año, mes y semana). | 2026-12-14 | Solicitante |
+| D11 | **Exportar:** botón en las dos hojas con la lista de gráficas para marcar; baja un Excel con una hoja por gráfica (las cifras que se ven) y una hoja con los filtros activos. Se arma en el navegador con `exceljs`, sin otra consulta. | 2026-12-14 | Solicitante |
 
 ## Fuera de alcance por ahora
 
@@ -253,7 +268,7 @@ Colores corporativos sobrios, sin paletas muy coloridas. Aplica el [Manual de id
 |---|---|
 | Archivo de presupuesto (por mes, por subgrupo) | `pendiente` (la solicitante lo envía) |
 | Presentación de junta de referencia | `pendiente` (la solicitante la envía) |
-| Homologación de categorías (qué agrupa indoor, outdoor, cocina, tina, griferías) | `pendiente` |
+| Homologación de categorías (qué agrupa indoor, outdoor, cocina, tina, griferías) | Recibida de la solicitante (D9, 2026-12-14) |
 | Acceso a los datos del CRM nuevo | Ubicado: tablas `CRM_*` del Supabase "Servicios y comercial" (2026-12-11). Falta el campo del "tipo" de oportunidad. |
 | Clasificación de asesores en Digital / Físico / Otros | Existe: `CRM_Canales_Vendedores.Tipo_Canal` (9 asesores). Falta validar con la solicitante si está completa. |
 
@@ -262,7 +277,7 @@ Colores corporativos sobrios, sin paletas muy coloridas. Aplica el [Manual de id
 1. ¿La venta de la hoja 1 sale de `Informe_ventas` con las mismas reglas que el [Consolidado comercial](consolidado-comercial.md) (solo Firplak, sin IVA, tienda física / e-commerce por subgrupo)? `pendiente`
 2. ¿De dónde sale el descuadre entre los dos totales que ve hoy la solicitante (716 M vs. 795 M)? El portal debe mostrar un solo total.
 3. ¿Qué salas existen y cómo se identifica cada una en la facturación (centro de costos, bodega, subgrupo)?
-4. ¿Qué agrupa cada categoría homologada y en qué campo de `Informe_ventas` se apoya?
+4. ~~¿Qué agrupa cada categoría homologada y en qué campo de `Informe_ventas` se apoya?~~ Resuelta con D9.
 5. ¿La lista de `CRM_Canales_Vendedores` (5 Físico, 4 Online) es la clasificación correcta? ¿Quién la mantiene? ¿El histórico se clasifica por el asesor actual (H6) o por otra regla?
 6. Regla exacta del Pareto de C1: ¿80 % acumulado de oportunidades en el periodo filtrado o un top N?
 7. ¿El presupuesto viene por subgrupo (e-commerce / salas) o solo consolidado?
@@ -270,4 +285,6 @@ Colores corporativos sobrios, sin paletas muy coloridas. Aplica el [Manual de id
 9. ¿Quién debe ver el informe (permisos en el portal)?
 10. ~~¿Qué fecha define el "mes de cierre"?~~ Resuelta con D1.
 12. ¿Las cerradas sin `fecha_cierre_estimada` (H7) se dejan fuera o se les asigna otra fecha? Por ahora quedan fuera.
+13. ~~F6: ¿unidades o pesos?~~ Resuelta con D14: las dos.
+14. Nota de la solicitante: "311 en digital, 81 en físico, comparar con los valores; esto es de colocación". Ninguna cifra del CRM da ese par: ni cantidades (ganadas, perdidas, cerradas o creadas por mes de cierre o de creación en 2026) ni valor ganado en millones por mes de cierre (lo más cercano: físico en agosto de 2026 = 81,1 M, pero digital = 412,3 M). `pendiente`: periodo, medida (cantidad o millones) y de dónde sacó las cifras.
 11. ¿Qué campo es el "tipo" de oportunidad (arquitectos, etc.): `categoria_oportunidad`, `origen_oportunidad` o el tipo de la cuenta (`CRM_Cuentas.tipo_id`)?

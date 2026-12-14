@@ -6,6 +6,8 @@ export const chartColors = {
   delivery: "#8A6420",
   // Líneas de referencia que piden atención (meta del 98 % y Pareto del 80 % en liberación): --danger.
   danger: "#9E4335",
+  // Variación positiva en el informe de junta: --success.
+  success: "#3D6E55",
   grid: "#E3E7EB",
   axis: "#5F6B73",
   surface: "#FFFFFF",
