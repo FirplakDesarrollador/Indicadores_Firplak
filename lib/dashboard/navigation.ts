@@ -82,6 +82,17 @@ export const invoiceApprovalNavigation: DashboardNavGroup[] = [
   { label: "ANÁLISIS", items: [{ href: "/aprobacion-facturas/tiempos", label: "Tiempos de aprobación", icon: Clock }] },
 ];
 
+// Informe de junta del canal propio: hoja 1 (facturación de Informe_ventas) y hoja 2 (colocación desde el CRM).
+export const juntaNavigation: DashboardNavGroup[] = [
+  {
+    label: "MENÚ PRINCIPAL",
+    items: [
+      { href: "/informe-junta", label: "Facturación", icon: TrendingUp },
+      { href: "/informe-junta/colocacion", label: "Colocación (CRM)", icon: Handshake },
+    ],
+  },
+];
+
 export const adminNavigation: DashboardNavGroup[] = [
   { label: "ADMINISTRACIÓN", items: [{ href: "/admin/permisos", label: "Permisos de informes", icon: ShieldCheck }] },
 ];

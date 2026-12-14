@@ -11,6 +11,11 @@ export const chartColors = {
   surface: "#FFFFFF",
 };
 
+// Series categóricas (razones de cierre en el informe de junta), de los tokens navy, sage y de estado.
+// Se usan en este orden; lo que no alcanza va agrupado en "otras" con --sage-300.
+export const chartSeriesColors = ["#324354", "#7B8E90", "#8A6420", "#3D6E55", "#1F2B37", "#9E4335", "#5A6B6D", "#46555A", "#5F6B73"];
+export const chartOtherColor = "#B4C1C2";
+
 export const chartTooltipStyle = {
   background: "#FFFFFF",
   border: "1px solid #E3E7EB",
