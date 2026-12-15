@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { Database, Filter, Receipt, RefreshCw, ShoppingCart, Store, Target, TrendingUp } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
 import ShareList from "@/components/dashboard/ShareList";
 import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
-import { chartColors, chartOtherColor, chartSeriesColors, chartTooltipStyle } from "@/lib/brand";
+import { axisTick, barValueLabel, chartMargin, chartText, SignStrip, yAxisWidth } from "@/components/informe-junta/charts";
+import { chartColors, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatNumber, formatMonthName, formatPercent } from "@/lib/dashboard/format";
 import { juntaNavigation } from "@/lib/dashboard/navigation";
@@ -54,29 +55,20 @@ async function fetchBilling(params: URLSearchParams) {
   return payload;
 }
 
-const axisTick = { fill: chartColors.axis, fontSize: 12 };
 const money = (value: unknown) => (typeof value === "number" ? formatCompactCurrency(value) : "");
 const moneyLabel = (value: unknown) => (typeof value === "number" && value !== 0 ? formatCompactCurrency(value) : "");
-const percentLabel = (value: unknown) => (typeof value === "number" ? formatPercent(value) : "");
 const signedPercent = (value: number | null) => (value === null ? "sin base" : `${value > 0 ? "+" : ""}${formatPercent(value)}`);
-const colorAt = (index: number) => chartSeriesColors[index % chartSeriesColors.length];
-
-// Variación de F1: verde si crece y rojo si cae (aprobado por la solicitante el 2026-12-14).
-const variationColor = (value: unknown) => (typeof value === "number" && value < 0 ? chartColors.danger : chartColors.success);
-type PointProps = { cx?: number; cy?: number; payload?: { variation?: number | null } };
-function VariationDot({ cx, cy, payload }: PointProps) {
-  if (cx === undefined || cy === undefined || payload?.variation == null) return <g />;
-  return <circle cx={cx} cy={cy} r={4} fill={variationColor(payload.variation)} stroke={chartColors.surface} strokeWidth={1.5} />;
-}
-type LabelProps = { x?: number | string; y?: number | string; value?: unknown };
-function VariationLabel({ x, y, value }: LabelProps) {
-  if (typeof value !== "number" || x === undefined || y === undefined) return null;
-  return <text x={Number(x)} y={Number(y) - 8} textAnchor="middle" fontSize={10} fontWeight={600} fill={variationColor(value)}>{signedPercent(value)}</text>;
-}
+const BarMoneyLabel = barValueLabel(formatCompactCurrency);
+// Año de comparación en sage (serie 2 del manual) y año principal en navy (serie 1).
+const compareFill = chartColors.secondary;
+const currentFill = chartColors.primary;
+const barRadius: [number, number, number, number] = [4, 4, 0, 0];
+// F7: las categorías principales con línea propia; el resto suma "Otras" (máximo 4 líneas, sección 8 del manual).
+const roomTopCategories = 3;
 
 function comparisonDetail(item: JuntaComparison, compareYear: number) {
   const parts = [`${signedPercent(item.variation)} vs. ${compareYear}`];
-  if (item.compliance !== null) parts.push(`${formatPercent(item.compliance)} del presupuesto`);
+  if (item.compliance !== null) parts.push(`${formatPercent(item.compliance)} del presupuesto al corte`);
   return parts.join(" · ");
 }
 
@@ -94,17 +86,18 @@ type ChartRow = Record<string, string | number>;
 
 // F6 a F8: una línea por serie, mes a mes. Con pocas series se rotula cada punto.
 function TrendChart({ label, rows, series, minWidth, units }: { label: string; rows: ChartRow[]; series: string[]; minWidth: number; units?: boolean }) {
-  const labelled = series.length <= 3;
+  // Con dos series o menos se rotula cada punto; con más, solo el tooltip y la tabla.
+  const labelled = series.length <= 2;
   const tick = units ? (value: unknown) => (typeof value === "number" ? formatNumber(value) : "") : money;
   const pointLabel = units ? (value: unknown) => (typeof value === "number" && value !== 0 ? formatNumber(value) : "") : moneyLabel;
   return <ChartFrame label={label} minWidth={minWidth} tall={series.length > 3}>
     <LineChart data={rows} margin={{ top: 24, right: 32, left: 0, bottom: 0 }}>
       <CartesianGrid vertical={false} stroke={chartColors.grid} />
       <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
-      <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={tick} width={units ? 56 : 84} />
+      <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={tick} width={units ? 56 : yAxisWidth} />
       <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => (units ? `${formatNumber(value)} unidades` : formatCompactCurrency(value))} />
       <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-      {series.map((name, index) => <Line key={name} dataKey={name} stroke={colorAt(index)} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}>{labelled && <LabelList dataKey={name} position="top" formatter={pointLabel} fontSize={10} fill={colorAt(index)} />}</Line>)}
+      {series.map((name, index) => <Line key={name} dataKey={name} stroke={chartSeriesColors[index % chartSeriesColors.length]} strokeDasharray={chartSeriesDashes[index % chartSeriesDashes.length]} strokeWidth={2} dot={{ r: 3, strokeDasharray: "" }} isAnimationActive={false}>{labelled && <LabelList dataKey={name} position={index === 0 ? "top" : "bottom"} formatter={pointLabel} fontSize={11} fill={chartText} />}</Line>)}
     </LineChart>
   </ChartFrame>;
 }
@@ -190,7 +183,7 @@ export default function FacturacionJuntaDashboard() {
 
   const year = data?.year;
   const compareYear = data?.compareYear ?? 0;
-  const monthRows = useMemo(() => (data?.byMonth ?? []).map((row) => ({ ...row, mes: shortMonth(row.month) })), [data]);
+  const monthRows = useMemo(() => (data?.byMonth ?? []).map((row) => ({ ...row, mes: shortMonth(row.month), complianceGap: row.compliance === null ? null : row.compliance - 1 })), [data]);
 
   // F5 y F6: una serie por categoría y mes, del subgrupo elegido en cada gráfica.
   const categoryNames = useMemo(() => Array.from(new Set((data?.categories ?? []).map((row) => row.category))), [data]);
@@ -200,7 +193,16 @@ export default function FacturacionJuntaDashboard() {
       .filter((row) => row.month === month && row.category === category && (scope === "todos" || row.subgroup === scope))
       .reduce((sum, row) => sum + row[measure], 0)])),
   })), [data]);
-  const categoryRows = useMemo(() => categoryRowsFor(categoryScope, categoryNames), [categoryRowsFor, categoryScope, categoryNames]);
+  // F5: una gráfica pequeña por categoría con los dos años (en lugar de una serie de color por categoría).
+  const categoryPanels = useMemo(() => categoryNames.map((category) => {
+    const rows = (data?.months ?? []).map((month) => {
+      const items = (data?.categories ?? []).filter((row) => row.month === month && row.category === category && (categoryScope === "todos" || row.subgroup === categoryScope));
+      return { mes: shortMonth(month), sales: items.reduce((sum, row) => sum + row.sales, 0), previousSales: items.reduce((sum, row) => sum + row.previousSales, 0) };
+    });
+    const sales = rows.reduce((sum, row) => sum + row.sales, 0);
+    const previousSales = rows.reduce((sum, row) => sum + row.previousSales, 0);
+    return { category, rows, sales, variation: previousSales ? (sales - previousSales) / Math.abs(previousSales) : null };
+  }).sort((a, b) => b.sales - a.sales), [data, categoryNames, categoryScope]);
   const zoomCategories = categoryNames.filter((category) => category === "Indoor" || category === "Outdoor");
   const zoomRows = useMemo(() => categoryRowsFor(zoomScope, zoomCategories), [categoryRowsFor, zoomScope, zoomCategories]);
   const zoomUnitRows = useMemo(() => categoryRowsFor(zoomScope, zoomCategories, "units"), [categoryRowsFor, zoomScope, zoomCategories]);
@@ -213,10 +215,20 @@ export default function FacturacionJuntaDashboard() {
     for (const row of data?.rooms ?? []) if (row.room === activeRoom) totals.set(row.category, (totals.get(row.category) ?? 0) + row.sales);
     return Array.from(totals.entries()).sort((a, b) => b[1] - a[1]).map(([category]) => category);
   }, [data, activeRoom]);
-  const roomCategoryRows = useMemo((): ChartRow[] => (data?.months ?? []).map((month) => ({
-    mes: shortMonth(month),
-    ...Object.fromEntries(roomCategories.map((category) => [category, (data?.rooms ?? []).filter((row) => row.room === activeRoom && row.month === month && row.category === category).reduce((sum, row) => sum + row.sales, 0)])),
-  })), [data, activeRoom, roomCategories]);
+  // Tabla de F7: todas las categorías de la sala por mes.
+  const roomCategoryTable = useMemo(() => roomCategories.map((category) => {
+    const values = (data?.months ?? []).map((month) => (data?.rooms ?? []).filter((row) => row.room === activeRoom && row.month === month && row.category === category).reduce((sum, row) => sum + row.sales, 0));
+    return { category, values, total: values.reduce((sum, value) => sum + value, 0) };
+  }), [data, activeRoom, roomCategories]);
+  const roomSeries = useMemo(() => (roomCategories.length > roomTopCategories + 1 ? [...roomCategories.slice(0, roomTopCategories), "Otras"] : roomCategories), [roomCategories]);
+  const roomCategoryRows = useMemo((): ChartRow[] => (data?.months ?? []).map((month, monthIndex) => {
+    const row: ChartRow = { mes: shortMonth(month) };
+    for (const item of roomCategoryTable) {
+      const key = roomSeries.includes(item.category) ? item.category : "Otras";
+      row[key] = (Number(row[key]) || 0) + item.values[monthIndex];
+    }
+    return row;
+  }), [data, roomCategoryTable, roomSeries]);
 
   // F8: total de cada sala por mes, con todas las categorías.
   const roomTotals = useMemo(() => (data?.months ?? []).map((month) => ({
@@ -317,50 +329,50 @@ export default function FacturacionJuntaDashboard() {
       {data.summary.bySubgroup.map((item) => <MetricCard key={item.subgroup} label={item.subgroup === "Firplak Home" ? "Salas (Firplak Home)" : "E-commerce"} value={formatCompactCurrency(item.sales)} detail={comparisonDetail(item, compareYear)} icon={item.subgroup === "Firplak Home" ? Store : ShoppingCart} />)}
     </>}</div>
 
-    <Panel kicker="F1 · CRECIMIENTO" title={`Venta ${year} vs. ${compareYear} por mes`} description="Barras con la venta neta de cada año y línea con la variación del mes: verde si crece, rojo si cae.">
-      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !monthRows.length ? <Empty text="No hay meses para los filtros seleccionados." /> : <ChartFrame label="Venta por mes frente al año anterior" minWidth={width(monthRows.length, 72)}>
-        <ComposedChart data={monthRows} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
-          <CartesianGrid vertical={false} stroke={chartColors.grid} />
-          <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
-          <YAxis yAxisId="money" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={84} />
-          <YAxis yAxisId="pct" orientation="right" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={percentLabel} width={56} />
-          <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number, name: string) => (name === "Variación" ? signedPercent(value) : formatCompactCurrency(value))} />
-          <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-          <ReferenceLine yAxisId="pct" y={0} stroke={chartColors.grid} />
-          <Bar yAxisId="money" dataKey="previousSales" name={String(compareYear)} fill={chartOtherColor} isAnimationActive={false} />
-          <Bar yAxisId="money" dataKey="sales" name={String(year)} fill={chartColors.primary} isAnimationActive={false}><LabelList dataKey="sales" position="top" formatter={moneyLabel} fontSize={10} fill={chartColors.axis} /></Bar>
-          <Line yAxisId="pct" dataKey="variation" name="Variación" stroke={chartColors.axis} strokeWidth={1.5} strokeDasharray="4 3" dot={({ key, ...point }: PointProps & { key?: string }) => <VariationDot key={key} {...point} />} activeDot={false} isAnimationActive={false}><LabelList dataKey="variation" content={(props: LabelProps) => <VariationLabel {...props} />} /></Line>
-        </ComposedChart>
-      </ChartFrame>}
+    <Panel kicker="F1 · CRECIMIENTO" title={`Venta ${year} vs. ${compareYear} por mes`} description={`Venta neta de cada mes. Debajo, la variación frente a ${compareYear}: verde si crece, rojo si cae.`}>
+      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !monthRows.length ? <Empty text="No hay meses para los filtros seleccionados." /> : <>
+        <ChartFrame label="Venta por mes frente al año anterior" minWidth={width(monthRows.length, 72)}>
+          <BarChart data={monthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
+            <CartesianGrid vertical={false} stroke={chartColors.grid} />
+            <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
+            <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} />
+            <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
+            <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+            <Bar dataKey="previousSales" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false} />
+            <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="sales" content={BarMoneyLabel} /></Bar>
+          </BarChart>
+        </ChartFrame>
+        <SignStrip rows={monthRows} xKey="mes" valueKey="variation" label={`Variación vs. ${compareYear}`} baselineLabel={`vs. ${compareYear}`} minWidth={width(monthRows.length, 72)} format={(value) => signedPercent(value)} />
+      </>}
     </Panel>
 
-    <Panel kicker="F2 · PRESUPUESTO" title={`Venta vs. presupuesto ${year ?? ""}`} description="Columnas con la venta y el presupuesto de cada mes y línea con el cumplimiento.">
-      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !data?.budgetLoaded ? <Empty text="El presupuesto aún no está cargado en SQL Server (tabla Presupuesto_canal_propio)." /> : <ChartFrame label="Venta frente a presupuesto por mes" minWidth={width(monthRows.length, 72)}>
-        <ComposedChart data={monthRows} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
-          <CartesianGrid vertical={false} stroke={chartColors.grid} />
-          <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
-          <YAxis yAxisId="money" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={84} />
-          <YAxis yAxisId="pct" orientation="right" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={percentLabel} width={56} />
-          <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number, name: string) => (name === "Cumplimiento" ? formatPercent(value) : formatCompactCurrency(value))} />
-          <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-          <ReferenceLine yAxisId="pct" y={1} stroke={chartColors.danger} strokeDasharray="4 4" />
-          <Bar yAxisId="money" dataKey="sales" name="Venta" fill={chartColors.primary} isAnimationActive={false} />
-          <Bar yAxisId="money" dataKey="budget" name="Presupuesto" fill={chartOtherColor} isAnimationActive={false} />
-          <Line yAxisId="pct" dataKey="compliance" name="Cumplimiento" stroke={chartColors.delivery} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}><LabelList dataKey="compliance" position="top" formatter={percentLabel} fontSize={10} fill={chartColors.delivery} /></Line>
-        </ComposedChart>
-      </ChartFrame>}
+    <Panel kicker="F2 · PRESUPUESTO" title={`Venta vs. presupuesto ${year ?? ""}`} description={`Venta y presupuesto de cada mes. Debajo, el cumplimiento: verde si llega al 100 %, rojo si no.${data && data.budgetProration.factor < 1 ? ` El presupuesto de ${formatMonthName(data.budgetProration.month).toLowerCase()} va prorrateado al día ${data.budgetProration.day} de ${data.budgetProration.daysInMonth}.` : ""}`}>
+      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !data?.budgetLoaded ? <Empty text="El presupuesto aún no está cargado en SQL Server (tabla Presupuesto_canal_propio)." /> : <>
+        <ChartFrame label="Venta frente a presupuesto por mes" minWidth={width(monthRows.length, 72)}>
+          <BarChart data={monthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
+            <CartesianGrid vertical={false} stroke={chartColors.grid} />
+            <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
+            <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} />
+            <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
+            <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+            <Bar dataKey="sales" name="Venta" fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="sales" content={BarMoneyLabel} /></Bar>
+            <Bar dataKey="budget" name="Presupuesto" fill={compareFill} radius={barRadius} isAnimationActive={false} />
+          </BarChart>
+        </ChartFrame>
+        <SignStrip rows={monthRows} xKey="mes" valueKey="complianceGap" labelKey="compliance" label="Cumplimiento del presupuesto" baselineLabel="Meta 100 %" minWidth={width(monthRows.length, 72)} format={(value) => formatPercent(value)} />
+      </>}
     </Panel>
 
     <Panel kicker="TICKET PROMEDIO" title={`Ticket promedio por mes, ${year ?? ""} vs. ${compareYear}`} description="Venta neta del mes dividida entre los clientes distintos facturados ese mes. Un cliente que solo tiene notas crédito no cuenta.">
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !monthRows.length ? <Empty text="No hay meses para los filtros seleccionados." /> : <ChartFrame label="Ticket promedio por mes frente al año anterior" minWidth={width(monthRows.length, 72)}>
-        <BarChart data={monthRows} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
+        <BarChart data={monthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
           <CartesianGrid vertical={false} stroke={chartColors.grid} />
           <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
-          <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={84} />
+          <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} />
           <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
           <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-          <Bar dataKey="previousTicket" name={String(compareYear)} fill={chartOtherColor} isAnimationActive={false} />
-          <Bar dataKey="ticket" name={String(year)} fill={chartColors.primary} isAnimationActive={false}><LabelList dataKey="ticket" position="top" formatter={moneyLabel} fontSize={10} fill={chartColors.axis} /></Bar>
+          <Bar dataKey="previousTicket" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false} />
+          <Bar dataKey="ticket" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="ticket" content={BarMoneyLabel} /></Bar>
         </BarChart>
       </ChartFrame>}
     </Panel>
@@ -369,18 +381,22 @@ export default function FacturacionJuntaDashboard() {
       <div className="junta-scroll-list"><ShareList items={group.items} emptyText="Sin ventas en el periodo." shareLabel="de la venta" /></div>
     </Panel>) : !loading && <Panel kicker="F4 · ASESORES" title="Ranking de asesores" description="Venta neta de cada asesor en el periodo."><Empty text="No hay ventas para los filtros seleccionados." /></Panel>}</div>
 
-    <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes ${year ?? ""}`} description="Una columna por categoría en cada mes. Las categorías se eligen en el filtro y quedan fijas hasta que se cambien.">
+    <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Las categorías se eligen en el filtro y quedan fijas hasta que se cambien.">
       <ScopeTabs label="Subgrupo de F5" value={categoryScope} onChange={setCategoryScope} />
-      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !categoryNames.length ? <Empty text="No hay ventas de las categorías elegidas." /> : <ChartFrame label="Venta por categoría y mes" minWidth={width(categoryRows.length * categoryNames.length, 26)} tall>
-        <BarChart data={categoryRows} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="14%">
-          <CartesianGrid vertical={false} stroke={chartColors.grid} />
-          <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
-          <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={84} />
-          <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
-          <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-          {categoryNames.map((category, index) => <Bar key={category} dataKey={category} fill={colorAt(index)} isAnimationActive={false}><LabelList dataKey={category} position="top" formatter={moneyLabel} fontSize={9} fill={chartColors.axis} angle={-90} offset={18} /></Bar>)}
-        </BarChart>
-      </ChartFrame>}
+      <div className="junta-legend" aria-hidden="true"><span><i style={{ background: compareFill }} />{compareYear}</span><span><i style={{ background: currentFill }} />{year}</span></div>
+      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !categoryPanels.length ? <Empty text="No hay ventas de las categorías elegidas." /> : <div className="junta-multiples">{categoryPanels.map((panel) => <figure key={panel.category} className="junta-multiple">
+        <figcaption><strong>{panel.category}</strong><span>{formatCompactCurrency(panel.sales)} · {signedPercent(panel.variation)} vs. {compareYear}</span></figcaption>
+        <div className="junta-multiple-chart" role="img" aria-label={`Venta de ${panel.category} por mes`}><ResponsiveContainer width="100%" height="100%">
+          <BarChart data={panel.rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="20%" barGap={1}>
+            <CartesianGrid vertical={false} stroke={chartColors.grid} />
+            <XAxis dataKey="mes" tick={{ ...axisTick, fontSize: 10 }} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} />
+            <YAxis tick={{ ...axisTick, fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={money} width={64} />
+            <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
+            <Bar dataKey="previousSales" name={String(compareYear)} fill={compareFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          </BarChart>
+        </ResponsiveContainer></div>
+      </figure>)}</div>}
     </Panel>
 
     <Panel kicker="F6 · HIDROMASAJES" title="Indoor y outdoor por mes" description="Tendencia de las dos categorías de hidromasajes en pesos y en unidades vendidas, del canal completo, solo salas o solo e-commerce.">
@@ -391,9 +407,14 @@ export default function FacturacionJuntaDashboard() {
       </div>}
     </Panel>
 
-    {showRooms && <Panel kicker="F7 · SALAS" title={`Venta por sala y categoría ${year ?? ""}`} description="Todas las categorías de la sala elegida, mes a mes, de mayor a menor venta.">
+    {showRooms && <Panel kicker="F7 · SALAS" title={`Venta por sala y categoría ${year ?? ""}`} description={`Las ${roomTopCategories} categorías de mayor venta de la sala elegida y el resto en «Otras». La tabla trae todas las categorías.`}>
       {roomNames.length > 0 && <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Sala">{roomNames.map((name) => <button key={name} type="button" role="tab" aria-selected={activeRoom === name} className={activeRoom === name ? "active" : ""} onClick={() => setRoom(name)}>{name}</button>)}</div>}
-      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !roomNames.length ? <Empty text="No hay ventas de salas para los filtros seleccionados." /> : <TrendChart label={`Venta por categoría en la sala ${activeRoom}`} rows={roomCategoryRows} series={roomCategories} minWidth={width(roomCategoryRows.length, 64)} />}
+      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !roomNames.length ? <Empty text="No hay ventas de salas para los filtros seleccionados." /> : <>
+        <TrendChart label={`Venta por categoría en la sala ${activeRoom}`} rows={roomCategoryRows} series={roomSeries} minWidth={width(roomCategoryRows.length, 64)} />
+        <div className="billing-table-scroll junta-room-table"><table className="billing-data-table"><thead><tr><th>Categoría</th>{(data?.months ?? []).map((month) => <th key={month} className="align-right">{shortMonth(month)}</th>)}<th className="align-right">Total</th></tr></thead><tbody>
+          {roomCategoryTable.map((item) => <tr key={item.category}><td>{item.category}</td>{item.values.map((value, index) => <td key={index} className="align-right number-cell">{formatCompactCurrency(value)}</td>)}<td className="align-right number-cell"><strong>{formatCompactCurrency(item.total)}</strong></td></tr>)}
+        </tbody></table></div>
+      </>}
     </Panel>}
 
     {showRooms && <Panel kicker="F8 · SALAS" title={`Venta total por sala y mes ${year ?? ""}`} description="Todas las categorías. La tabla repite las cifras con el total de cada sala y de cada mes.">

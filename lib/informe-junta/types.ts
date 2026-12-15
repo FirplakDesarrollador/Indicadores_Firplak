@@ -105,6 +105,8 @@ export type JuntaBillingPayload = {
     defaultCategories: string[];
   };
   budgetLoaded: boolean;
+  // El presupuesto del mes en curso viene prorrateado por días (factor = día / días del mes; 1 si el mes está completo).
+  budgetProration: { month: number; day: number; daysInMonth: number; factor: number };
   source: "sql-server";
   updatedAt: string;
 };
