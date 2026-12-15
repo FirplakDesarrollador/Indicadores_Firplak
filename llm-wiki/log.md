@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-15] fix | Informe de junta: hoja 2 sin variables del CRM en el despliegue
+
+- El portal desplegado mostraba "No fue posible consultar el CRM en Supabase": `SUPABASE_COMERCIAL_URL` y `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` solo estaban en `.env.local`. El servicio funciona en local (3 789 ganadas). Las rutas `/api/informe-junta/colocacion` y `/creadas` ahora responden 503 con el nombre de las variables que faltan. `pendiente`: configurarlas en el despliegue.
+
 ## [2026-12-15] ops | Informe de junta: API desplegada y presupuesto prorrateado
 
 - El desarrollador desplegó `reporting-api-dist-main-20261215.zip` (`main` con #17 del informe de junta y #18 del consolidado comercial). Prueba contra la API desplegada: informe de junta 200 en unos 2 s (octubre 715,3 M contra 795,3 M de presupuesto; categorías de D9; unidades en F6), consolidado con ofertas iguales con y sin filtro de fecha (124,6 M), liberación 200.

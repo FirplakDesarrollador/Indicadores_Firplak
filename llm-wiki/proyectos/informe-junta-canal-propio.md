@@ -212,6 +212,7 @@ E-commerce va casi todo en `GV-SOPTE` (5 873,1 M), así que no tiene sala.
 - Prueba con datos reales: 2025 a 2026 sin filtros dan 3 769 ganadas, 17 149 perdidas y ticket de 2,61 M. El Pareto deja 6 razones (81,1 %). 13 693 cerradas no tienen fecha válida (H7). Responde en unos 4 s.
 - `tsc`, lint y build sin errores. Revisión visual con sesión `pendiente`.
 - Permiso `informe-junta-canal-propio` asignado en `/admin/permisos` por el desarrollador (2026-12-14).
+- **Despliegue del portal:** la hoja 2 necesita `SUPABASE_COMERCIAL_URL` y `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` en las variables del despliegue (no solo en `.env.local`). El 2026-12-15 el portal desplegado respondía "No fue posible consultar el CRM" porque faltaban; el servicio funcionaba en local con las mismas variables. Desde entonces la ruta responde 503 con el nombre de las variables (`CrmConfigError` en [`lib/informe-junta/supabase.ts`](../../lib/informe-junta/supabase.ts)). `pendiente`: que el desarrollador las configure y redespliegue.
 
 ### Correcciones de la solicitante (chat de Teams, 2026-12-14)
 
