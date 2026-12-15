@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-14] feat | Consolidado comercial: ofertas sin filtro de periodo
+
+- Decisión 20 en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md#ofertas-sin-filtro-de-periodo-2026-12-14): con el filtro de periodo encendido, las ofertas ya no se filtran por fecha de cierre; salen todas las abiertas con los demás filtros. OV y tránsito siguen igual. API en `reporting-api` (rama `proyecto/consolidado-ofertas-periodo`) y textos del portal. `pendiente`: despliegue de la API.
+
 ## [2026-12-14] feat | Informe de junta: categorías de la solicitante, exportar y tabla de ganadas por asesor
 
 - Respuestas de la solicitante registradas como D9 (categorías por familia; indoor y outdoor por grupo de artículo multipersonal), D10 (variación verde o roja) y D11 (exportar con selección de gráficas) en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md).
