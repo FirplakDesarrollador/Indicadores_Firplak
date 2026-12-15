@@ -1,8 +1,17 @@
 # Registro de mantenimiento
 
+## [2026-12-15] ops | Informe de junta: API desplegada y presupuesto prorrateado
+
+- El desarrollador desplegó `reporting-api-dist-main-20261215.zip` (`main` con #17 del informe de junta y #18 del consolidado comercial). Prueba contra la API desplegada: informe de junta 200 en unos 2 s (octubre 715,3 M contra 795,3 M de presupuesto; categorías de D9; unidades en F6), consolidado con ofertas iguales con y sin filtro de fecha (124,6 M), liberación 200.
+- D16 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): presupuesto del mes en curso prorrateado por días. `reporting-api` rama `proyecto/informe-junta-canal-propio`, 27 de 27 pruebas; requiere desplegar de nuevo.
+
 ## [2026-12-14] feat | Consolidado comercial: ofertas sin filtro de periodo
 
 - Decisión 20 en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md#ofertas-sin-filtro-de-periodo-2026-12-14): con el filtro de periodo encendido, las ofertas ya no se filtran por fecha de cierre; salen todas las abiertas con los demás filtros. OV y tránsito siguen igual. API en `reporting-api` (rama `proyecto/consolidado-ofertas-periodo`) y textos del portal. `pendiente`: despliegue de la API.
+
+## [2026-12-14] fix | Informe de junta: colores corporativos y un solo eje por gráfica
+
+- D15 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): paleta de series del manual (sección 8) en lugar de colores de estado; variación de F1 y cumplimiento de F2 en franjas aparte; F5 en gráficas pequeñas; F7, C1 y C4 con máximo 4 series más «Otras»; C5 sin doble eje. El validador de paleta de la guía de visualización marca la paleta corporativa como casi gris (los tonos 4 y 5 se distinguen poco); se compensa con pocas series, leyenda, rótulos directos y trazos distintos. `tsc` y lint sin errores; revisión visual `pendiente`.
 
 ## [2026-12-14] feat | Informe de junta: categorías de la solicitante, exportar y tabla de ganadas por asesor
 

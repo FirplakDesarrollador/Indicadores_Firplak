@@ -7,7 +7,8 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
 import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
-import { chartColors, chartOtherColor, chartSeriesColors, chartTooltipStyle } from "@/lib/brand";
+import { chartColors, chartLabelInk, chartOtherColor, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
+import { chartText } from "@/components/informe-junta/charts";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatMonthName, formatNumber, formatPercent } from "@/lib/dashboard/format";
 import { juntaNavigation } from "@/lib/dashboard/navigation";
@@ -81,7 +82,10 @@ async function fetchColocacion(params: URLSearchParams) {
 }
 
 // El año en curso en navy; los anteriores en tonos más suaves.
-const previousYearColors = [chartColors.secondary, chartOtherColor, chartColors.delivery, "#5A6B6D"];
+// Orden del manual: el año más reciente en navy y los anteriores en sage, navy al 45 % y sage al 45 %.
+const previousYearColors = chartSeriesColors.slice(1);
+// C1: máximo 4 razones con color propio; el resto suma «Otras razones» (sección 8 del manual).
+const maxReasonSeries = 4;
 function yearColor(index: number, total: number) {
   return index === total - 1 ? chartColors.primary : previousYearColors[(total - 2 - index) % previousYearColors.length];
 }
@@ -92,12 +96,14 @@ const ticketLabel = (value: unknown) => (typeof value === "number" && value > 0 
 
 // C1: cantidad dentro de cada tramo de la barra apilada, si cabe (revisión del 2026-12-14).
 type SegmentProps = { x?: number | string; y?: number | string; width?: number | string; height?: number | string; value?: unknown };
-function SegmentLabel({ x, y, width, height, value }: SegmentProps) {
+// Texto blanco sobre navy y sage; navy oscuro sobre los tonos claros (navy y sage al 45 %, gris de «Otras»).
+function SegmentLabel({ x, y, width, height, value, ink }: SegmentProps & { ink: string }) {
   const h = Number(height);
   const w = Number(width);
   if (typeof value !== "number" || value <= 0 || !Number.isFinite(h) || h < 14 || w < 18) return null;
-  return <text x={Number(x) + w / 2} y={Number(y) + h / 2} textAnchor="middle" dominantBaseline="central" fontSize={10} fontWeight={600} fill={chartColors.surface}>{formatNumber(value)}</text>;
+  return <text x={Number(x) + w / 2} y={Number(y) + h / 2} textAnchor="middle" dominantBaseline="central" fontSize={10} fontWeight={600} fill={ink}>{formatNumber(value)}</text>;
 }
+const segmentInk = (index: number) => (index < 2 ? chartLabelInk.onDark : chartLabelInk.onLight);
 
 function ChartSkeleton() {
   return <div className="junta-chart-skeleton billing-skeleton" />;
@@ -116,6 +122,7 @@ export default function ColocacionDashboard() {
   const [restored, setRestored] = useState(false);
   const [tableMonths, setTableMonths] = useState<string[]>([]);
   const [closeGrouping, setCloseGrouping] = useState<"semana" | "mes">("semana");
+  const [closeMeasure, setCloseMeasure] = useState<"valor" | "ganadas">("valor");
   const [creadasRange, setCreadasRange] = useState<CreadasRange | null>(null);
   const [creadas, setCreadas] = useState<CreadasPayload | null>(null);
   const [creadasLoading, setCreadasLoading] = useState(true);
@@ -210,13 +217,14 @@ export default function ColocacionDashboard() {
   const changeMedio = (medio: MedioFiltro) => setDraftFilters((current) => ({ ...current, medio, asesor: [] }));
 
   const summary = data?.summary;
-  const reasonSeries = data?.razones.enGrafica ?? [];
-  const hasOtherReasons = Boolean(data?.razones.porMes.some((row) => row.otras > 0));
+  // Las razones del Pareto (o del filtro) que pasen de 4 se suman a «Otras razones».
+  const reasonSeries = (data?.razones.enGrafica ?? []).slice(0, maxReasonSeries);
   const reasonRows = useMemo(() => (data?.razones.porMes ?? []).map((row) => ({
     mes: monthLabel(row.mes),
-    ...Object.fromEntries(row.valores.map((value, index) => [`r${index}`, value])),
-    otras: row.otras,
+    ...Object.fromEntries(row.valores.slice(0, maxReasonSeries).map((value, index) => [`r${index}`, value])),
+    otras: row.otras + row.valores.slice(maxReasonSeries).reduce((sum, value) => sum + value, 0),
   })), [data]);
+  const hasOtherReasons = reasonRows.some((row) => row.otras > 0);
   const resultRows = useMemo(() => (data?.ganadasPerdidas ?? []).map((row) => ({ ...row, mes: monthLabel(row.mes) })), [data]);
   const ticketYears = data?.ticket.anios ?? [];
   const ticketRows = useMemo(() => (data?.ticket.porMes ?? []).map((row) => ({
@@ -238,7 +246,7 @@ export default function ColocacionDashboard() {
 
   // C4: una línea por medio (o solo la del medio elegido) y el total.
   const creadasSeries: Array<{ key: "total" | Medio; name: string; color: string }> = appliedFilters.medio === "todos"
-    ? [{ key: "total", name: "Total", color: chartColors.primary }, { key: "Online", name: "Digital", color: chartColors.secondary }, { key: "Fisico", name: "Físico", color: chartColors.delivery }, { key: "Otros", name: "Otros", color: chartOtherColor }]
+    ? [{ key: "total", name: "Total", color: chartSeriesColors[0] }, { key: "Online", name: "Digital", color: chartSeriesColors[1] }, { key: "Fisico", name: "Físico", color: chartSeriesColors[2] }, { key: "Otros", name: "Otros", color: chartSeriesColors[3] }]
     : [{ key: "total", name: medioTabs.find((tab) => tab.value === appliedFilters.medio)?.label ?? "Total", color: chartColors.primary }];
   const creadasRows = useMemo(() => (creadas?.puntos ?? []).map((row) => ({ ...row, periodo: creadasLabel(row.clave, row.desde, creadas?.agrupar ?? "semana") })), [creadas]);
 
@@ -326,15 +334,15 @@ export default function ColocacionDashboard() {
       <MetricCard label="Ticket promedio" value={summary?.ticketPromedio != null ? formatCompactCurrency(summary.ticketPromedio) : "—"} detail="Valor ganado / cerradas ganadas" icon={ReceiptText} />
     </>}</div>
 
-    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C1 · RAZONES DE CIERRE</span><h2>Razones de cierre por mes de cierre</h2><p>{data?.razones.criterio === "filtro" ? "Razones elegidas en el filtro." : "Razones que suman el 80 % de las perdidas del periodo; el resto va en «Otras razones»."} Cantidad de oportunidades cerradas perdidas.</p></div></div>
+    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C1 · RAZONES DE CIERRE</span><h2>Razones de cierre por mes de cierre</h2><p>{data?.razones.criterio === "filtro" ? "Razones elegidas en el filtro." : "Las razones que más pesan en el 80 % de las perdidas (hasta 4); el resto va en «Otras razones». La tabla trae todas."} Cantidad de oportunidades cerradas perdidas.</p></div></div>
       {loading && !data ? <ChartSkeleton /> : !reasonSeries.length ? <EmptyChart text="No hay oportunidades perdidas para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart junta-chart-tall" style={{ minWidth: periodWidth }} role="img" aria-label="Razones de cierre por mes de cierre"><ResponsiveContainer width="100%" height="100%"><BarChart data={reasonRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
         <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatNumber(value)} width={56} />
         <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatNumber(value)} />
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        {reasonSeries.map((razon, index) => <Bar key={razon} dataKey={`r${index}`} name={razon} stackId="razones" fill={chartSeriesColors[index % chartSeriesColors.length]} isAnimationActive={false}><LabelList dataKey={`r${index}`} content={(props: SegmentProps) => <SegmentLabel {...props} />} /></Bar>)}
-        {hasOtherReasons && <Bar dataKey="otras" name="Otras razones" stackId="razones" fill={chartOtherColor} isAnimationActive={false}><LabelList dataKey="otras" content={(props: SegmentProps) => <SegmentLabel {...props} />} /></Bar>}
+        {reasonSeries.map((razon, index) => <Bar key={razon} dataKey={`r${index}`} name={razon} stackId="razones" fill={chartSeriesColors[index]} stroke={chartColors.surface} strokeWidth={1} isAnimationActive={false}><LabelList dataKey={`r${index}`} content={(props: SegmentProps) => <SegmentLabel {...props} ink={segmentInk(index)} />} /></Bar>)}
+        {hasOtherReasons && <Bar dataKey="otras" name="Otras razones" stackId="razones" fill={chartOtherColor} stroke={chartColors.surface} strokeWidth={1} isAnimationActive={false}><LabelList dataKey="otras" content={(props: SegmentProps) => <SegmentLabel {...props} ink={chartLabelInk.onLight} />} /></Bar>}
       </BarChart></ResponsiveContainer></div></div>}
       {data && data.razones.pareto.length > 0 && <div className="billing-table-scroll junta-pareto-table"><table className="billing-data-table"><thead><tr><th>Razón de cierre</th><th className="align-right">Perdidas</th><th className="align-right">Participación</th><th className="align-right">Acumulado</th></tr></thead><tbody>
         {data.razones.pareto.map((item) => <tr key={item.razon} className={chartSet.has(item.razon) ? "junta-in-chart" : ""}><td>{item.razon}</td><td className="align-right number-cell">{formatNumber(item.perdidas)}</td><td className="align-right number-cell">{formatPercent(item.participacion)}</td><td className="align-right number-cell">{formatPercent(item.acumulado)}</td></tr>)}
@@ -348,22 +356,21 @@ export default function ColocacionDashboard() {
         <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatNumber(value)} width={56} />
         <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatNumber(value)} />
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        <Bar dataKey="ganadas" name="Cerradas ganadas" fill={chartColors.primary} isAnimationActive={false}><LabelList dataKey="ganadas" position="top" formatter={countLabel} fontSize={11} fill={chartColors.axis} /></Bar>
-        <Bar dataKey="perdidas" name="Cerradas perdidas" fill={chartColors.secondary} isAnimationActive={false}><LabelList dataKey="perdidas" position="top" formatter={countLabel} fontSize={11} fill={chartColors.axis} /></Bar>
+        <Bar dataKey="ganadas" name="Cerradas ganadas" fill={chartColors.primary} isAnimationActive={false}><LabelList dataKey="ganadas" position="top" formatter={countLabel} fontSize={11} fill={chartText} /></Bar>
+        <Bar dataKey="perdidas" name="Cerradas perdidas" fill={chartColors.secondary} isAnimationActive={false}><LabelList dataKey="perdidas" position="top" formatter={countLabel} fontSize={11} fill={chartText} /></Bar>
       </BarChart></ResponsiveContainer></div></div>}
     </section>
 
-    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C5 · COLOCADO</span><h2>Cerradas ganadas por {closeGrouping === "semana" ? "semana" : "mes"} de cierre</h2><p>Valor colocado (línea continua, eje izquierdo) y cantidad de cerradas ganadas (línea punteada, eje derecho). Responde a los filtros de medio, asesor, año, mes y semana de la hoja.</p></div></div>
-      <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Agrupar C5">{(["semana", "mes"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={closeGrouping === value} className={closeGrouping === value ? "active" : ""} onClick={() => setCloseGrouping(value)}>{value === "semana" ? "Por semana" : "Por mes"}</button>)}</div>
+    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C5 · COLOCADO</span><h2>Cerradas ganadas por {closeGrouping === "semana" ? "semana" : "mes"} de cierre</h2><p>{closeMeasure === "valor" ? "Valor colocado de las cerradas ganadas." : "Cantidad de cerradas ganadas."} Responde a los filtros de medio, asesor, año, mes y semana de la hoja.</p></div></div>
+      <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Agrupar C5">{(["semana", "mes"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={closeGrouping === value} className={closeGrouping === value ? "active" : ""} onClick={() => setCloseGrouping(value)}>{value === "semana" ? "Por semana" : "Por mes"}</button>)}
+        <span className="junta-tab-separator" aria-hidden="true" />
+        {(["valor", "ganadas"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={closeMeasure === value} className={closeMeasure === value ? "active" : ""} onClick={() => setCloseMeasure(value)}>{value === "valor" ? "Valor" : "Cantidad"}</button>)}</div>
       {loading && !data ? <ChartSkeleton /> : !closeRows.length ? <EmptyChart text="No hay cerradas ganadas para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, closeRows.length * (closeGrouping === "semana" ? 44 : 64)) }} role="img" aria-label="Cerradas ganadas por periodo de cierre"><ResponsiveContainer width="100%" height="100%"><LineChart data={closeRows} margin={{ top: 24, right: 8, left: 0, bottom: closeGrouping === "semana" ? 24 : 0 }}>
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="periodo" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} angle={closeGrouping === "semana" ? -40 : 0} textAnchor={closeGrouping === "semana" ? "end" : "middle"} height={closeGrouping === "semana" ? 56 : 30} />
-        <YAxis yAxisId="valor" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatCompactCurrency(value)} width={84} />
-        <YAxis yAxisId="ganadas" orientation="right" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatNumber(value)} width={48} />
-        <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number, name: string) => (name === "Valor ganado" ? formatCompactCurrency(value) : formatNumber(value))} />
-        <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        <Line yAxisId="valor" dataKey="valor" name="Valor ganado" stroke={chartColors.primary} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}>{closeLabelled && <LabelList dataKey="valor" position="top" formatter={ticketLabel} fontSize={10} fill={chartColors.axis} />}</Line>
-        <Line yAxisId="ganadas" dataKey="ganadas" name="Cerradas ganadas" stroke={chartColors.delivery} strokeWidth={1.5} strokeDasharray="4 3" dot={{ r: 2 }} isAnimationActive={false}>{closeLabelled && <LabelList dataKey="ganadas" position="bottom" formatter={countLabel} fontSize={10} fill={chartColors.delivery} />}</Line>
+        <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => (closeMeasure === "valor" ? formatCompactCurrency(value) : formatNumber(value))} width={closeMeasure === "valor" ? 84 : 56} />
+        <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => (closeMeasure === "valor" ? formatCompactCurrency(value) : formatNumber(value))} />
+        <Line dataKey={closeMeasure} name={closeMeasure === "valor" ? "Valor ganado" : "Cerradas ganadas"} stroke={chartColors.primary} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}>{closeLabelled && <LabelList dataKey={closeMeasure} position="top" formatter={closeMeasure === "valor" ? ticketLabel : countLabel} fontSize={11} fill={chartText} />}</Line>
       </LineChart></ResponsiveContainer></div></div>}
     </section>
 
@@ -385,7 +392,7 @@ export default function ColocacionDashboard() {
         <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatCompactCurrency(value)} width={84} />
         <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        {ticketYears.map((year, index) => <Bar key={year} dataKey={`y${index}`} name={String(year)} fill={yearColor(index, ticketYears.length)} isAnimationActive={false}><LabelList dataKey={`y${index}`} position="top" formatter={ticketLabel} fontSize={10} fill={chartColors.axis} /></Bar>)}
+        {ticketYears.map((year, index) => <Bar key={year} dataKey={`y${index}`} name={String(year)} fill={yearColor(index, ticketYears.length)} isAnimationActive={false}><LabelList dataKey={`y${index}`} position="top" formatter={ticketLabel} fontSize={10} fill={chartText} /></Bar>)}
       </BarChart></ResponsiveContainer></div></div>}
     </section>
 
@@ -402,7 +409,7 @@ export default function ColocacionDashboard() {
         <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatNumber(value)} width={56} />
         <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatNumber(value)} />
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        {creadasSeries.map((series) => <Line key={series.key} dataKey={series.key} name={series.name} stroke={series.color} strokeWidth={series.key === "total" ? 2.5 : 1.5} dot={creadasRows.length <= 40 ? { r: 2.5 } : false} isAnimationActive={false}>{series.key === "total" && creadasRows.length <= 20 && <LabelList dataKey="total" position="top" formatter={countLabel} fontSize={10} fill={chartColors.axis} />}</Line>)}
+        {creadasSeries.map((series, index) => <Line key={series.key} dataKey={series.key} name={series.name} stroke={series.color} strokeDasharray={chartSeriesDashes[index]} strokeWidth={2} dot={creadasRows.length <= 40 ? { r: 2.5, strokeDasharray: "" } : false} isAnimationActive={false}>{series.key === "total" && creadasRows.length <= 20 && <LabelList dataKey="total" position="top" formatter={countLabel} fontSize={11} fill={chartText} />}</Line>)}
       </LineChart></ResponsiveContainer></div></div>}
     </section>
 

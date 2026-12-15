@@ -71,3 +71,29 @@
 /* F6: pesos y unidades lado a lado. */
 .junta-subtitle { color: var(--color-text-strong); font-size: .875rem; font-weight: 600; margin: var(--space-4) 0 0; }
 .junta-f6 .junta-chart-scroll { margin-top: var(--space-2); }
+
+/* Franja de signo bajo F1 y F2: alineada mes a mes con la gráfica de arriba (mismo ancho mínimo y mismo eje Y). */
+.junta-strip-scroll { margin-top: 0; }
+.junta-strip { height: 110px; width: 100%; }
+
+/* F5: una gráfica pequeña por categoría. */
+.junta-legend { align-items: center; color: var(--color-text); display: flex; flex-wrap: wrap; font-size: .75rem; gap: var(--space-4); margin-top: var(--space-3); }
+.junta-legend span { align-items: center; display: inline-flex; gap: 6px; }
+.junta-legend i { border-radius: 2px; display: inline-block; height: 10px; width: 10px; }
+.junta-multiples { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-top: var(--space-3); }
+.junta-multiple { border: 1px solid var(--color-border); border-radius: var(--radius-sm); margin: 0; min-width: 0; padding: var(--space-3); }
+.junta-multiple figcaption { display: flex; flex-direction: column; gap: 2px; }
+.junta-multiple figcaption strong { color: var(--color-text-strong); font-size: .875rem; }
+.junta-multiple figcaption span { color: var(--color-text-muted); font-size: .75rem; }
+.junta-multiple-chart { height: 180px; margin-top: var(--space-2); width: 100%; }
+
+@media (min-width: 768px) {
+  .junta-multiples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1280px) {
+  .junta-multiples { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* C5: separador entre «Por semana / Por mes» y «Valor / Cantidad». */
+.junta-tab-separator { align-self: stretch; background: var(--color-border); margin: 6px var(--space-2); width: 1px; }
