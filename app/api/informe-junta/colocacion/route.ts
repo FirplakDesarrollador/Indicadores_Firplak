@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getColocacion } from "@/lib/informe-junta/colocacion";
+import { CrmConfigError } from "@/lib/informe-junta/supabase";
 import type { ColocacionQuery, MedioFiltro } from "@/lib/informe-junta/types";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export async function GET(request: NextRequest) {
   try {
     return NextResponse.json(await getColocacion(query), { headers: noStore });
   } catch (error) {
+    if (error instanceof CrmConfigError) return NextResponse.json({ error: error.message }, { status: 503, headers: noStore });
     console.error("No fue posible cargar la colocación del CRM", error);
     return NextResponse.json({ error: "No fue posible consultar el CRM en Supabase." }, { status: 500, headers: noStore });
   }

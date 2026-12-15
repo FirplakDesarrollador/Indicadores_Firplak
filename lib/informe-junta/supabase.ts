@@ -4,11 +4,14 @@ const pageSize = 1000;
 const parallelPages = 6;
 const timeoutMs = 30000;
 
+// Falta de configuración del despliegue: las rutas la devuelven como 503 con el nombre de las variables.
+export class CrmConfigError extends Error {}
+
 function config() {
   const url = (process.env.SUPABASE_COMERCIAL_URL || "").replace(/\/+$/, "");
   const key = process.env.SUPABASE_COMERCIAL_SERVICE_ROLE_KEY || "";
   if (!url || !key) {
-    throw new Error("Faltan SUPABASE_COMERCIAL_URL o SUPABASE_COMERCIAL_SERVICE_ROLE_KEY en las variables de entorno.");
+    throw new CrmConfigError("Faltan las variables SUPABASE_COMERCIAL_URL y SUPABASE_COMERCIAL_SERVICE_ROLE_KEY en el despliegue del portal.");
   }
   return { url, key };
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { defaultCreadasRange, getCreadas } from "@/lib/informe-junta/creadas";
+import { CrmConfigError } from "@/lib/informe-junta/supabase";
 import type { Agrupacion, CreadasQuery, MedioFiltro } from "@/lib/informe-junta/types";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
   try {
     return NextResponse.json(await getCreadas(query), { headers: noStore });
   } catch (error) {
+    if (error instanceof CrmConfigError) return NextResponse.json({ error: error.message }, { status: 503, headers: noStore });
     console.error("No fue posible cargar las oportunidades creadas del CRM", error);
     return NextResponse.json({ error: "No fue posible consultar el CRM en Supabase." }, { status: 500, headers: noStore });
   }
