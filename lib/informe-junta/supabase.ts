@@ -6,6 +6,12 @@ const timeoutMs = 30000;
 
 // Falta de configuración del despliegue: las rutas la devuelven como 503 con el nombre de las variables.
 export class CrmConfigError extends Error {}
+// Supabase rechazó la consulta (401 = clave equivocada, 404 = URL o tabla equivocada…). El mensaje no lleva la clave.
+export class CrmRequestError extends Error {
+  constructor(readonly table: string, readonly status: number, detail: string) {
+    super(`Error consultando ${table} en Supabase (${status}): ${detail}`);
+  }
+}
 
 function config() {
   const url = (process.env.SUPABASE_COMERCIAL_URL || "").replace(/\/+$/, "");
@@ -25,7 +31,7 @@ async function request(table: string, query: string, extra?: Record<string, stri
   });
   if (!response.ok && response.status !== 206) {
     const body = await response.text().catch(() => "");
-    throw new Error(`Error consultando ${table} en Supabase (${response.status}): ${body.slice(0, 200)}`);
+    throw new CrmRequestError(table, response.status, body.slice(0, 200));
   }
   return response;
 }
