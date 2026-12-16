@@ -1,5 +1,16 @@
 # Registro de mantenimiento
 
+## [2026-12-16] ops | Corte horario en Dashboard de gestión (4:00 AM – 7:00 PM)
+
+- Se actualizó en Supabase (`jdtjtkncptwqdhlxmzds`) la función `fn_tomar_corte_diario_planner` para realizar reemplazo atómico (`DELETE` + `INSERT`) solo sobre `v_fecha` (evitando tareas fantasma completadas/reasignadas y manteniendo intactos días anteriores) y el job `corte_diario_planner` (`pg_cron` `5 9-23,0 * * *`, 5 min después de `sync-planner-watchdog`).
+- Se actualizó el indicador del encabezado en `app/components/CargaView.tsx` a `Actualización Horaria • 04:00 AM – 07:00 PM` y la ficha `llm-wiki/wiki/sources/bi-kanban-powerbi.md`.
+
+## [2026-12-02] feat | Capacidad & WIPL por defecto y gráfico diario por prioridad
+
+- Se estableció **Capacidad & WIPL** (`tablero`) como la primera pestaña y vista activa por defecto en `app/components/CargaView.tsx` (con `vencimientoMode` inicial en `hoy_mas_atrasadas`).
+- Se incluyó el campo `priority` desde `fact_planner_corte_diario` en `app/api/carga/route.ts` y `app/components/carga/types.ts`.
+- Se creó `app/components/carga/TareasPorDiaPrioridadChart.tsx` como primer gráfico de **Capacidad & WIPL**: barra inicial acumulada de `Atrasadas` seguida de los próximos días (selector `15`, `30`, `60` días), segmentado por prioridad de Planner (`Urgente`, `Importante`, `Media`, `Baja`), sumando toda la organización cuando no hay filtros de persona/área/plan e ignorando el filtro `Fecha Vencimiento de Tareas`.
+
 ## [2026-11-30] feat | Paridad BI Moldes con App_Moldes
 
 - Índice de indisponibilidad alineado con App_Moldes: unión de días-calendario fuera, incluye `Entregado` y denominador = días del período hasta hoy (`diasPeriodo`). Ver [bi/moldes.md](bi/moldes.md) D5.
