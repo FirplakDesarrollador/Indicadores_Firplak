@@ -13,11 +13,17 @@ export class CrmRequestError extends Error {
   }
 }
 
+// Quita espacios, saltos de línea y comillas que suelen colarse al pegar el valor en Vercel.
+const clean = (value: string | undefined) => (value || "").trim().replace(/^["']+|["']+$/g, "").trim();
+
 function config() {
-  const url = (process.env.SUPABASE_COMERCIAL_URL || "").replace(/\/+$/, "");
-  const key = process.env.SUPABASE_COMERCIAL_SERVICE_ROLE_KEY || "";
+  const url = clean(process.env.SUPABASE_COMERCIAL_URL).replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
+  const key = clean(process.env.SUPABASE_COMERCIAL_SERVICE_ROLE_KEY);
   if (!url || !key) {
     throw new CrmConfigError("Faltan las variables SUPABASE_COMERCIAL_URL y SUPABASE_COMERCIAL_SERVICE_ROLE_KEY en el despliegue del portal.");
+  }
+  if (!/^https:\/\/[^/\s]+$/.test(url)) {
+    throw new CrmConfigError("SUPABASE_COMERCIAL_URL no es válida: debe ser https://<proyecto>.supabase.co, sin rutas.");
   }
   return { url, key };
 }
@@ -66,4 +72,22 @@ export async function fetchAll<T>(table: string, query: string): Promise<T[]> {
 export async function countRows(table: string, filters: string) {
   const response = await request(table, `select=id&limit=1${filters ? `&${filters}` : ""}`, { Prefer: "count=exact" });
   return totalFrom(response.headers.get("content-range")) ?? 0;
+}
+
+// Respuesta de error de las rutas del CRM: dice la causa probable sin exponer la clave.
+export function crmErrorResponse(error: unknown, context: string) {
+  if (error instanceof CrmConfigError) return { status: 503, message: error.message };
+  if (error instanceof CrmRequestError) {
+    const cause = error.status === 401 || error.status === 403
+      ? "revisa SUPABASE_COMERCIAL_SERVICE_ROLE_KEY: debe ser la service_role (JWT que empieza por eyJ) del proyecto Servicios y comercial"
+      : error.status === 404 ? "revisa SUPABASE_COMERCIAL_URL: debe ser la URL del proyecto Servicios y comercial" : "revisa el estado de Supabase";
+    return { status: 502, message: `El CRM en Supabase respondió ${error.status} al consultar ${error.table}: ${cause}.` };
+  }
+  console.error(context, error);
+  const detail = error instanceof Error ? [error.name, error.message, (error.cause as { code?: string } | undefined)?.code].filter(Boolean).join(" · ") : String(error);
+  const timeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+  return {
+    status: timeout ? 504 : 500,
+    message: timeout ? "Supabase no respondió a tiempo. Intenta de nuevo." : `No fue posible consultar el CRM en Supabase (${detail.slice(0, 160)}).`,
+  };
 }

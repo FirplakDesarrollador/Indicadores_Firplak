@@ -42,7 +42,8 @@ export type ColocacionPayload = {
   };
   ganadasPerdidas: Array<{ mes: string; ganadas: number; perdidas: number; valorGanado: number }>;
   // C5: cerradas ganadas por semana ISO de cierre (año ISO). Solo semanas con ganadas.
-  ganadasPorSemana: Array<{ anio: number; semana: number; ganadas: number; valor: number }>;
+  // porMedio separa la semana por medio del asesor, para el selector de canal de C5 (revisión del 2026-12-16).
+  ganadasPorSemana: Array<{ anio: number; semana: number; ganadas: number; valor: number; porMedio: Record<Medio, { ganadas: number; valor: number }> }>;
   // Cerradas ganadas de cada mes de cierre por asesor, con su medio (revisión del 2026-12-14). Solo meses con ganadas.
   asesoresPorMes: Array<{
     mes: string;

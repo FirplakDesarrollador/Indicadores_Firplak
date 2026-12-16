@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getColocacion } from "@/lib/informe-junta/colocacion";
-import { CrmConfigError, CrmRequestError } from "@/lib/informe-junta/supabase";
+import { crmErrorResponse } from "@/lib/informe-junta/supabase";
 import type { ColocacionQuery, MedioFiltro } from "@/lib/informe-junta/types";
 
 export const dynamic = "force-dynamic";
@@ -46,13 +46,7 @@ export async function GET(request: NextRequest) {
   try {
     return NextResponse.json(await getColocacion(query), { headers: noStore });
   } catch (error) {
-    if (error instanceof CrmConfigError) return NextResponse.json({ error: error.message }, { status: 503, headers: noStore });
-    if (error instanceof CrmRequestError) {
-      const cause = error.status === 401 || error.status === 403 ? "revisa SUPABASE_COMERCIAL_SERVICE_ROLE_KEY (debe ser la service role del proyecto Servicios y comercial)"
-        : error.status === 404 ? "revisa SUPABASE_COMERCIAL_URL (debe ser la URL del proyecto Servicios y comercial)" : "revisa el estado de Supabase";
-      return NextResponse.json({ error: `El CRM en Supabase respondió ${error.status} al consultar ${error.table}: ${cause}.` }, { status: 502, headers: noStore });
-    }
-    console.error("No fue posible cargar la colocación del CRM", error);
-    return NextResponse.json({ error: "No fue posible consultar el CRM en Supabase." }, { status: 500, headers: noStore });
+    const { status, message } = crmErrorResponse(error, "No fue posible cargar la colocación del CRM");
+    return NextResponse.json({ error: message }, { status, headers: noStore });
   }
 }

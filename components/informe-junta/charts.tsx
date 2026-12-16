@@ -15,13 +15,19 @@ export const chartMargin = { top: 24, right: 8, left: 0, bottom: 0 };
 type LabelProps = { x?: number | string; y?: number | string; width?: number | string; height?: number | string; value?: unknown };
 
 // Rótulo encima de una barra en una sola línea (el LabelList de Recharts parte el texto al ancho de la barra).
-export function barValueLabel(format: (value: number) => string) {
+// vertical: el texto sube girado 90°, para rotular dos barras por mes sin que se monten (F2 y ticket).
+export function barValueLabel(format: (value: number) => string, vertical = false) {
   function BarValueLabel({ x, y, width, value }: LabelProps) {
     if (typeof value !== "number" || value === 0 || x === undefined || y === undefined) return null;
-    return <text x={Number(x) + Number(width ?? 0) / 2} y={Number(y) - 6} textAnchor="middle" fontSize={11} fontWeight={500} fill={chartText}>{format(value)}</text>;
+    const cx = Number(x) + Number(width ?? 0) / 2;
+    if (vertical) return <text x={cx} y={Number(y) - 6} transform={`rotate(-90 ${cx} ${Number(y) - 6})`} textAnchor="start" dominantBaseline="central" fontSize={10} fontWeight={500} fill={chartText}>{format(value)}</text>;
+    return <text x={cx} y={Number(y) - 6} textAnchor="middle" fontSize={11} fontWeight={500} fill={chartText}>{format(value)}</text>;
   }
   return BarValueLabel;
 }
+
+// Holgura arriba de la barra más alta para que quepan los rótulos verticales.
+export const headroomDomain: [(min: number) => number, (max: number) => number] = [(min) => Math.min(min, 0), (max) => Math.max(max, 0) * 1.3];
 
 // Franja de signo bajo una gráfica de barras: una barra por periodo, verde (--success) si el valor es favorable
 // y roja (--danger) si no, con el rótulo en tinta de texto y el signo escrito (no depende solo del color).
