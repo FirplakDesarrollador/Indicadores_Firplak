@@ -1,0 +1,20 @@
+relationship 639a2265-dc22-4c00-a91c-f4e1a24b77d6
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Registro_de_Facturas.Created
+	toColumn: LocalDateTable_9ce279d9-6009-4846-b1aa-a0c4a41d177b.Date
+
+relationship b6c55ac1-23a1-4df8-bd6d-eed30dcb74ee
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Registro_de_Facturas.Modified
+	toColumn: LocalDateTable_e498d518-7b6d-40a9-b38b-c9da807b7f1c.Date
+
+relationship 67aa68bb-12b0-4816-ae4a-f4a9c36e5e48
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Registro_de_Facturas.FechaProcesado
+	toColumn: LocalDateTable_c75845e8-d8cb-4e53-8994-6731a40d32da.Date
+
+relationship 0752db5b-abea-4f78-bd5b-72028a2b3af7
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Registro_de_Facturas.FechaAprobacion
+	toColumn: LocalDateTable_ebf3d2e8-8c29-4b8e-9833-0df643a6bf13.Date
+

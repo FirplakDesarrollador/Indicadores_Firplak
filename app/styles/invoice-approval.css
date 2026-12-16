@@ -1,0 +1,62 @@
+/* Informe aprobacion-facturas: /aprobacion-facturas y /aprobacion-facturas/tiempos.
+   Reutiliza las clases billing-* y solo agrega lo propio. Tokens: app/globals.css */
+
+/* El orden de billing.css es de facturación; aquí manda el orden del DOM. */
+.ia-shell .billing-content > * { order: 0; }
+
+/* Fechas del filtro principal. */
+.ia-shell .billing-filterbar-primary > label input { background: transparent; border: 0; color: var(--color-text); flex: 1; font: inherit; font-size: .875rem; min-width: 0; outline: 0; }
+
+/* Rangos de días: mínimo y máximo lado a lado. */
+.ia-range { border: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; min-width: 0; padding: 0; }
+.ia-range legend { color: var(--color-text); font-size: .8125rem; font-weight: 500; margin-bottom: 6px; padding: 0; }
+.ia-range label { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); display: flex; gap: var(--space-2); min-height: var(--control-height); min-width: 0; padding: 0 var(--space-3); }
+.ia-range label:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.ia-range label span { color: var(--color-text-muted); font-size: .8125rem; }
+.ia-range input { background: transparent; border: 0; color: var(--color-text); flex: 1; font: inherit; font-size: .875rem; font-variant-numeric: tabular-nums; min-width: 0; outline: 0; width: 100%; }
+
+.ia-metric-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ia-two-column-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.ia-scroll-list { max-height: 420px; overflow-y: auto; }
+.billing-chart.ia-chart { height: 300px; }
+
+/* Estados de aprobación: el color va siempre con el texto. */
+.ia-status { border-radius: var(--radius-pill); display: inline-flex; font-size: .75rem; font-weight: 600; padding: 2px 10px; white-space: nowrap; }
+.ia-status.success { background: rgb(61 110 85 / .08); color: var(--success); }
+.ia-status.warning { background: rgb(138 100 32 / .08); color: var(--warning); }
+.ia-status.danger { background: rgb(158 67 53 / .08); color: var(--danger); }
+.ia-status.neutral { background: var(--sage-50); color: var(--color-text-muted); }
+.ia-negative { color: var(--danger); font-weight: 600; }
+
+.ia-invoice-table td { white-space: nowrap; }
+.ia-invoice-table td:first-child .billing-group-cell { max-width: 260px; }
+
+/* Historial: clic en un día muestra sus cuatro módulos debajo. */
+.ia-period { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ia-period label { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); display: flex; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-3); }
+.ia-period label:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.ia-period label svg { color: var(--color-accent-text); }
+.ia-period label span { color: var(--color-text-muted); font-size: .8125rem; }
+.ia-period select { background: transparent; border: 0; color: var(--color-text); font: inherit; font-size: .875rem; font-weight: 500; outline: 0; }
+.ia-history-table td, .ia-history-table th { white-space: nowrap; }
+.ia-history-table tbody tr[aria-expanded] { cursor: pointer; }
+.ia-history-table tbody tr[aria-expanded]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.ia-history-table tbody tr.selected td { background: var(--sage-50); }
+.ia-history-table tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--navy-700); }
+.ia-day { align-items: center; display: inline-flex; gap: var(--space-1); text-transform: capitalize; }
+.ia-day svg { color: var(--color-accent-text); flex: none; }
+.ia-module-row td { background: var(--navy-50); color: var(--color-text-muted); font-size: .8125rem; }
+.ia-module-row td:first-child { padding-left: calc(var(--space-4) + 20px); }
+
+.ia-chart-tooltip { display: flex; flex-direction: column; gap: var(--space-1); min-width: 220px; padding: var(--space-3); }
+.ia-chart-tooltip strong { font-weight: 600; margin-bottom: var(--space-1); }
+.ia-chart-tooltip div { display: flex; gap: var(--space-4); justify-content: space-between; }
+
+@media (min-width: 640px) {
+  .ia-metric-row { grid-template-columns: minmax(0, 360px); }
+}
+
+@media (min-width: 1024px) {
+  .ia-two-column-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ia-table-panel .billing-table-heading { align-items: flex-start; flex-wrap: wrap; gap: var(--space-3); }
+}

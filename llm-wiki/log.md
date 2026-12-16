@@ -5,11 +5,200 @@
 - Se actualizó en Supabase (`jdtjtkncptwqdhlxmzds`) la función `fn_tomar_corte_diario_planner` para realizar reemplazo atómico (`DELETE` + `INSERT`) solo sobre `v_fecha` (evitando tareas fantasma completadas/reasignadas y manteniendo intactos días anteriores) y el job `corte_diario_planner` (`pg_cron` `5 9-23,0 * * *`, 5 min después de `sync-planner-watchdog`).
 - Se actualizó el indicador del encabezado en `app/components/CargaView.tsx` a `Actualización Horaria • 04:00 AM – 07:00 PM` y la ficha `llm-wiki/wiki/sources/bi-kanban-powerbi.md`.
 
+## [2026-12-16] fix | Informe de junta: clave del CRM con caracteres no válidos
+
+- En producción el error era `TypeError · Headers.append`: el valor de `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` en el despliegue trae un carácter que no vale en un encabezado HTTP (salto de línea, espacio o carácter invisible al pegarla). [lib/informe-junta/supabase.ts](../lib/informe-junta/supabase.ts) quita los espacios internos, responde 503 si quedan caracteres fuera de `[A-Za-z0-9._-]` y ya no muestra la clave en los mensajes de error (el mensaje anterior dejó ver el encabezado y parte del contenido del JWT, sin la firma).
+
+## [2026-12-16] feat | Informe de junta: segunda ronda de correcciones y diagnóstico del CRM
+
+- D17 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). `reporting-api`: el recordset de salas incluye el e-commerce (27 de 27 pruebas); requiere desplegar. Prueba con datos reales: 3 790 ganadas por semana igual al total; Físico 221 por semana y por mes.
+- La hoja 2 desplegada seguía en 500 con las variables ya configuradas. [lib/informe-junta/supabase.ts](../lib/informe-junta/supabase.ts) limpia comillas, espacios, saltos de línea y `/rest/v1` de las variables, valida la URL (503) y `crmErrorResponse` dice la causa: 401/403 = clave, 404 = URL, red = código del error (por ejemplo `ENOTFOUND`). `pendiente`: la causa real en producción.
+- Listado de las 13 695 cerradas sin fecha de cierre válida entregado al desarrollador para revisar con la solicitante (13 630 perdidas sin fecha, 55 ganadas sin fecha, 10 con fecha futura).
+
+## [2026-12-15] fix | Informe de junta: hoja 2 sin variables del CRM en el despliegue
+
+- El portal desplegado mostraba "No fue posible consultar el CRM en Supabase": `SUPABASE_COMERCIAL_URL` y `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` solo estaban en `.env.local`. El servicio funciona en local (3 789 ganadas). Las rutas `/api/informe-junta/colocacion` y `/creadas` ahora responden 503 con el nombre de las variables que faltan. `pendiente`: configurarlas en el despliegue.
+
+## [2026-12-15] ops | Informe de junta: API desplegada y presupuesto prorrateado
+
+- El desarrollador desplegó `reporting-api-dist-main-20261215.zip` (`main` con #17 del informe de junta y #18 del consolidado comercial). Prueba contra la API desplegada: informe de junta 200 en unos 2 s (octubre 715,3 M contra 795,3 M de presupuesto; categorías de D9; unidades en F6), consolidado con ofertas iguales con y sin filtro de fecha (124,6 M), liberación 200.
+- D16 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): presupuesto del mes en curso prorrateado por días. `reporting-api` rama `proyecto/informe-junta-canal-propio`, 27 de 27 pruebas; requiere desplegar de nuevo.
+
+## [2026-12-14] feat | Consolidado comercial: ofertas sin filtro de periodo
+
+- Decisión 20 en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md#ofertas-sin-filtro-de-periodo-2026-12-14): con el filtro de periodo encendido, las ofertas ya no se filtran por fecha de cierre; salen todas las abiertas con los demás filtros. OV y tránsito siguen igual. API en `reporting-api` (rama `proyecto/consolidado-ofertas-periodo`) y textos del portal. `pendiente`: despliegue de la API.
+
+## [2026-12-14] fix | Informe de junta: colores corporativos y un solo eje por gráfica
+
+- D15 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): paleta de series del manual (sección 8) en lugar de colores de estado; variación de F1 y cumplimiento de F2 en franjas aparte; F5 en gráficas pequeñas; F7, C1 y C4 con máximo 4 series más «Otras»; C5 sin doble eje. El validador de paleta de la guía de visualización marca la paleta corporativa como casi gris (los tonos 4 y 5 se distinguen poco); se compensa con pocas series, leyenda, rótulos directos y trazos distintos. `tsc` y lint sin errores; revisión visual `pendiente`.
+
+## [2026-12-14] feat | Informe de junta: categorías de la solicitante, exportar y tabla de ganadas por asesor
+
+- Respuestas de la solicitante registradas como D9 (categorías por familia; indoor y outdoor por grupo de artículo multipersonal), D10 (variación verde o roja) y D11 (exportar con selección de gráficas) en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md).
+- `reporting-api`: `juntaCategorySql` nuevo y categorías por defecto Indoor, Outdoor, Cocina, Bañeras, Ropas y Baño; 26 de 26 pruebas. Portal: exportar en las dos hojas, variación coloreada, cantidades en C1, tabla de ganadas por mes y asesor, y filtros guardados en la hoja 2. `tsc` y lint sin errores; servicio de colocación probado contra el CRM real.
+- Validación de categorías ejecutada por el desarrollador: la familia viene como `BAÑERA` y `CLOSETS`; se aceptan singular y plural. Lo que queda en Otros es PROTYMUEST y FINANZAS.
+- C4 (oportunidades por fecha de creación, ruta `/api/informe-junta/colocacion/creadas`) y C5 (ganadas por semana o mes de cierre) como D12 y D13; probados contra el CRM real. La nota "311 digital / 81 físico" no cuadra con ninguna cifra del CRM (pregunta 14).
+- F6 en pesos y unidades (D14): la API suma `Cantidad` en el recordset de categorías; consulta 3 de `04_validar_categorias.sql`: las notas crédito traen la cantidad en negativo (−55 unidades en 50 líneas), la suma neta es correcta.
+- Permiso `informe-junta-canal-propio` asignado por el desarrollador.
+
+## [2026-12-14] feat | Informe de junta: correcciones de la hoja 1 y pull requests
+
+- Correcciones del chat de la solicitante en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md#correcciones-de-la-solicitante-chat-de-teams-2026-12-14): ticket promedio por clientes facturados, Zona de labores y Baño en F5, selector de subgrupo en F5 y F6, F7 con todas las categorías y F7 y F8 en líneas, totales en la tabla de F8 y filtros guardados en la sesión. `tsc` y lint sin errores; API 26 de 26 pruebas.
+- Commits y push de las ramas `proyecto/informe-junta-canal-propio` (portal y API) y de `bi/liberacion-respuestas` (API, commit `0c5ba9e`, PR propio). Paquete `reporting-api-dist-junta-liberacion-20261214.zip` con las dos ramas de la API.
+- Rollback: en la API, volver al `dist/` anterior; en el portal, revertir el merge.
+
+## [2026-12-14] ops | Informe de junta: presupuesto 2026 cargado
+
+- `sql/informe-junta/03_carga_presupuesto_2026.sql` generado del archivo de la solicitante y ejecutado por el desarrollador. Pregunta 2 resuelta: el 795 M es el presupuesto de octubre de 2026; el Excel manual tenía invertidas la venta y el presupuesto.
+- Revisión del informe manual ("Informe manual de muestra.xlsx"): el comparativo 2025–2026 cuadra con la API; las categorías del Excel salen de otro campo (indoor y outdoor no cuadran con la homologación por `GrupoArticulo`), `pendiente`.
+
+## [2026-12-11] decision | Informe de junta: filtros automáticos
+
+- D8 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): `ColocacionDashboard` y `FacturacionJuntaDashboard` consultan al cambiar un filtro (espera de 400 ms; las respuestas viejas se descartan), sin botón "Aplicar filtros". `tsc` y lint sin errores.
+- Servidor de desarrollo levantado con `NODE_OPTIONS=--max-http-header-size=65536` por el error 431 (cookies grandes de otras apps en `localhost`).
+
+## [2026-12-11] feat | Informe de junta: hoja 1 (facturación)
+
+- Decisiones D5 a D7 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): comparación cortada en el mismo mes y día, tabla `Presupuesto_canal_propio` y rama en `reporting-api`. Contrato aprobado. Resultados 1 a 6 del descubrimiento registrados (octubre de 2026 = 716,7 M, igual que la presentación de la solicitante).
+- `reporting-api`, rama `proyecto/informe-junta-canal-propio`: `GET /api/v1/informe-junta/facturacion` (`src/informe-junta.ts`), pruebas (25 de 25) y README. No se pudo probar contra SQL Server; paquete `reporting-api-dist-informe-junta-20261211.zip` pendiente de desplegar.
+- Portal: `sql/informe-junta/02_presupuesto.sql`, proxy `/api/informe-junta/facturacion`, página `/informe-junta` y navegación con las dos hojas. `tsc`, lint y build sin errores.
+- Rollback: en la API, volver al `dist/` anterior (la ruta nueva es independiente). En el portal, revertir los archivos de la rama. Tabla de presupuesto: `DROP TABLE dbo.Presupuesto_canal_propio`.
+
+## [2026-12-11] analysis | Informe de junta: inicio de la hoja 1
+
+- Consultas de descubrimiento de solo lectura en `sql/informe-junta/01_descubrimiento.sql` (subgrupos, salas, categorías, asesores, venta por mes y tipos de documento), que ejecuta el desarrollador porque no hay conexión a SQL Server desde el equipo de desarrollo.
+- Contrato propuesto de `GET /api/v1/informe-junta/facturacion` y de la tabla de presupuesto en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md), sin aprobar.
+
+## [2026-12-11] feat | Informe de junta: hoja 2 (colocación)
+
+- Rama `proyecto/informe-junta-canal-propio`: `lib/informe-junta/` (cliente Supabase, tipos, razones, servicio), Route Handler `/api/informe-junta/colocacion`, página `/informe-junta/colocacion`, informe `informe-junta-canal-propio` en `lib/reports.ts`, navegación `juntaNavigation`, `app/styles/junta.css` y colores de series en `lib/brand.ts`.
+- Validación: servicio probado contra el CRM real (3 769 ganadas y 17 149 perdidas en 2025 a 2026; Pareto con 6 razones). `tsc`, lint y build sin errores. Revisión visual con sesión `pendiente`.
+- Columnas de `Informe_ventas` registradas en la ficha para la hoja 1 (punto de venta, grupo de artículo y familia como candidatas).
+- Rollback: borrar los archivos nuevos y revertir `lib/reports.ts`, `lib/dashboard/navigation.ts`, `lib/brand.ts`, `app/layout.tsx` y `.env.example`. No hay cambios en bases de datos.
+
+## [2026-12-11] decision | Informe de junta: hoja 2 lista para desarrollar
+
+- Decisiones D2 a D4 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): Físico/Online/Otros por `CRM_Canales_Vendedores`; Pareto al 80 % con razones normalizadas; lectura del Supabase "Servicios y comercial" desde Route Handlers.
+- Variables `SUPABASE_COMERCIAL_URL` y `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` agregadas vacías a `.env.example` y `.env.local` (el desarrollador pone los valores).
+
+## [2026-12-11] decision | Informe de junta: mes de cierre
+
+- D1 del desarrollador en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md): el mes de cierre del CRM es `fecha_cierre_estimada`, no la fecha de `_sync_metadata`. Así no entra el cierre masivo de la migración en octubre de 2026.
+- Efecto (H7): quedan fuera 13 629 perdidas y 54 ganadas sin esa fecha (533 y 17 creadas en 2026). Pregunta 12 agregada.
+
+## [2026-12-11] analysis | Informe de junta: fuente del CRM
+
+- El desarrollador indicó que el CRM vive en el Supabase "Servicios y comercial" (tablas `CRM_*`). Exploración de solo lectura de esquema y agregados, más el código de la app CRM (`Desktop/CRM`). Resultado en la sección "Fuente del CRM" de [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md).
+- Reglas del CRM reutilizables: cerrada = fase; fecha de cierre por `_sync_metadata` con respaldo en `fecha_cierre_estimada`; Físico/Online desde `CRM_Canales_Vendedores`.
+- Hallazgos H1 a H6. El principal: el cierre masivo de la migración (14 276 perdidas en octubre de 2026 según `_sync_metadata`), y los indicadores del CRM usan otra fecha (`fecha_cierre_estimada`). Preguntas 10 y 11 agregadas.
+
+## [2026-12-11] start | Informe de junta del canal propio B2C
+
+- Proyecto nuevo solicitado por Daniela Castro (Comercial); no es una migración de BI. Ficha en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md).
+- Fuente: transcripción de Teams de la reunión, guardada en `proyectos/informe-junta-canal-propio/fuentes/`.
+- Alcance: hoja de facturación (F1 a F8; la F3 la descartó la solicitante) y hoja de colocación desde el CRM (C1 a C3). El análisis de calidad de clientes queda para después.
+- Pendientes: presupuesto, presentación de referencia, homologación de categorías, acceso al CRM, clasificación de asesores y 9 preguntas abiertas. Rama `proyecto/informe-junta-canal-propio` creada desde `main`; sin código todavía.
+
+## [2026-12-11] close | NS Plantas aprobado por Manufactura
+
+- Héctor Chinchilla (Manufactura), encargado del BI, dio el visto bueno al dashboard y autorizó retirar el Power BI; lo comunicó al desarrollador. Registrado en las secciones 6 y 7 de [bi/ns-plantas.md](bi/ns-plantas.md).
+- La aprobación fue sobre el dashboard: la tabla de tres periodos de `sql/ns-plantas/04_conciliacion.sql` no se llenó; la única comparación registrada sigue siendo la de noviembre (81,63 % frente a 81,60 %).
+- Cambio a 5 plantas aplicado en SQL Server por el desarrollador.
+- VibeWorkFlow: conciliación de la acción del portal actualizada con la aprobación.
+
+## [2026-12-10] feat | Facturas sin aprobar: endpoint y dashboard (fases 4 y 5)
+
+- Portal, rama `bi/facturas-sin-aprobar-analisis`: `lib/aprobacion-facturas/` (tipos, cliente Supabase con la service role, fechas, facturas y resumen operativo), Route Handlers `/api/aprobacion-facturas` y `/api/aprobacion-facturas/tiempos`, páginas `/aprobacion-facturas` y `/aprobacion-facturas/tiempos`, informe `aprobacion-facturas` en `lib/reports.ts`, navegación y `app/styles/invoice-approval.css`.
+- Validación: servicios probados contra el Supabase real (7 048 facturas; 89 por aprobar, igual que la app; resumen 92 / 75 / 42); `tsc`, lint y build sin errores. Revisión visual con sesión `pendiente`.
+- Hallazgos de datos en la sección 4 de [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): fechas como texto con formatos mezclados y 3 176 facturas con `FechaAprobacion` reescrita en bloque (días de causación negativos).
+- Pendiente: asignar el permiso `aprobacion-facturas` a `mateo.benavides@firplak.com`.
+- Rollback: revertir el pull request; no hay cambios en bases de datos.
+
+## [2026-12-10] decision | Facturas sin aprobar: fase 1 cerrada y contrato
+
+- Decisiones del desarrollador D1 a D4 en [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): única fuente el Supabase "Otros desarrollos, visitantes y proveedores"; patrón Moldes (Route Handlers de Next.js, sin tabla en SQL Server ni endpoint en la Reporting API); lectura con la service role (`SUPABASE_CONTABILIDAD_URL`, `SUPABASE_CONTABILIDAD_SERVICE_ROLE_KEY`); se traslada exactamente lo que ya existe, sin preguntas a Contabilidad.
+- Fase 2 no aplica. Contrato (fase 3) de `GET /api/aprobacion-facturas` y `GET /api/aprobacion-facturas/tiempos`, aprobado por el desarrollador el mismo día. Variables agregadas a `.env.example`.
+
+## [2026-12-10] analysis | Facturas sin aprobar: fase 1
+
+- Rama `bi/facturas-sin-aprobar-analisis` desde `main`. Sección 1 de [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): fuente, transformaciones, dos columnas calculadas (días de aprobación y de causación, en días calendario), tres visuales, siete segmentadores, sin RLS.
+- App de Contabilidad (`Desktop/Contabilidad`) analizada: indicadores en vivo por módulo (por aprobar, por procesar, vencidas a 2 días hábiles, por persona) e historial diario `Historial_Metricas_Diarias`. No tiene un indicador de días de aprobación.
+- Hallazgo: la app desactivó la sincronización con SharePoint (Supabase es su única base activa); el Power BI lee SharePoint. Propuesta: el portal lee `Registro_Facturas` del Supabase de la app desde un Route Handler (patrón Moldes), sin tabla en SQL Server ni endpoint en la Reporting API.
+- Sin validación con datos: el Supabase de la app no está entre los proyectos que ve el conector. Consultas V1 a V4 en la ficha. Preguntas P1 a P9 `pendiente`.
+
+## [2026-12-03] start | Facturas sin aprobar: fase 0
+
+- Rama `bi/facturas-sin-aprobar` desde `main`. Ficha [bi/facturas-sin-aprobar.md](bi/facturas-sin-aprobar.md): dueño Contabilidad, usuario `mateo.benavides@firplak.com`, prioridad baja.
+- Decisión: se une con los indicadores de tiempos de aprobación de facturas (otra aplicación) en un solo informe; ruta aprobada `/aprobacion-facturas` y `/aprobacion-facturas/tiempos` (un solo informe `aprobacion-facturas`, área contabilidad y finanzas).
+- Riesgo: la fuente del BI es una lista de SharePoint (`FPKContabilidad`), no SQL Server.
+- `.gitignore` del proyecto .pbip copiado de `bi-ns-plantas` (excluye `cache.abf` y `localSettings.json`).
+
+## [2026-12-03] close | NS Plantas migrado (fase 7)
+
+- El desarrollador cerró la migración tras revisar el dashboard con Manufactura y retira el Power BI. Ficha con `status: migrado` y `fase: 7`; secciones 6 y 7 completadas ([bi/ns-plantas.md](bi/ns-plantas.md)).
+- Conciliación: noviembre de 2026, portal 81,63 % frente a 81,60 % del Power BI (2 OP del día límite de su ventana de 12 meses). Sin tabla de tres periodos ni firma escrita del dueño de negocio.
+- VibeWorkFlow (FIRPLAK, área Manufactura): flujo estándar «Consulta del indicador de nivel de servicio de plantas», id `d3e32c76-e95c-4cf6-b5d1-051f06d1395b`; `pendiente` la revisión del desarrollador.
+- Endpoint agregado a [components/reporting-api.md](components/reporting-api.md); ruta actualizada en [components/frontend.md](components/frontend.md).
+- Conciliación de tres periodos preparada: `sql/ns-plantas/04_conciliacion.sql` (solo lectura) y tabla `pendiente` en la sección 6, a la espera de las cifras del desarrollador y la firma de Manufactura.
+- Rollback: en la sección 7 de la ficha.
+
+## [2026-12-03] cambio | Inventario disponible: grilla de cabecera, KPIs y filtros
+
+- El compactado de `2ea23af` dejaba la descripción cortada, los KPIs pegados a la izquierda y los botones solos en otra línea. Ahora hay tres filas: título e información a la izquierda y actualización a la derecha; KPIs en una tarjeta a todo el ancho; barra de pestañas, campos iguales y botones. Por debajo de 1200 px la barra pasa a dos filas ordenadas y en móvil a una columna.
+- No cambia la consulta, el orden ni el Excel.
+- Validación: `tsc --noEmit` y lint. Vista estática: a 1366 px la barra de filtros mide 34 px en una línea, los cuatro campos miden igual y la gráfica termina cerca de los 429 px; a 1100 px los filtros van en dos columnas y los botones abajo a la derecha; a 500 px todo es una columna, sin desborde horizontal.
+- Rollback: revertir el commit.
+
+## [2026-12-03] cambio | Inventario disponible: primera pantalla en 1366×768
+
+- Mayerly pidió que el resumen, los filtros y el inicio de «Unidades por familia» se vean sin scroll en una pantalla de 1366×768. Solo CSS y el marcado de `InventarioDisponibleDashboard.tsx` y `inventory.css`. La consulta, el orden y el Excel no cambian.
+- El breadcrumb del layout baja a 36 px. Título, descripción, última actualización y KPIs comparten una franja. Los filtros y las pestañas van en una fila de 32 px. La gráfica queda justo debajo, con título de 14 px.
+- Validación: `tsc --noEmit` y lint. Vista estática con el CSS real: a 1366 px de ancho la gráfica de familias termina cerca de los 355 px (cabe en 768) y los filtros quedan en una fila de 32 px; a 500 px no hay desborde horizontal. Sin sesión ni variables de Supabase, no se abrió la página real.
+- Rollback: revertir el commit.
+
+## [2026-12-03] cambio | Inventario disponible: UI compacta, dos búsquedas, orden y Excel
+
+- En `main`, solo la página `/inventario-disponible` y su proxy. Encabezado, aviso de actualización, filtros y tarjetas más compactos. Se quitó el gráfico de unidades por tipo TOC (el filtro y la columna siguen). Unidades por familia pasa a columnas verticales, de mayor a menor.
+- Dos búsquedas, `codigo` y `descripcion`, con coincidencia parcial sin mayúsculas ni tildes, combinables con familia y tipo TOC. El proxy ordena por disponible descendente antes de paginar. La Reporting API no cambia: sigue con un solo `search`.
+- `GET /api/inventario-disponible/export` arma el `.xlsx` con exceljs (hoja `Inventario PT-01` o `Salas`, archivo con la fecha de Colombia). Mismo permiso que la página; el token no sale al cliente. La descripción de la tabla parte en varias líneas y Disponible queda fijo a la derecha.
+- Validación: `tsc --noEmit`, lint y un script de los totales de demostración (PT-01 685 / 7.226; Salas 1.534 filas), el orden, los textos y el libro de Excel. Una vista estática con los CSS reales, a 500 y 1280 px, muestra la descripción larga en varias líneas, Disponible a la vista, las familias en columnas y sin el gráfico de tipo TOC. `npm run build` no se usó como compuerta: en esta VM falla al recolectar `/api/carga` porque faltan las variables de Supabase. No hay sesión para abrir la página real.
+- Rollback: revertir el commit. La dependencia nueva es `exceljs`.
+
+## [2026-12-03] feat | NS Plantas: tabla de órdenes incumplidas
+
+- Rama `bi/ns-plantas-incumplidas` desde `main`, solo `components/NsPlantasDashboard.tsx`. Debajo de la gráfica principal, tabla paginada (10) con las órdenes que no cumplieron según los filtros, atraso en días calendario y razón; clic abre el detalle de la orden.
+- Sin cambios en la API: el resumen pide `cumplimiento=incumplio`, que solo filtra las filas. Detalle en [bi/ns-plantas.md](bi/ns-plantas.md) sección 5.
+- Rollback: revertir el pull request.
+
+## [2026-12-03] change | NS Plantas: 5 plantas
+
+- Rama `bi/ns-plantas-unificar` desde `main`. Manufactura definió 5 plantas: `MUEBLES` (`MBL`, `MBLM`, `PTTM`, `ESPGAB`, `MBLP`), `FIBRA`, `MARMOL`, `RTM` y `CEFI` (`MBL CEFI`, `PFZ-CEMA`); sin familia sigue como `(En blanco)`. Antes eran 8 valores (respuesta 8 de [bi/ns-plantas.md](bi/ns-plantas.md)).
+- Cambia el `CASE` de `Planta` en `sql/ns-plantas/01_informe_ns_plantas.sql`; `sql/ns-plantas/03_unificar_plantas.sql` trae los pasos (volver a ejecutar 01 y una carga completa) y la verificación. Sin cambios en la API ni en el frontend.
+- Pendiente: que el desarrollador ejecute 01 y 03 en SQL Server.
+- Rollback: volver a la versión anterior de 01, ejecutarla y hacer una carga completa.
+
+## [2026-12-03] feat | NS Plantas: tarjetas por planta y gráfica que filtra
+
+- Rama `bi/ns-plantas-visual` desde `main`, solo frontend (`components/NsPlantasDashboard.tsx`, `app/styles/ns-plants.css`); la API no cambia.
+- Tarjeta de NS general y una por planta, que filtran al hacer clic; gráfica de barras por mes (con año) o por día (con mes) que filtra al hacer clic; filtro de día; filtros sin botón de aplicar; se quita "Filtros"; la línea diaria, las columnas por mes, la tabla por planta y las razones quedan debajo de la gráfica principal. Detalle en [bi/ns-plantas.md](bi/ns-plantas.md) sección 5.
+- Validación: `tsc --noEmit`, `npm run lint` y `npm run build` sin errores. Sin revisión visual con datos reales.
+- Rollback: revertir el pull request.
+
 ## [2026-12-02] feat | Capacidad & WIPL por defecto y gráfico diario por prioridad
 
 - Se estableció **Capacidad & WIPL** (`tablero`) como la primera pestaña y vista activa por defecto en `app/components/CargaView.tsx` (con `vencimientoMode` inicial en `hoy_mas_atrasadas`).
 - Se incluyó el campo `priority` desde `fact_planner_corte_diario` en `app/api/carga/route.ts` y `app/components/carga/types.ts`.
 - Se creó `app/components/carga/TareasPorDiaPrioridadChart.tsx` como primer gráfico de **Capacidad & WIPL**: barra inicial acumulada de `Atrasadas` seguida de los próximos días (selector `15`, `30`, `60` días), segmentado por prioridad de Planner (`Urgente`, `Importante`, `Media`, `Baja`), sumando toda la organización cuando no hay filtros de persona/área/plan e ignorando el filtro `Fecha Vencimiento de Tareas`.
+
+## [2026-12-02] feat | Dashboard de Inventario disponible (fase 5)
+
+- Rama `bi/inventario-disponible` desde `main`: página `/inventario-disponible`, proxy `app/api/inventario-disponible/route.ts`, tipos en `lib/inventario-disponible/`, estilos `app/styles/inventory.css` y `components/InventarioDisponibleDashboard.tsx` (hojas PT-01 y Salas, filtros, tarjetas, barras por tipo TOC, familia y ciudad, tabla paginada y hora de la última recarga con aviso si pasan 45 minutos). Registrado en `lib/reports.ts` (área Logística) y `lib/dashboard/navigation.ts`.
+- `ShareList` acepta `formatValue` opcional (unidades en lugar de pesos); el comportamiento por defecto no cambia.
+- Scripts en `sql/inventario-disponible/`: tabla, SP de recarga completa (prefijos `VROP`, `VH`, `VBAN`, `VCOC`, `CGRI`, `VTIN`, `CROP`, `CBAN` y `CCOC` solo en PT-01; salas sin filtro de prefijo), job de 15 minutos y conciliación.
+- Modo demostración solo en desarrollo (`INVENTARIO_DISPONIBLE_DEMO=true`), con aviso visible; no se activa con `NODE_ENV=production`.
+- Validación: `npm run lint`, `tsc --noEmit` y `npm run build` sin errores; el proxy en modo demostración reproduce las cifras de referencia (PT-01 685 / 7.226; Salas 1.534 filas / 789 referencias / 3.783 unidades) y devuelve 400 con `tipoHoja` o `tipoSala` inválidos; capturas a 820 y 1440 px. Sin revisar con datos reales ni sesión.
+- Rollback: revertir el pull request y quitar el informe de `lib/reports.ts`; no hay cambios de esquema en el frontend.
+- Pendientes: job de 15 minutos en SQL Server Agent, comparar el SP del repositorio con el desplegado, pull requests de API y frontend, permiso en `/admin/permisos`, conciliación firmada por la dueña, VibeWorkFlow.
 
 ## [2026-11-30] feat | Paridad BI Moldes con App_Moldes
 
@@ -1148,3 +1337,33 @@ Este archivo es cronológico y append-only. Cada entrada registra una ingesta, c
 - Pruebas HTTP locales: 15 correctas; login 200 con botón Microsoft, portal/Moldes/callback sin código redirigen al login y 11 APIs devuelven 401 sin sesión.
 - Pendiente: inicio de sesión Microsoft y consultas autenticadas a Supabase/Reporting API; estas pruebas no verifican credenciales remotas, permisos por usuario ni conciliación de datos. No se inspeccionaron ni modificaron valores de `.env.local`.
 - Evidencia: [configuración ESLint](../eslint.config.mjs), [TypeScript](../tsconfig.json), [plantilla](../.env.example) y [runbook](operations/runbook.md).
+
+## [2026-11-19] proyecto | Estados Financieros: tablas, SP y jobs en Planos_Symphony
+
+- Proyecto nuevo ([ficha](proyectos/estados-financieros.md)), rama `bi/estados-financieros`: reemplaza las tablas de Supabase que la app de Estados Financieros llenaba a mano o con la sincronización por Service Layer.
+- Scripts en `sql/estados-financieros/`: `Informe_cuentas_14_74` (query de Contabilidad sin cambios de reglas), `Informe_mov_contable_diario` + `Informe_balance` (balance en 5 niveles, calculado mes por mes desde los movimientos diarios) y jobs diario 5:00 y completo domingo 3:00.
+- `pendiente`: ejecución por el desarrollador, primera carga, validación contra las cifras de Supabase del 2026-11-13 y contrato de los endpoints `balance` y `cuentas-14-74`.
+- Contratos de `GET /api/v1/balance` y `GET /api/v1/cuentas-14-74` aprobados por el desarrollador. Implementados en `reporting-api`, rama `bi/estados-financieros` (módulo `src/estados-financieros.ts`); compilan y responden 400/401/404/502 en la prueba sin base de datos. `pendiente`: prueba contra SQL Server y despliegue.
+- El desarrollador ejecutó `01` y `02` y las primeras cargas completas (2026-11-19). Cuentas 14 y 74: 27.251 filas en 3 s; 2021-2025 iguales a Supabase en filas, débitos y créditos; octubre 2026 igual (429 filas). Balance: 1.970 filas por mes, 0 cuentas sin encadenar, débitos de nivel 5 de nov-2025 a sep-2026 iguales a Supabase; octubre 2026 cuenta por cuenta: 1.935 de 1.970 filas iguales y saldo inicial igual en todas, las otras 35 por 181,3 M de reclasificaciones de cierre de octubre (CEFI y cuentas de orden 92) registradas después del 2026-11-13.
+- Jobs creados con `03`: incremental diario 5:00 y completa domingo 3:00.
+- `reporting-api`: commit `8924512` en `bi/estados-financieros` y rama local `deploy/2026-11-19` (= `deploy/2026-11-18` + Estados Financieros, merge `c184b6e`; conflictos en `server.ts` y `.env.example` resueltos conservando todas las rutas). Paquete `reporting-api-dist-c184b6e.zip`. Sin push. `pendiente`: despliegue y prueba en el servidor.
+
+## [2026-11-19] proyecto | Estados Financieros: Viventta
+
+- Verificación de `DBViventta` (10 consultas más 4b, 7b y 9b) y diseño multiempresa en las mismas tablas, SP y endpoints ([ficha](proyectos/estados-financieros.md#viventta-2026-11-19)).
+- Scripts: `04_multiempresa.sql` (migración) y `01`/`02` con `@Empresa`; API con `empresa`; app con la empresa del selector. `pendiente`: ejecución, primera carga de Viventta, despliegue y cuentas de Viventta para el estado de costos.
+
+## [2026-12-10] proyecto | Estados Financieros: botón "Actualizar datos"
+
+- Cola de solicitudes atendida por el SQL Server Agent cada minuto (`05_actualizacion_desde_app.sql`), endpoints de solicitud y estado en `reporting-api` (rama `bi/estados-financieros-actualizar`, desde `main`) y botón en la app (rama `Milton`). Detalle en la [ficha](proyectos/estados-financieros.md#botón-actualizar-datos-2026-12-10). `pendiente`: ejecución y despliegue.
+
+## [2026-12-10] proyecto | Estados Financieros: balance Local, IFRS y de terceros
+
+- Script `06_balances_area_terceros.sql` (tablas por día, SP para las dos empresas, paso en los jobs y en el botón) y endpoints `balance-area` y `balance-terceros` en `reporting-api` (rama `bi/estados-financieros-balances`). Detalle en la [ficha](proyectos/estados-financieros.md#balance-local-ifrs-y-de-terceros-2026-12-10).
+- Revisión de la API por un error reportado: 16 rutas, tres veces cada una, y cargas de 6, 15 y 30 consultas simultáneas sin errores (máximo 3 s); envío de razones de liberación desde Supabase correcto. No se reprodujo; la primera consulta de facturación tarda unos 8,5 s por el refresh bajo demanda.
+- El desarrollador ejecutó `06` (primera carga completa: Firplak 1.381.735 filas en 74 s, Viventta 5.384) y la sección 6, corregida porque `EXEC` no acepta un `CASE` como parámetro (`564159f`): paso 3 en los dos jobs. Validación `07` contra los queries originales, Firplak, 2026-01-01 a 2026-11-30: Local 1.105 cuentas, IFRS 1.143 cuentas y terceros 63.209 filas, todas sin diferencia (débitos, créditos y saldo inicial iguales). `pendiente`: despliegue de la API.
+
+## [2026-12-11] migración | Facturas sin aprobar: fase 6 (conciliación)
+
+- PR #33 unido a `main`; `tsc` y `eslint` sin errores sobre `main`. El desarrollador asignó el permiso `aprobacion-facturas` y configuró `SUPABASE_CONTABILIDAD_URL` y `SUPABASE_CONTABILIDAD_SERVICE_ROLE_KEY` en el despliegue.
+- Conciliación en la [ficha](bi/facturas-sin-aprobar.md#6-conciliación-con-power-bi): el Power BI (caché consultada con DAX en Power BI Desktop) tiene 1.485 facturas del 2026-07-31 al 2026-09-23; todas existen en Supabase con el mismo ID. Diferencias explicadas por el corte de SharePoint (2026-09-22), la zona horaria (UTC frente a Colombia) y datos cambiados en la app (`FechaAprobacion` reescrita, responsables reasignados). Visto bueno de Contabilidad (Mateo Benavides) el 2026-12-11. `pendiente`: revisión visual y fase 7.

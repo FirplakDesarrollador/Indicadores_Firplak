@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "238b1a29c803cc4fc660",
+  "position": {
+    "x": 962.92682926829264,
+    "y": 361.46341463414632,
+    "z": 5000,
+    "height": 111.21951219512195,
+    "width": 285.36585365853659,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Registro_de_Facturas"
+                    }
+                  },
+                  "Property": "Dias de causacion"
+                }
+              },
+              "queryRef": "Registro_de_Facturas.Dias de causacion",
+              "nativeQueryRef": "Dias de causacion",
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "data": [
+        {
+          "properties": {
+            "mode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Between'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {}
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

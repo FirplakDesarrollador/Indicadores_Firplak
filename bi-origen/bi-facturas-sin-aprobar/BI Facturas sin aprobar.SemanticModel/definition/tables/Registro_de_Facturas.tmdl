@@ -1,0 +1,314 @@
+table Registro_de_Facturas
+	lineageTag: 7265d033-0375-48fd-8704-70615c1b8ef4
+
+	column NIT
+		dataType: string
+		lineageTag: 4269659f-9d18-4510-b559-4ecc6ecfe679
+		summarizeBy: none
+		sourceColumn: NIT
+
+		annotation SummarizationSetBy = Automatic
+
+	column Nro_Factura
+		dataType: string
+		lineageTag: bd774165-eb23-4467-bd45-5d6bd5539c77
+		summarizeBy: none
+		sourceColumn: Nro_Factura
+
+		annotation SummarizationSetBy = Automatic
+
+	column Aprobacion_Doliente
+		dataType: string
+		lineageTag: ce7df9ad-0d89-488f-9654-b08046ef11a6
+		summarizeBy: none
+		sourceColumn: Aprobacion_Doliente
+
+		annotation SummarizationSetBy = Automatic
+
+	column Gestion_Contabilidad
+		dataType: string
+		lineageTag: f89d4c34-4385-4c5a-b438-df587695d126
+		summarizeBy: none
+		sourceColumn: Gestion_Contabilidad
+
+		annotation SummarizationSetBy = Automatic
+
+	column Consecutivo
+		dataType: string
+		lineageTag: ffe350ba-c37f-451c-87b7-5b801dfe90ab
+		summarizeBy: none
+		sourceColumn: Consecutivo
+
+		annotation SummarizationSetBy = Automatic
+
+	column Observaciones
+		dataType: string
+		lineageTag: c819bbf9-be10-48c9-8dd9-3cdc0c94a30d
+		summarizeBy: none
+		sourceColumn: Observaciones
+
+		annotation SummarizationSetBy = Automatic
+
+	column Created
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 5feae853-7f94-4205-a238-52bc73fa08a6
+		summarizeBy: none
+		sourceColumn: Created
+
+		variation Variación
+			isDefault
+			relationship: 639a2265-dc22-4c00-a91c-f4e1a24b77d6
+			defaultHierarchy: LocalDateTable_9ce279d9-6009-4846-b1aa-a0c4a41d177b.'Jerarquía de fechas'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Modified
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 71434285-bc63-40ac-af0d-d331f8a8db92
+		summarizeBy: none
+		sourceColumn: Modified
+
+		variation Variación
+			isDefault
+			relationship: b6c55ac1-23a1-4df8-bd6d-eed30dcb74ee
+			defaultHierarchy: LocalDateTable_e498d518-7b6d-40a9-b38b-c9da807b7f1c.'Jerarquía de fechas'
+
+		annotation SummarizationSetBy = Automatic
+
+	column Personalizado
+		dataType: string
+		lineageTag: ec877062-73fc-4103-ae06-9287d93e5499
+		summarizeBy: none
+		sourceColumn: Personalizado
+
+		annotation SummarizationSetBy = Automatic
+
+	column FechaProcesado
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: ad40197d-b364-4fd3-9fc8-a9193da51344
+		summarizeBy: none
+		sourceColumn: FechaProcesado
+
+		variation Variación
+			isDefault
+			relationship: 67aa68bb-12b0-4816-ae4a-f4a9c36e5e48
+			defaultHierarchy: LocalDateTable_c75845e8-d8cb-4e53-8994-6731a40d32da.'Jerarquía de fechas'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column FechaAprobacion
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 14a760b5-5e08-49a8-afab-6d25c310cb59
+		summarizeBy: none
+		sourceColumn: FechaAprobacion
+
+		variation Variación
+			isDefault
+			relationship: 0752db5b-abea-4f78-bd5b-72028a2b3af7
+			defaultHierarchy: LocalDateTable_ebf3d2e8-8c29-4b8e-9833-0df643a6bf13.'Jerarquía de fechas'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DigitadoPor
+		dataType: string
+		lineageTag: f3d3c018-ae6e-4566-a85d-1ee031f84df3
+		summarizeBy: none
+		sourceColumn: DigitadoPor
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Dias de aprobacion' = DATEDIFF(Registro_de_Facturas[Created],Registro_de_Facturas[FechaAprobacion],DAY)
+		formatString: 0
+		lineageTag: c4eeb76a-67cf-4ba4-a8b8-5c8c706b15ee
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Dias de causacion' = DATEDIFF(Registro_de_Facturas[FechaAprobacion],Registro_de_Facturas[FechaProcesado],DAY)
+		formatString: 0
+		lineageTag: 7440bd7a-c60b-428f-9d53-9d7bc1b96529
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+	column Proveedor
+		dataType: string
+		lineageTag: 85d7b192-07ed-411d-a68f-7cff5da5f02c
+		summarizeBy: none
+		sourceColumn: Proveedor
+
+		annotation SummarizationSetBy = Automatic
+
+	column ResponsabledeAutorizarId
+		dataType: string
+		lineageTag: aa0603a7-b4b6-46b0-9def-4e5c82afa726
+		summarizeBy: none
+		sourceColumn: ResponsabledeAutorizarId
+
+		annotation SummarizationSetBy = Automatic
+
+	column ResponsabledeAutorizarStringId
+		dataType: string
+		lineageTag: d8c54e3d-03c2-4d56-b821-1af9ef218083
+		summarizeBy: none
+		sourceColumn: ResponsabledeAutorizarStringId
+
+		annotation SummarizationSetBy = Automatic
+
+	column InformeRecepcion
+		dataType: string
+		lineageTag: a13209a9-31d3-426d-94fc-02a1bf1d8df6
+		summarizeBy: none
+		sourceColumn: InformeRecepcion
+
+		annotation SummarizationSetBy = Automatic
+
+	column AuthorId
+		dataType: string
+		lineageTag: d5a85277-3335-487b-b252-dbcfb66fbf64
+		summarizeBy: none
+		sourceColumn: AuthorId
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'ID.1'
+		dataType: string
+		lineageTag: af57a004-af33-48d1-9cab-4ac459c119a6
+		summarizeBy: none
+		sourceColumn: ID.1
+
+		annotation SummarizationSetBy = Automatic
+
+	column OData__ColorTag
+		dataType: string
+		lineageTag: 570ccd4c-20ae-4fd7-ac29-2a53d2189b89
+		summarizeBy: none
+		sourceColumn: OData__ColorTag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Procesado
+		dataType: string
+		lineageTag: c6fd1d89-01d2-457d-8c7f-dd6073357b29
+		summarizeBy: none
+		sourceColumn: Procesado
+
+		annotation SummarizationSetBy = Automatic
+
+	column EditorId
+		dataType: string
+		lineageTag: 7f41c4c2-a196-4a7d-bd76-1495da3dcc0f
+		summarizeBy: none
+		sourceColumn: EditorId
+
+		annotation SummarizationSetBy = Automatic
+
+	column OData__UIVersionString
+		dataType: string
+		lineageTag: 4456b36f-acc8-49a3-ba51-8f7c2c01d664
+		summarizeBy: none
+		sourceColumn: OData__UIVersionString
+
+		annotation SummarizationSetBy = Automatic
+
+	column Attachments
+		dataType: string
+		lineageTag: 151112a7-87da-4cb6-bb99-24e26ac2270f
+		summarizeBy: none
+		sourceColumn: Attachments
+
+		annotation SummarizationSetBy = Automatic
+
+	column GUID
+		dataType: string
+		lineageTag: 426a2646-4a66-4e2e-b35d-50474003c365
+		summarizeBy: none
+		sourceColumn: GUID
+
+		annotation SummarizationSetBy = Automatic
+
+	column centro_costos
+		dataType: string
+		lineageTag: 6e43d701-4657-4a5a-913d-0a607fff27ec
+		summarizeBy: none
+		sourceColumn: centro_costos
+
+		annotation SummarizationSetBy = Automatic
+
+	column tiene_anticipo
+		dataType: string
+		lineageTag: 9844a33d-74fc-48e0-a735-77fef6980301
+		summarizeBy: none
+		sourceColumn: tiene_anticipo
+
+		annotation SummarizationSetBy = Automatic
+
+	column tablaCostos
+		dataType: string
+		lineageTag: 7c89a76b-006b-48e2-8ff5-7519c2e66f4b
+		summarizeBy: none
+		sourceColumn: tablaCostos
+
+		annotation SummarizationSetBy = Automatic
+
+	column fp
+		dataType: string
+		lineageTag: 73eccfb5-26e0-434e-b650-edeb070a16e4
+		summarizeBy: none
+		sourceColumn: fp
+
+		annotation SummarizationSetBy = Automatic
+
+	column notificar_reasignacion
+		dataType: string
+		lineageTag: 8d720903-f04c-40db-a3db-dadd2b826bba
+		summarizeBy: none
+		sourceColumn: notificar_reasignacion
+
+		annotation SummarizationSetBy = Automatic
+
+	column notificacionContabilidadEnviada
+		dataType: string
+		lineageTag: 093adbc6-1c35-4b1a-9283-ebed569c8685
+		summarizeBy: none
+		sourceColumn: notificacionContabilidadEnviada
+
+		annotation SummarizationSetBy = Automatic
+
+	column Valortotal
+		dataType: string
+		lineageTag: 8cde098f-2cf7-4da6-a4e2-53f41a382f13
+		summarizeBy: none
+		sourceColumn: Valortotal
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Registro_de_Facturas = m
+		mode: import
+		source =
+				let
+				    Origen = SharePoint.Tables("https://firplaksa.sharepoint.com/sites/FPKContabilidad", [Implementation=null, ApiVersion=15]),
+				    #"f2b08754-807d-4b36-9f08-f86c5e7566a6" = Origen{[Id="f2b08754-807d-4b36-9f08-f86c5e7566a6"]}[Items],
+				    #"Columnas con nombre cambiado" = Table.RenameColumns(#"f2b08754-807d-4b36-9f08-f86c5e7566a6",{{"ID", "ID.1"}}),
+				    #"Se expandió ResponsabledeAutorizar" = Table.ExpandRecordColumn(#"Columnas con nombre cambiado", "ResponsabledeAutorizar", {"FirstName", "LastName"}, {"ResponsabledeAutorizar.FirstName", "ResponsabledeAutorizar.LastName"}),
+				    #"Personalizada agregada" = Table.AddColumn(#"Se expandió ResponsabledeAutorizar", "Personalizado", each [ResponsabledeAutorizar.FirstName] & " " &[ResponsabledeAutorizar.LastName]),
+				    #"Columnas quitadas" = Table.RemoveColumns(#"Personalizada agregada",{"FileSystemObjectType", "Id", "ServerRedirectedEmbedUri", "ServerRedirectedEmbedUrl", "ContentTypeId", "ComplianceAssetId"}),
+				    #"Columnas quitadas1" = Table.RemoveColumns(#"Columnas quitadas",{"ResponsabledeAutorizar.FirstName", "ResponsabledeAutorizar.LastName"}),
+				    #"Tipo cambiado" = Table.TransformColumnTypes(#"Columnas quitadas1",{{"Created", type datetime}, {"Modified", type datetime}}),
+				    #"Columnas con nombre cambiado1" = Table.RenameColumns(#"Tipo cambiado",{{"Title", "NIT"}}),
+				    #"Tipo cambiado1" = Table.TransformColumnTypes(#"Columnas con nombre cambiado1",{{"Created", type date}, {"FechaProcesado", type date}, {"FechaAprobacion", type date}})
+				in
+				    #"Tipo cambiado1"
+
+	annotation PBI_ResultType = Table
+

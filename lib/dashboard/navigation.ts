@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, CalendarRange, ChartColumnStacked, ClipboardList, Factory, FileMinus, Gauge, Handshake, ListOrdered, ShieldCheck, Table2, Target, TrendingUp, Truck, Wrench, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, CalendarRange, ChartColumnStacked, ClipboardList, Clock, Factory, FileCheck, FileMinus, Gauge, Handshake, ListOrdered, ShieldCheck, Warehouse, Table2, Target, TrendingUp, Truck, Wrench, type LucideIcon } from "lucide-react";
 
 export type DashboardNavItem = { href: string; label: string; icon: LucideIcon };
 export type DashboardNavGroup = { label: string; items: DashboardNavItem[] };
@@ -67,6 +67,28 @@ export const releaseNavigation: DashboardNavGroup[] = [
       { href: "/liberacion/razones-dia", label: "Razones por día", icon: ListOrdered },
       { href: "/liberacion/razones", label: "Razones de incumplimiento", icon: BarChart3 },
       { href: "/liberacion/control", label: "Control", icon: ClipboardList },
+    ],
+  },
+];
+
+// Inventario disponible: una sola vista con las hojas PT-01 y Salas como pestañas.
+export const inventoryNavigation: DashboardNavGroup[] = [
+  { label: "MENÚ PRINCIPAL", items: [{ href: "/inventario-disponible", label: "Inventario disponible", icon: Warehouse }] },
+];
+
+// Aprobación de facturas: el Power BI "BI Facturas sin aprobar" y el resumen operativo de la app de Contabilidad.
+export const invoiceApprovalNavigation: DashboardNavGroup[] = [
+  { label: "MENÚ PRINCIPAL", items: [{ href: "/aprobacion-facturas", label: "Facturas sin aprobar", icon: FileCheck }] },
+  { label: "ANÁLISIS", items: [{ href: "/aprobacion-facturas/tiempos", label: "Tiempos de aprobación", icon: Clock }] },
+];
+
+// Informe de junta del canal propio: hoja 1 (facturación de Informe_ventas) y hoja 2 (colocación desde el CRM).
+export const juntaNavigation: DashboardNavGroup[] = [
+  {
+    label: "MENÚ PRINCIPAL",
+    items: [
+      { href: "/informe-junta", label: "Facturación", icon: TrendingUp },
+      { href: "/informe-junta/colocacion", label: "Colocación (CRM)", icon: Handshake },
     ],
   },
 ];

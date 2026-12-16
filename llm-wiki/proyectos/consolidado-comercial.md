@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-24
+updated: 2026-12-14
 sources:
   - ../../proyectos/consolidado-comercial/fuentes/Guia_Proyecto_PowerBI_Ventas_SAP_Firplak_Claude.docx
   - ../../proyectos/consolidado-comercial/sql/01-descubrimiento.sql
@@ -54,6 +54,7 @@ Desglose por asesor, canal, subgrupo, tienda física / ecommerce, centro de cost
 | 17 | **C se lee de SAP** (`ODLN`/`DLN1`) en la misma carga que A y B, no de `Informe_entregas`: esa tabla deja abiertas durante el día entregas ya facturadas (doble conteo C–D) y no aplica las reglas de asesor y centro de costos (`11`). | 2026-11-13 | Desarrollador |
 | 18 | **Tránsito por Fecha ProyFAC:** cuentan las entregas con ProyFAC de **meses pasados y del mes en curso**; **sin ProyFAC no cuentan** (ni las de meses siguientes). Reemplaza la regla de la guía (“mes en curso o en blanco”) y queda igual que el Visor de Logística. Aplica a la vista acordada (`EnDefault`). | 2026-11-28 | Solicitante |
 | 19 | **Las OV no autorizadas** (`Confirmed = N`) **no cuentan** en la vista acordada. | 2026-11-28 | Solicitante |
+| 20 | **El filtro de periodo no aplica a las ofertas:** con “Filtrar por el periodo” encendido, A muestra todas las ofertas abiertas que pasan los demás filtros; OV y tránsito siguen filtrados por su fecha. Reemplaza el filtro de A por fecha de cierre (`U_FechaCierre`) del 2026-11-24. | 2026-12-14 | Desarrollador |
 
 ## Inventario de insumos (sección 14 de la guía)
 
@@ -1177,3 +1178,11 @@ Pedido del desarrollador: igual que las ofertas, una fila por documento también
 - **API:** `#commercialRows` agrupa las tres etapas por `Etapa` + `DocEntry` (saldo, valor y cantidades sumados de las líneas abiertas que pasan los filtros; artículo solo si hay una línea; centro de costos solo si es el mismo; bloqueo si la OV o alguna línea lo está; fecha de despacho la más próxima). La búsqueda deja el documento si cualquiera de sus líneas coincide. La respuesta trae `detailGroupedBy: "documento"`. La descarga en Excel sale igual. Tarjetas y totales no cambian (los filtros siguen aplicándose por línea antes de agrupar).
 - **Portal:** con `detailGroupedBy` las tres pestañas cuentan documentos; con la API anterior sigue como antes. Textos de bloqueo y de líneas para documentos con varias líneas.
 - Paquete `reporting-api-dist-90eb062-consolidado-documento.zip` = `deploy/2026-11-24b` + este cambio (17 rutas, sin `.env`). **Desplegado y verificado el 2026-11-30** (carga 09:30): en las dos vistas y las tres etapas el detalle tiene tantos registros como documentos de la tarjeta, las mismas líneas y el mismo saldo, sin documentos repetidos (vista acordada: A 43 / 159,73 M, B 54 / 387,72 M, C 2 / 0,75 M; todos los canales: A 204, B 370, C 255). Excel de OV (vista acordada): 54 filas, 237 líneas, 387,72 M. Filtro “solo bloqueadas”: tarjeta y detalle iguales (82 OV, 1.550,69 M). Demás rutas bien. Versionado: `reporting-api` commit `a2ffe15` en `proyecto/consolidado-comercial` y rama **`deploy/2026-11-30`** = `deploy/2026-11-24b` + esa rama, idéntica al paquete desplegado. Los próximos despliegues de la API deben partir de `deploy/2026-11-30`.
+
+### Ofertas sin filtro de periodo (2026-12-14)
+
+Pedido del desarrollador: en ofertas, todas las abiertas según los filtros. Con el filtro de periodo encendido, A solo mostraba las ofertas con fecha de cierre (`U_FechaCierre`) en el periodo: en diciembre, 4 ofertas en la vista acordada; las que no tienen fecha de cierre (la mayoría: 566 de 1.432 líneas la tenían el 2026-11-24) quedaban fuera. Decisión 20: el periodo ya no filtra A.
+
+- **API** (`reporting-api`, rama `proyecto/consolidado-ofertas-periodo`): `commercialOpenDateSql` deja pasar siempre `Etapa = 'A_OFERTA'` y aplica la fecha solo a B (`FechaDespacho`) y C (`FechaProyFAC`). Afecta tarjetas, desgloses, detalle, combinaciones de filtros y exportación, porque todos usan la misma función. README y comentario de `CommercialFilters.openTo` actualizados. La columna `FechaCierre` sigue en la tabla, sin uso en el filtro.
+- **Portal:** el interruptor se llama “Filtrar OV y tránsito por el periodo”, su ayuda dice que las ofertas salen todas, y la nota del periodo dice “Ofertas: todas las abiertas”.
+- Validación: `tsc` de la API sin errores. `pendiente`: desplegar la API y comprobar en diciembre, vista acordada y filtro encendido, que la pestaña Ofertas tiene los mismos documentos y saldo que con el filtro apagado.

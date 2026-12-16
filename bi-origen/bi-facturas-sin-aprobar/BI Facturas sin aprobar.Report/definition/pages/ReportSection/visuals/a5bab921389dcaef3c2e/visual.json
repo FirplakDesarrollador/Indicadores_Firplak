@@ -1,0 +1,100 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "a5bab921389dcaef3c2e",
+  "position": {
+    "x": 444.8780487804878,
+    "y": 2.9268292682926829,
+    "z": 8000,
+    "height": 278.04878048780489,
+    "width": 425.85365853658533,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Registro_de_Facturas"
+                    }
+                  },
+                  "Property": "Personalizado"
+                }
+              },
+              "queryRef": "Registro_de_Facturas.Personalizado",
+              "nativeQueryRef": "Personalizado",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Registro_de_Facturas"
+                        }
+                      },
+                      "Property": "Aprobacion_Doliente"
+                    }
+                  },
+                  "Function": 5
+                }
+              },
+              "queryRef": "CountNonNull(Registro_de_Facturas.Aprobacion_Doliente)",
+              "nativeQueryRef": "Recuento de Aprobacion_Doliente"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Aggregation": {
+                "Expression": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "Registro_de_Facturas"
+                      }
+                    },
+                    "Property": "Aprobacion_Doliente"
+                  }
+                },
+                "Function": 5
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

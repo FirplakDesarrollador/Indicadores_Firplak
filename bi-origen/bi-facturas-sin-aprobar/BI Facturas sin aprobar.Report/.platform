@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "BI Facturas sin aprobar"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2e85d233-3303-4f3a-bfd2-a8c8b0e8256f"
+  }
+}

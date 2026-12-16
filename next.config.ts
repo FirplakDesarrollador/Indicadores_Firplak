@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // El indicador de desarrollo de Next.js se superpone al perfil de la barra lateral.
   devIndicators: false,
+  // exceljs usa stream y zlib de Node; webpack no debe empaquetarlo.
+  serverExternalPackages: ["exceljs"],
 };
 
 export default nextConfig;

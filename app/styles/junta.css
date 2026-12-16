@@ -1,0 +1,108 @@
+/* Informe de junta del canal propio: /informe-junta/colocacion (hoja 2).
+   Reutiliza las clases billing-* y solo agrega lo propio. Tokens: app/globals.css */
+
+/* El orden de billing.css es de facturación; aquí manda el orden del DOM. */
+.junta-shell .billing-content > * { order: 0; }
+
+/* Selector Digital / Físico / Otros dentro de la barra de filtros. */
+.junta-medio { border-bottom: 0; flex-wrap: wrap; margin: 0; padding: 0; }
+.junta-medio button { min-height: 44px; }
+
+.junta-metric-row { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+
+.junta-chart-scroll { margin-top: var(--space-4); overflow-x: auto; overscroll-behavior-x: contain; }
+.junta-chart { height: 340px; width: 100%; }
+.junta-chart-tall { height: 420px; }
+.junta-chart-skeleton { border-radius: var(--radius-sm); display: block; height: 320px; margin-top: var(--space-4); width: 100%; }
+.junta-chart-empty { align-items: center; color: var(--color-text-muted); display: flex; font-size: .875rem; justify-content: center; min-height: 200px; }
+
+/* Tabla de Pareto bajo la gráfica: las razones graficadas van resaltadas. */
+.junta-pareto-table { margin-top: var(--space-4); max-height: 360px; overflow-y: auto; }
+.junta-pareto-table tr.junta-in-chart td { font-weight: 600; }
+.junta-pareto-table tr.junta-in-chart td:first-child { box-shadow: inset 3px 0 0 var(--navy-700); }
+
+@media (min-width: 640px) {
+  .junta-metric-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .junta-metric-row { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+
+/* Hoja 1 (/informe-junta): selects de año, rankings lado a lado, pestañas de sala y tabla de salas. */
+.junta-select { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.junta-select span { color: var(--color-text); font-size: .8125rem; font-weight: 500; }
+.junta-select select { background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); color: var(--color-text); font: inherit; font-size: .875rem; min-height: var(--control-height); padding: 0 var(--space-3); }
+.junta-select select:focus-visible { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.junta-two-column { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.junta-scroll-list { max-height: 460px; overflow-y: auto; }
+.junta-room-tabs { margin-top: var(--space-3); }
+.junta-room-tabs button { min-height: 44px; }
+.junta-room-table { margin-top: var(--space-4); }
+.junta-room-table td, .junta-room-table th { white-space: nowrap; }
+
+@media (min-width: 1024px) {
+  .junta-two-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Botón Exportar con la lista de gráficas a elegir (las dos hojas). */
+.junta-export { position: relative; }
+.junta-export-menu { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); box-shadow: 0 12px 32px rgb(50 67 84 / .14); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); position: absolute; right: 0; top: calc(100% + 6px); width: min(320px, calc(100vw - 32px)); z-index: 30; }
+.junta-export-title { color: var(--color-text-strong); font-size: .875rem; font-weight: 600; margin: 0; }
+.junta-export-list { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow-y: auto; }
+.junta-export-option { align-items: center; color: var(--color-text); cursor: pointer; display: flex; font-size: .875rem; gap: var(--space-2); min-height: 32px; }
+.junta-export-option input { accent-color: var(--navy-700); height: 16px; width: 16px; }
+.junta-export-all { border-bottom: 1px solid var(--color-border); font-weight: 600; padding-bottom: var(--space-2); }
+.junta-export-note { color: var(--color-text-muted); font-size: .75rem; margin: 0; }
+.junta-export-error { color: var(--danger); font-size: .8125rem; margin: 0; }
+
+/* Colocación: tabla de meses de cierre con sus asesores. */
+.junta-month-filter { margin-top: var(--space-3); max-width: 360px; }
+.junta-month-table tr.junta-month-row th, .junta-month-table tr.junta-month-row td { background: var(--color-surface-muted); font-weight: 600; }
+.junta-month-table td.junta-advisor-cell { padding-left: var(--space-6); }
+.junta-month-table tfoot th, .junta-month-table tfoot td { font-weight: 700; }
+
+/* C4: rango de fechas de creación y agrupación. */
+.junta-range { align-items: flex-end; display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
+.junta-range .junta-select { min-width: 160px; }
+.junta-select input { background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); color: var(--color-text); font: inherit; font-size: .875rem; min-height: var(--control-height); padding: 0 var(--space-3); }
+.junta-select input:focus-visible { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+
+/* F6: pesos y unidades lado a lado. */
+.junta-subtitle { color: var(--color-text-strong); font-size: .875rem; font-weight: 600; margin: var(--space-4) 0 0; }
+.junta-f6 .junta-chart-scroll { margin-top: var(--space-2); }
+
+/* Franja de signo bajo F1 y F2: alineada mes a mes con la gráfica de arriba (mismo ancho mínimo y mismo eje Y). */
+.junta-strip-scroll { margin-top: 0; }
+.junta-strip { height: 110px; width: 100%; }
+
+/* F5: una gráfica pequeña por categoría. */
+.junta-legend { align-items: center; color: var(--color-text); display: flex; flex-wrap: wrap; font-size: .75rem; gap: var(--space-4); margin-top: var(--space-3); }
+.junta-legend span { align-items: center; display: inline-flex; gap: 6px; }
+.junta-legend i { border-radius: 2px; display: inline-block; height: 10px; width: 10px; }
+.junta-multiples { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-top: var(--space-3); }
+.junta-multiple { border: 1px solid var(--color-border); border-radius: var(--radius-sm); margin: 0; min-width: 0; padding: var(--space-3); }
+.junta-multiple figcaption { display: flex; flex-direction: column; gap: 2px; }
+.junta-multiple figcaption strong { color: var(--color-text-strong); font-size: .875rem; }
+.junta-multiple figcaption span { color: var(--color-text-muted); font-size: .75rem; }
+.junta-multiple-chart { height: 250px; margin-top: var(--space-2); width: 100%; }
+
+@media (min-width: 768px) {
+  .junta-multiples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
+/* C5: separador entre «Por semana / Por mes» y «Valor / Cantidad». */
+.junta-tab-separator { align-self: stretch; background: var(--color-border); margin: 6px var(--space-2); width: 1px; }
+
+/* Filtros propios de una gráfica (C1, tabla de asesores, F5) y fila de pestañas con filtro al lado. */
+.junta-panel-filters { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); margin-top: var(--space-3); }
+.junta-tab-row { align-items: flex-end; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+.junta-inline-filter { min-width: 240px; }
+@media (min-width: 768px) {
+  .junta-panel-filters { grid-template-columns: repeat(auto-fill, minmax(240px, 320px)); }
+}
+
+/* Ganadas por asesor: asesores en filas y meses en columnas; la primera columna queda fija al desplazar. */
+.junta-pivot-table th:first-child, .junta-pivot-table td:first-child { background: var(--color-surface); left: 0; position: sticky; z-index: 1; }
+.junta-pivot-table tfoot th, .junta-pivot-table tfoot td { background: var(--color-surface-muted); font-weight: 700; }

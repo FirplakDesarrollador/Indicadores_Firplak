@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-30
+updated: 2026-12-14
 sources:
   - ../README.md
   - ../package.json
@@ -59,13 +59,17 @@ SP o proceso de actualización periódica
   - [Facturación diaria: metas, empresas y entregas](bi/facturacion-diaria.md): metas, filtros, detalle y actualización incremental bajo demanda con vigencia de 60 segundos (2026-11-30; activación en SQL Server y despliegue `pendiente`).
   - [Costo actual de producto terminado](bi/costo-actual-pt.md): en migración (fases 1 a 5 cerradas; fase 6 conciliada, a la espera de la aprobación de Contabilidad; fase 7 prevista para el 2026-11-10). Usa el query optimizado del desarrollador, con reglas corregidas y la explosión de todos los niveles (D9).
   - [Moldes](bi/moldes.md): en migración (fase 1 completada el 2026-11-17; a la espera de validación de reglas y confirmación de tablas en Supabase).
-  - [NS Plantas](bi/ns-plantas.md): en migración (fase 2 aprobada el 2026-11-18: tabla `Informe_ns_plantas` cargada y jobs corriendo; contrato aprobado; endpoint desplegado; dashboard `/ns-plantas` construido, en revisión visual).
+  - [NS Plantas](bi/ns-plantas.md): migrado (fase 7 cerrada el 2026-12-03; aprobado por Manufactura el 2026-12-11; dashboard `/ns-plantas` en producción con 5 plantas; documentado en VibeWorkFlow; Power BI en retiro).
   - [PKT](bi/pkt.md): en migración, fase 1 cerrada el 2026-11-19 (validada por Dirección Financiera); fases 2 a 5 hechas (tabla, endpoint `/api/v1/pkt` y páginas `/pkt` y `/pkt/graficas`); fase 6 cerrada el 2026-11-23 (conciliación aprobada por Dirección Financiera); fase 7 (despliegue) en curso. PKT consolidado Firplak + Viventta con saldos contables de SAP y ventas de `Informe_ventas`. Prioridad baja.
   - [Liberación](bi/liberacion.md): en migración (fase 7: tablas, envío de razones desde Supabase, API y dashboard listos; conciliación de septiembre a noviembre de 2026 igual al Power BI; en `main` y con permiso asignado; conciliación firmada por Logística el 2026-11-25; faltan las respuestas a las 16 preguntas y retirar el Power BI).
+  - [Inventario disponible](bi/inventario-disponible.md): en migración (fases 2 y 4 hechas y validadas con la base real: tabla `Informe_inventario_disponible` y endpoint `/api/v1/inventario-disponible`; dashboard `/inventario-disponible` en `main`, con el ajuste visual y la descarga Excel del 2026-12-03; pendientes: job de 15 minutos, pull request de la API, permisos, conciliación y despliegue).
+  - [Facturas sin aprobar](bi/facturas-sin-aprobar.md): en migración, fase 7 (2026-12-11; dueño Contabilidad, prioridad baja). Informe `aprobacion-facturas` construido en `/aprobacion-facturas` (réplica del Power BI) y `/aprobacion-facturas/tiempos` (réplica del resumen operativo de la app de Contabilidad), leyendo el Supabase "Otros desarrollos, visitantes y proveedores" con Route Handlers (patrón Moldes). Conciliación hecha y aprobada por Contabilidad (2026-12-11); pendientes: revisión visual con sesión y fase 7 (despliegue, VibeWorkFlow y retiro del Power BI).
 
 ### Proyectos
 
 - [Consolidado comercial SAP](proyectos/consolidado-comercial.md): ofertas + OV + tránsito + facturación neta desde SAP B1 (proyecto nuevo, cerrado el 2026-11-24; en producción en `/consolidado-comercial`).
+- [Estados Financieros](proyectos/estados-financieros.md): balance mensual en 5 niveles y detalle de cuentas 14 y 74 en `Planos_Symphony` para la app de Estados Financieros (scripts escritos el 2026-11-19; ejecución y endpoints `pendientes`).
+- [Informe de junta del canal propio B2C](proyectos/informe-junta-canal-propio.md): facturación (venta vs. año anterior y presupuesto, asesores, categorías, salas) y colocación desde el CRM (razones de cierre, ganadas vs. perdidas, ticket promedio) para la junta de Comercial (levantamiento del 2026-12-11; hojas 1 y 2 en pull request el 2026-12-14; correcciones y preguntas de la solicitante `pendientes`).
 - [Semáforo de producción](proyectos/semaforo-produccion.md): SP `dbo.SEMAFORO` (liberación, producción y entrega por OP) llevado a tabla de reporte + job para la API; problemas de lógica L1–L12, rendimiento y contrato propuesto de `/api/v1/semaforo-produccion` (2026-11-23, scripts sin ejecutar).
 
 ### Decisiones
