@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 // Lectura del CRM en el Supabase "Servicios y comercial" (tablas CRM_*).
 // Solo servidor: usa la service role (decisión D4 de llm-wiki/proyectos/informe-junta-canal-propio.md). El portal solo lee.
 const pageSize = 1000;
@@ -87,8 +89,11 @@ export async function countRows(table: string, filters: string) {
 export function crmErrorResponse(error: unknown, context: string) {
   if (error instanceof CrmConfigError) return { status: 503, message: error.message };
   if (error instanceof CrmRequestError) {
+    // Para comparar la clave del despliegue con la correcta sin mostrarla: largo y huella (8 caracteres del SHA-256).
+    const { key } = config();
+    const fingerprint = `la clave recibida tiene ${key.length} caracteres y huella ${createHash("sha256").update(key).digest("hex").slice(0, 8)}`;
     const cause = error.status === 401 || error.status === 403
-      ? "revisa SUPABASE_COMERCIAL_SERVICE_ROLE_KEY: debe ser la service_role (JWT que empieza por eyJ) del proyecto Servicios y comercial"
+      ? `revisa SUPABASE_COMERCIAL_SERVICE_ROLE_KEY: debe ser la service_role (JWT que empieza por eyJ) del proyecto Servicios y comercial; ${fingerprint}`
       : error.status === 404 ? "revisa SUPABASE_COMERCIAL_URL: debe ser la URL del proyecto Servicios y comercial" : "revisa el estado de Supabase";
     return { status: 502, message: `El CRM en Supabase respondió ${error.status} al consultar ${error.table}: ${cause}.` };
   }
