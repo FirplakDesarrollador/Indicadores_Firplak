@@ -18,15 +18,24 @@ const clean = (value: string | undefined) => (value || "").trim().replace(/^["']
 
 function config() {
   const url = clean(process.env.SUPABASE_COMERCIAL_URL).replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
-  const key = clean(process.env.SUPABASE_COMERCIAL_SERVICE_ROLE_KEY);
+  // Un JWT no lleva espacios: los saltos de línea o espacios que mete el pegado se quitan.
+  const key = clean(process.env.SUPABASE_COMERCIAL_SERVICE_ROLE_KEY).replace(/\s+/g, "");
   if (!url || !key) {
     throw new CrmConfigError("Faltan las variables SUPABASE_COMERCIAL_URL y SUPABASE_COMERCIAL_SERVICE_ROLE_KEY en el despliegue del portal.");
   }
   if (!/^https:\/\/[^/\s]+$/.test(url)) {
     throw new CrmConfigError("SUPABASE_COMERCIAL_URL no es válida: debe ser https://<proyecto>.supabase.co, sin rutas.");
   }
+  // Fuera de letras, números, punto, guion y guion bajo, el valor no sirve como encabezado HTTP
+  // (pasa con caracteres invisibles o comillas tipográficas al copiar). El mensaje no muestra la clave.
+  if (!/^[A-Za-z0-9._-]+$/.test(key)) {
+    throw new CrmConfigError("SUPABASE_COMERCIAL_SERVICE_ROLE_KEY tiene caracteres no válidos (por ejemplo, un carácter invisible al pegarla). Bórrala en el despliegue y pégala de nuevo con el botón de copiar de Supabase.");
+  }
   return { url, key };
 }
+
+// Quita del texto de un error cualquier token que parezca la clave (JWT o sb_secret), para no mostrarlo en pantalla.
+const redact = (text: string) => text.replace(/eyJ[A-Za-z0-9._-]*/g, "[clave]").replace(/sb_secret_[A-Za-z0-9._-]*/g, "[clave]");
 
 async function request(table: string, query: string, extra?: Record<string, string>) {
   const { url, key } = config();
@@ -83,8 +92,8 @@ export function crmErrorResponse(error: unknown, context: string) {
       : error.status === 404 ? "revisa SUPABASE_COMERCIAL_URL: debe ser la URL del proyecto Servicios y comercial" : "revisa el estado de Supabase";
     return { status: 502, message: `El CRM en Supabase respondió ${error.status} al consultar ${error.table}: ${cause}.` };
   }
-  console.error(context, error);
-  const detail = error instanceof Error ? [error.name, error.message, (error.cause as { code?: string } | undefined)?.code].filter(Boolean).join(" · ") : String(error);
+  const detail = redact(error instanceof Error ? [error.name, error.message, (error.cause as { code?: string } | undefined)?.code].filter(Boolean).join(" · ") : String(error));
+  console.error(context, detail);
   const timeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
   return {
     status: timeout ? 504 : 500,

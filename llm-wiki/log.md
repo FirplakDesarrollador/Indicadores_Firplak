@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-16] fix | Informe de junta: clave del CRM con caracteres no válidos
+
+- En producción el error era `TypeError · Headers.append`: el valor de `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` en el despliegue trae un carácter que no vale en un encabezado HTTP (salto de línea, espacio o carácter invisible al pegarla). [lib/informe-junta/supabase.ts](../lib/informe-junta/supabase.ts) quita los espacios internos, responde 503 si quedan caracteres fuera de `[A-Za-z0-9._-]` y ya no muestra la clave en los mensajes de error (el mensaje anterior dejó ver el encabezado y parte del contenido del JWT, sin la firma).
+
 ## [2026-12-16] feat | Informe de junta: segunda ronda de correcciones y diagnóstico del CRM
 
 - D17 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). `reporting-api`: el recordset de salas incluye el e-commerce (27 de 27 pruebas); requiere desplegar. Prueba con datos reales: 3 790 ganadas por semana igual al total; Físico 221 por semana y por mes.
