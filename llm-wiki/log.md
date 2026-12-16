@@ -1,5 +1,11 @@
 # Registro de mantenimiento
 
+## [2026-12-16] feat | Informe de junta: segunda ronda de correcciones y diagnóstico del CRM
+
+- D17 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). `reporting-api`: el recordset de salas incluye el e-commerce (27 de 27 pruebas); requiere desplegar. Prueba con datos reales: 3 790 ganadas por semana igual al total; Físico 221 por semana y por mes.
+- La hoja 2 desplegada seguía en 500 con las variables ya configuradas. [lib/informe-junta/supabase.ts](../lib/informe-junta/supabase.ts) limpia comillas, espacios, saltos de línea y `/rest/v1` de las variables, valida la URL (503) y `crmErrorResponse` dice la causa: 401/403 = clave, 404 = URL, red = código del error (por ejemplo `ENOTFOUND`). `pendiente`: la causa real en producción.
+- Listado de las 13 695 cerradas sin fecha de cierre válida entregado al desarrollador para revisar con la solicitante (13 630 perdidas sin fecha, 55 ganadas sin fecha, 10 con fecha futura).
+
 ## [2026-12-15] fix | Informe de junta: hoja 2 sin variables del CRM en el despliegue
 
 - El portal desplegado mostraba "No fue posible consultar el CRM en Supabase": `SUPABASE_COMERCIAL_URL` y `SUPABASE_COMERCIAL_SERVICE_ROLE_KEY` solo estaban en `.env.local`. El servicio funciona en local (3 789 ganadas). Las rutas `/api/informe-junta/colocacion` y `/creadas` ahora responden 503 con el nombre de las variables que faltan. `pendiente`: configurarlas en el despliegue.

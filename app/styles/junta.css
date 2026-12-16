@@ -85,15 +85,24 @@
 .junta-multiple figcaption { display: flex; flex-direction: column; gap: 2px; }
 .junta-multiple figcaption strong { color: var(--color-text-strong); font-size: .875rem; }
 .junta-multiple figcaption span { color: var(--color-text-muted); font-size: .75rem; }
-.junta-multiple-chart { height: 180px; margin-top: var(--space-2); width: 100%; }
+.junta-multiple-chart { height: 250px; margin-top: var(--space-2); width: 100%; }
 
 @media (min-width: 768px) {
   .junta-multiples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (min-width: 1280px) {
-  .junta-multiples { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 
 /* C5: separador entre «Por semana / Por mes» y «Valor / Cantidad». */
 .junta-tab-separator { align-self: stretch; background: var(--color-border); margin: 6px var(--space-2); width: 1px; }
+
+/* Filtros propios de una gráfica (C1, tabla de asesores, F5) y fila de pestañas con filtro al lado. */
+.junta-panel-filters { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); margin-top: var(--space-3); }
+.junta-tab-row { align-items: flex-end; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+.junta-inline-filter { min-width: 240px; }
+@media (min-width: 768px) {
+  .junta-panel-filters { grid-template-columns: repeat(auto-fill, minmax(240px, 320px)); }
+}
+
+/* Ganadas por asesor: asesores en filas y meses en columnas; la primera columna queda fija al desplazar. */
+.junta-pivot-table th:first-child, .junta-pivot-table td:first-child { background: var(--color-surface); left: 0; position: sticky; z-index: 1; }
+.junta-pivot-table tfoot th, .junta-pivot-table tfoot td { background: var(--color-surface-muted); font-weight: 700; }

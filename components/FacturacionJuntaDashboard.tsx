@@ -8,7 +8,7 @@ import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
 import ShareList from "@/components/dashboard/ShareList";
 import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
-import { axisTick, barValueLabel, chartMargin, chartText, SignStrip, yAxisWidth } from "@/components/informe-junta/charts";
+import { axisTick, barValueLabel, chartMargin, chartText, headroomDomain, SignStrip, yAxisWidth } from "@/components/informe-junta/charts";
 import { chartColors, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatNumber, formatMonthName, formatPercent } from "@/lib/dashboard/format";
@@ -59,12 +59,14 @@ const money = (value: unknown) => (typeof value === "number" ? formatCompactCurr
 const moneyLabel = (value: unknown) => (typeof value === "number" && value !== 0 ? formatCompactCurrency(value) : "");
 const signedPercent = (value: number | null) => (value === null ? "sin base" : `${value > 0 ? "+" : ""}${formatPercent(value)}`);
 const BarMoneyLabel = barValueLabel(formatCompactCurrency);
+const BarMoneyLabelVertical = barValueLabel(formatCompactCurrency, true);
 // Año de comparación en sage (serie 2 del manual) y año principal en navy (serie 1).
 const compareFill = chartColors.secondary;
 const currentFill = chartColors.primary;
 const barRadius: [number, number, number, number] = [4, 4, 0, 0];
-// F7: las categorías principales con línea propia; el resto suma "Otras" (máximo 4 líneas, sección 8 del manual).
-const roomTopCategories = 3;
+// F7: además de cada sala, el canal completo y el e-commerce (revisión del 2026-12-16).
+const allRooms = "Todas";
+const ecommerceRoom = "E-commerce";
 
 function comparisonDetail(item: JuntaComparison, compareYear: number) {
   const parts = [`${signedPercent(item.variation)} vs. ${compareYear}`];
@@ -113,7 +115,8 @@ export default function FacturacionJuntaDashboard() {
   const [error, setError] = useState("");
   const [draftFilters, setDraftFilters] = useState<Filters>(emptyFilters);
   const [appliedFilters, setAppliedFilters] = useState<Filters>(emptyFilters);
-  const [room, setRoom] = useState("Medellín");
+  const [room, setRoom] = useState(allRooms);
+  const [shownCategories, setShownCategories] = useState<string[]>([]);
   const [categoryScope, setCategoryScope] = useState<SubgroupFilter>("todos");
   const [zoomScope, setZoomScope] = useState<SubgroupFilter>("todos");
   const [restored, setRestored] = useState(false);
@@ -202,33 +205,35 @@ export default function FacturacionJuntaDashboard() {
     const sales = rows.reduce((sum, row) => sum + row.sales, 0);
     const previousSales = rows.reduce((sum, row) => sum + row.previousSales, 0);
     return { category, rows, sales, variation: previousSales ? (sales - previousSales) / Math.abs(previousSales) : null };
-  }).sort((a, b) => b.sales - a.sales), [data, categoryNames, categoryScope]);
+  }).sort((a, b) => b.sales - a.sales).filter((panel) => !shownCategories.length || shownCategories.includes(panel.category)), [data, categoryNames, categoryScope, shownCategories]);
+  const panelOptions = useMemo(() => categoryNames.map((value) => ({ value, label: value })), [categoryNames]);
   const zoomCategories = categoryNames.filter((category) => category === "Indoor" || category === "Outdoor");
   const zoomRows = useMemo(() => categoryRowsFor(zoomScope, zoomCategories), [categoryRowsFor, zoomScope, zoomCategories]);
   const zoomUnitRows = useMemo(() => categoryRowsFor(zoomScope, zoomCategories, "units"), [categoryRowsFor, zoomScope, zoomCategories]);
 
-  // F7: la sala elegida, con todas sus categorías ordenadas de mayor a menor venta.
+  // F8: solo salas físicas. F7: «Todas», cada sala y el e-commerce (si la API ya lo envía).
   const roomNames = useMemo(() => roomOrder.filter((name) => (data?.rooms ?? []).some((row) => row.room === name)), [data]);
-  const activeRoom = roomNames.includes(room) ? room : roomNames[0];
-  const roomCategories = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const row of data?.rooms ?? []) if (row.room === activeRoom) totals.set(row.category, (totals.get(row.category) ?? 0) + row.sales);
-    return Array.from(totals.entries()).sort((a, b) => b[1] - a[1]).map(([category]) => category);
-  }, [data, activeRoom]);
-  // Tabla de F7: todas las categorías de la sala por mes.
-  const roomCategoryTable = useMemo(() => roomCategories.map((category) => {
-    const values = (data?.months ?? []).map((month) => (data?.rooms ?? []).filter((row) => row.room === activeRoom && row.month === month && row.category === category).reduce((sum, row) => sum + row.sales, 0));
-    return { category, values, total: values.reduce((sum, value) => sum + value, 0) };
-  }), [data, activeRoom, roomCategories]);
-  const roomSeries = useMemo(() => (roomCategories.length > roomTopCategories + 1 ? [...roomCategories.slice(0, roomTopCategories), "Otras"] : roomCategories), [roomCategories]);
-  const roomCategoryRows = useMemo((): ChartRow[] => (data?.months ?? []).map((month, monthIndex) => {
-    const row: ChartRow = { mes: shortMonth(month) };
-    for (const item of roomCategoryTable) {
-      const key = roomSeries.includes(item.category) ? item.category : "Otras";
-      row[key] = (Number(row[key]) || 0) + item.values[monthIndex];
+  const f7Tabs = useMemo(() => {
+    const names = [...roomNames, ...((data?.rooms ?? []).some((row) => row.room === ecommerceRoom) ? [ecommerceRoom] : [])];
+    return names.length > 1 ? [allRooms, ...names] : names;
+  }, [data, roomNames]);
+  const activeRoom = f7Tabs.includes(room) ? room : f7Tabs[0];
+  // Tabla de F7: todas las categorías de la vista elegida por mes, de mayor a menor venta, con totales.
+  const roomCategoryTable = useMemo(() => {
+    const months = data?.months ?? [];
+    const byCategory = new Map<string, number[]>();
+    for (const row of data?.rooms ?? []) {
+      if (activeRoom !== allRooms && row.room !== activeRoom) continue;
+      const values = byCategory.get(row.category) ?? months.map(() => 0);
+      const index = months.indexOf(row.month);
+      if (index >= 0) values[index] += row.sales;
+      byCategory.set(row.category, values);
     }
-    return row;
-  }), [data, roomCategoryTable, roomSeries]);
+    return Array.from(byCategory, ([category, values]) => ({ category, values, total: values.reduce((sum, value) => sum + value, 0) }))
+      .sort((a, b) => b.total - a.total);
+  }, [data, activeRoom]);
+  const roomMonthTotals = useMemo(() => (data?.months ?? []).map((_, index) => roomCategoryTable.reduce((sum, item) => sum + item.values[index], 0)), [data, roomCategoryTable]);
+  const roomGrandTotal = roomMonthTotals.reduce((sum, value) => sum + value, 0);
 
   // F8: total de cada sala por mes, con todas las categorías.
   const roomTotals = useMemo(() => (data?.months ?? []).map((month) => ({
@@ -244,6 +249,7 @@ export default function FacturacionJuntaDashboard() {
     .map((subgroup) => ({ subgroup, items: (data?.advisors ?? []).filter((row) => row.subgroup === subgroup).map((row) => ({ name: row.advisor, value: row.sales })) }));
 
   const showRooms = appliedFilters.subgrupo !== "E-commerce";
+  const roomLabel = (name: string) => (name === allRooms ? "Todas" : name);
   // Exportar: una hoja por gráfica con las cifras que se ven, y los filtros activos.
   const exportFilters: Array<[string, string]> = [
     ["Subgrupo", subgroupTabs.find((tab) => tab.value === appliedFilters.subgrupo)?.label ?? "Canal propio"],
@@ -287,11 +293,11 @@ export default function FacturacionJuntaDashboard() {
       columns: [{ header: "Mes" }, { header: "Subgrupo" }, { header: "Categoría" }, { header: `Venta ${yearLabel}`, format: "money" }, { header: `Venta ${compareLabel}`, format: "money" }, { header: `Unidades ${yearLabel}`, format: "integer" }, { header: `Unidades ${compareLabel}`, format: "integer" }],
       rows: data.categories.filter((row) => row.category === "Indoor" || row.category === "Outdoor").map((row) => [formatMonthName(row.month), subgroupLabel(row.subgroup), row.category, row.sales, row.previousSales, row.units, row.previousUnits]),
     }) },
+    { id: "f7", label: "F7 Salas por categoría", build: () => ({
+      columns: [{ header: "Sala" }, { header: "Mes" }, { header: "Categoría" }, { header: "Venta", format: "money" }],
+      rows: data.rooms.map((row) => [row.room, formatMonthName(row.month), row.category, row.sales]),
+    }) },
     ...(showRooms ? [
-      { id: "f7", label: "F7 Salas por categoría", build: (): ReturnType<ExportItem["build"]> => ({
-        columns: [{ header: "Sala" }, { header: "Mes" }, { header: "Categoría" }, { header: "Venta", format: "money" }],
-        rows: data.rooms.map((row) => [row.room, formatMonthName(row.month), row.category, row.sales]),
-      }) },
       { id: "f8", label: "F8 Salas por mes", build: (): ReturnType<ExportItem["build"]> => ({
         columns: [{ header: "Sala" }, ...roomTotals.map((row) => ({ header: formatMonthName(Number(row.month)), format: "money" as const })), { header: "Total", format: "money" }],
         rows: [...roomNames.map((name) => [name, ...roomTotals.map((row) => Number(row[name]) || 0), roomTotal(name)]), ["Total", ...roomTotals.map((row) => monthTotal(row)), roomNames.reduce((sum, name) => sum + roomTotal(name), 0)]],
@@ -346,17 +352,17 @@ export default function FacturacionJuntaDashboard() {
       </>}
     </Panel>
 
-    <Panel kicker="F2 · PRESUPUESTO" title={`Venta vs. presupuesto ${year ?? ""}`} description={`Venta y presupuesto de cada mes. Debajo, el cumplimiento: verde si llega al 100 %, rojo si no.${data && data.budgetProration.factor < 1 ? ` El presupuesto de ${formatMonthName(data.budgetProration.month).toLowerCase()} va prorrateado al día ${data.budgetProration.day} de ${data.budgetProration.daysInMonth}.` : ""}`}>
+    <Panel kicker="F2 · PRESUPUESTO" title={`Venta vs. presupuesto ${year ?? ""}`} description={`Venta y presupuesto de cada mes, con su valor encima de cada barra. Debajo, el cumplimiento: verde si llega al 100 %, rojo si no.${data && data.budgetProration.factor < 1 ? ` El presupuesto de ${formatMonthName(data.budgetProration.month).toLowerCase()} va prorrateado al día ${data.budgetProration.day} de ${data.budgetProration.daysInMonth}.` : ""}`}>
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !data?.budgetLoaded ? <Empty text="El presupuesto aún no está cargado en SQL Server (tabla Presupuesto_canal_propio)." /> : <>
         <ChartFrame label="Venta frente a presupuesto por mes" minWidth={width(monthRows.length, 72)}>
           <BarChart data={monthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
             <CartesianGrid vertical={false} stroke={chartColors.grid} />
             <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
-            <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} />
+            <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} domain={headroomDomain} />
             <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
             <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-            <Bar dataKey="sales" name="Venta" fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="sales" content={BarMoneyLabel} /></Bar>
-            <Bar dataKey="budget" name="Presupuesto" fill={compareFill} radius={barRadius} isAnimationActive={false} />
+            <Bar dataKey="sales" name="Venta" fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="sales" content={BarMoneyLabelVertical} /></Bar>
+            <Bar dataKey="budget" name="Presupuesto" fill={compareFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="budget" content={BarMoneyLabelVertical} /></Bar>
           </BarChart>
         </ChartFrame>
         <SignStrip rows={monthRows} xKey="mes" valueKey="complianceGap" labelKey="compliance" label="Cumplimiento del presupuesto" baselineLabel="Meta 100 %" minWidth={width(monthRows.length, 72)} format={(value) => formatPercent(value)} />
@@ -368,11 +374,11 @@ export default function FacturacionJuntaDashboard() {
         <BarChart data={monthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
           <CartesianGrid vertical={false} stroke={chartColors.grid} />
           <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
-          <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} />
+          <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} domain={headroomDomain} />
           <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
           <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-          <Bar dataKey="previousTicket" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false} />
-          <Bar dataKey="ticket" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="ticket" content={BarMoneyLabel} /></Bar>
+          <Bar dataKey="previousTicket" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="previousTicket" content={BarMoneyLabelVertical} /></Bar>
+          <Bar dataKey="ticket" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="ticket" content={BarMoneyLabelVertical} /></Bar>
         </BarChart>
       </ChartFrame>}
     </Panel>
@@ -381,16 +387,16 @@ export default function FacturacionJuntaDashboard() {
       <div className="junta-scroll-list"><ShareList items={group.items} emptyText="Sin ventas en el periodo." shareLabel="de la venta" /></div>
     </Panel>) : !loading && <Panel kicker="F4 · ASESORES" title="Ranking de asesores" description="Venta neta de cada asesor en el periodo."><Empty text="No hay ventas para los filtros seleccionados." /></Panel>}</div>
 
-    <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Las categorías se eligen en el filtro y quedan fijas hasta que se cambien.">
-      <ScopeTabs label="Subgrupo de F5" value={categoryScope} onChange={setCategoryScope} />
+    <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Elige aquí cuáles ver; las que se consultan salen del filtro de categorías.">
+      <div className="junta-tab-row"><ScopeTabs label="Subgrupo de F5" value={categoryScope} onChange={setCategoryScope} /><div className="junta-panel-filters junta-inline-filter"><MultiSelectFilter label="Categorías a ver" values={shownCategories} options={panelOptions} emptyLabel="Todas" onChange={setShownCategories} disabled={!panelOptions.length} /></div></div>
       <div className="junta-legend" aria-hidden="true"><span><i style={{ background: compareFill }} />{compareYear}</span><span><i style={{ background: currentFill }} />{year}</span></div>
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !categoryPanels.length ? <Empty text="No hay ventas de las categorías elegidas." /> : <div className="junta-multiples">{categoryPanels.map((panel) => <figure key={panel.category} className="junta-multiple">
         <figcaption><strong>{panel.category}</strong><span>{formatCompactCurrency(panel.sales)} · {signedPercent(panel.variation)} vs. {compareYear}</span></figcaption>
         <div className="junta-multiple-chart" role="img" aria-label={`Venta de ${panel.category} por mes`}><ResponsiveContainer width="100%" height="100%">
-          <BarChart data={panel.rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="20%" barGap={1}>
+          <BarChart data={panel.rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%" barGap={2}>
             <CartesianGrid vertical={false} stroke={chartColors.grid} />
-            <XAxis dataKey="mes" tick={{ ...axisTick, fontSize: 10 }} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} />
-            <YAxis tick={{ ...axisTick, fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={money} width={64} />
+            <XAxis dataKey="mes" tick={{ ...axisTick, fontSize: 11 }} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} />
+            <YAxis tick={{ ...axisTick, fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={money} width={72} />
             <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
             <Bar dataKey="previousSales" name={String(compareYear)} fill={compareFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
             <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
@@ -401,21 +407,29 @@ export default function FacturacionJuntaDashboard() {
 
     <Panel kicker="F6 · HIDROMASAJES" title="Indoor y outdoor por mes" description="Tendencia de las dos categorías de hidromasajes en pesos y en unidades vendidas, del canal completo, solo salas o solo e-commerce.">
       <ScopeTabs label="Subgrupo de F6" value={zoomScope} onChange={setZoomScope} />
-      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !zoomCategories.length ? <Empty text="Incluye Indoor y Outdoor en el filtro de categorías para ver esta gráfica." /> : <div className="junta-two-column junta-f6">
-        <div><h3 className="junta-subtitle">En pesos</h3><TrendChart label="Venta de indoor y outdoor por mes en pesos" rows={zoomRows} series={zoomCategories} minWidth={width(zoomRows.length, 48)} /></div>
-        <div><h3 className="junta-subtitle">En unidades</h3><TrendChart label="Unidades de indoor y outdoor por mes" rows={zoomUnitRows} series={zoomCategories} minWidth={width(zoomUnitRows.length, 48)} units /></div>
+      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !zoomCategories.length ? <Empty text="Incluye Indoor y Outdoor en el filtro de categorías para ver esta gráfica." /> : <div className="junta-f6">
+        <div><h3 className="junta-subtitle">En pesos</h3><TrendChart label="Venta de indoor y outdoor por mes en pesos" rows={zoomRows} series={zoomCategories} minWidth={0} /></div>
+        <div><h3 className="junta-subtitle">En unidades</h3><TrendChart label="Unidades de indoor y outdoor por mes" rows={zoomUnitRows} series={zoomCategories} minWidth={0} units /></div>
       </div>}
     </Panel>
 
-    {showRooms && <Panel kicker="F7 · SALAS" title={`Venta por sala y categoría ${year ?? ""}`} description={`Las ${roomTopCategories} categorías de mayor venta de la sala elegida y el resto en «Otras». La tabla trae todas las categorías.`}>
-      {roomNames.length > 0 && <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Sala">{roomNames.map((name) => <button key={name} type="button" role="tab" aria-selected={activeRoom === name} className={activeRoom === name ? "active" : ""} onClick={() => setRoom(name)}>{name}</button>)}</div>}
-      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !roomNames.length ? <Empty text="No hay ventas de salas para los filtros seleccionados." /> : <>
-        <TrendChart label={`Venta por categoría en la sala ${activeRoom}`} rows={roomCategoryRows} series={roomSeries} minWidth={width(roomCategoryRows.length, 64)} />
+    <Panel kicker="F7 · CATEGORÍAS POR SALA" title={`Venta por categoría ${year ?? ""}`} description="Todas las categorías, de mayor a menor venta en el periodo, para el canal completo, cada sala o el e-commerce. La tabla abre la venta por mes con el total de cada categoría y de cada mes.">
+      {f7Tabs.length > 0 && <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Sala">{f7Tabs.map((name) => <button key={name} type="button" role="tab" aria-selected={activeRoom === name} className={activeRoom === name ? "active" : ""} onClick={() => setRoom(name)}>{roomLabel(name)}</button>)}</div>}
+      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !roomCategoryTable.length ? <Empty text="No hay ventas por categoría para los filtros seleccionados." /> : <>
+        <div className="junta-chart-scroll"><div className="junta-chart" style={{ height: Math.max(220, roomCategoryTable.length * 34 + 24) }} role="img" aria-label={`Venta por categoría en ${roomLabel(activeRoom ?? "")}`}><ResponsiveContainer width="100%" height="100%">
+          <BarChart data={roomCategoryTable} layout="vertical" margin={{ top: 4, right: 88, left: 0, bottom: 4 }} barCategoryGap="22%">
+            <CartesianGrid horizontal={false} stroke={chartColors.grid} />
+            <XAxis type="number" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} />
+            <YAxis type="category" dataKey="category" tick={{ ...axisTick, fill: chartText }} tickLine={false} axisLine={{ stroke: chartColors.grid }} width={170} interval={0} />
+            <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
+            <Bar dataKey="total" name="Venta" fill={currentFill} radius={[0, 4, 4, 0]} isAnimationActive={false}><LabelList dataKey="total" position="right" formatter={moneyLabel} fontSize={11} fill={chartText} /></Bar>
+          </BarChart>
+        </ResponsiveContainer></div></div>
         <div className="billing-table-scroll junta-room-table"><table className="billing-data-table"><thead><tr><th>Categoría</th>{(data?.months ?? []).map((month) => <th key={month} className="align-right">{shortMonth(month)}</th>)}<th className="align-right">Total</th></tr></thead><tbody>
           {roomCategoryTable.map((item) => <tr key={item.category}><td>{item.category}</td>{item.values.map((value, index) => <td key={index} className="align-right number-cell">{formatCompactCurrency(value)}</td>)}<td className="align-right number-cell"><strong>{formatCompactCurrency(item.total)}</strong></td></tr>)}
-        </tbody></table></div>
+        </tbody><tfoot><tr><th scope="row">Total mes</th>{roomMonthTotals.map((value, index) => <td key={index} className="align-right number-cell"><strong>{formatCompactCurrency(value)}</strong></td>)}<td className="align-right number-cell"><strong>{formatCompactCurrency(roomGrandTotal)}</strong></td></tr></tfoot></table></div>
       </>}
-    </Panel>}
+    </Panel>
 
     {showRooms && <Panel kicker="F8 · SALAS" title={`Venta total por sala y mes ${year ?? ""}`} description="Todas las categorías. La tabla repite las cifras con el total de cada sala y de cada mes.">
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !roomNames.length ? <Empty text="No hay ventas de salas para los filtros seleccionados." /> : <>

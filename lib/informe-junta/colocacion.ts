@@ -161,7 +161,8 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
   const razonByMonth = new Map<string, Map<string, number>>();
   const ticketCells = new Map<string, { ganadas: number; valor: number }>();
   const ownerCells = new Map<string, Map<string, { medio: Medio; ganadas: number; valor: number }>>();
-  const weekCells = new Map<string, { anio: number; semana: number; ganadas: number; valor: number }>();
+  const weekCells = new Map<string, ColocacionPayload["ganadasPorSemana"][number]>();
+  const emptyMedios = () => ({ Online: { ganadas: 0, valor: 0 }, Fisico: { ganadas: 0, valor: 0 }, Otros: { ganadas: 0, valor: 0 } });
   for (const cierre of filtered) {
     const key = monthKey(cierre.anio, cierre.mes);
     const month = byMonth.get(key);
@@ -180,9 +181,11 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
       owners.set(cierre.owner, owner);
       ownerCells.set(key, owners);
       const weekKey = `${cierre.anioSemana}-${String(cierre.semana).padStart(2, "0")}`;
-      const weekCell = weekCells.get(weekKey) ?? { anio: cierre.anioSemana, semana: cierre.semana, ganadas: 0, valor: 0 };
+      const weekCell = weekCells.get(weekKey) ?? { anio: cierre.anioSemana, semana: cierre.semana, ganadas: 0, valor: 0, porMedio: emptyMedios() };
       weekCell.ganadas += 1;
       weekCell.valor += cierre.valor;
+      weekCell.porMedio[cierre.medio].ganadas += 1;
+      weekCell.porMedio[cierre.medio].valor += cierre.valor;
       weekCells.set(weekKey, weekCell);
     } else {
       if (month) month.perdidas += 1;
