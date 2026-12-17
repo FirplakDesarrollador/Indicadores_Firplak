@@ -8,9 +8,13 @@
   día y la API calcula cualquier rango de fechas (saldo inicial = todo lo anterior a la fecha inicial).
 
   Reglas que se conservan:
-    - Local: OJDT.U_HBT_AreVal IN ('Local', 'Comun'), o U_HBT_AreVal vacío/NULL y OJDT.U_OK1_IFRS IN ('L', 'C').
-    - IFRS:  OJDT.U_HBT_AreVal IN ('IFRS', 'Comun'),  o U_HBT_AreVal vacío/NULL y OJDT.U_OK1_IFRS IN ('I', 'C').
-      Un asiento 'Comun' cuenta en los dos. Si una base no tiene la columna U_OK1_IFRS, ese segundo caso no aplica.
+    - Local: OJDT.U_HBT_AreVal IN ('Local', 'Comun'), o U_HBT_AreVal vacío/NULL y OJDT.U_OK1_IFRS distinto de 'I'.
+    - IFRS:  OJDT.U_HBT_AreVal IN ('IFRS', 'Comun'),  o U_HBT_AreVal vacío/NULL y OJDT.U_OK1_IFRS distinto de 'L'.
+      Un asiento 'Comun' cuenta en los dos. Con U_HBT_AreVal vacío, U_OK1_IFRS 'L' es Local, 'I' es IFRS y 'C' es
+      Común; vacío, NULL u otro valor también se trata como Común (entra en los dos libros, igual que en el balance
+      de SAP). Si una base no tiene la columna U_OK1_IFRS, los asientos sin área son Común.
+      Cambio 2026-12-17: antes, con U_HBT_AreVal vacío, solo contaban U_OK1_IFRS 'L', 'I' y 'C' (como los queries
+      originales) y el resto quedaba fuera de los dos libros.
     - Terceros: líneas con JDT1.U_HBT_Tercero informado o con ShortName distinto de la cuenta; el tercero es
       U_HBT_Tercero o, si está vacío, ShortName. Solo proveedores (OCRD.CardType = 'S'), con NIT y grupo (OCRG).
       Sin filtro de área de valoración: suma Local e IFRS (confirmado como intencional por el desarrollador,
@@ -216,7 +220,7 @@ BEGIN
             Nombre  nvarchar(200)  COLLATE DATABASE_DEFAULT NULL
         );
 
-        -- U_OK1_IFRS: si la base no tiene la columna, el caso "área vacía + U_OK1_IFRS" no aplica
+        -- U_OK1_IFRS: si la base no tiene la columna, los asientos sin área son Común (NULL no es 'L' ni 'I')
         SET @Sql = REPLACE(N'SELECT @TieneOk1 = COUNT(1) FROM {db}.sys.columns
                              WHERE object_id = OBJECT_ID(N''{dbtxt}.dbo.OJDT'') AND name = N''U_OK1_IFRS'';',
                            N'{db}', QUOTENAME(@Db));
@@ -237,9 +241,9 @@ BEGIN
                 CASE WHEN NULLIF(J.U_HBT_Tercero, '''') IS NOT NULL OR J.ShortName <> J.Account
                      THEN COALESCE(NULLIF(J.U_HBT_Tercero, ''''), J.ShortName) END,
                 CASE WHEN T.U_HBT_AreVal IN (''Local'', ''Comun'')
-                       OR (ISNULL(T.U_HBT_AreVal, '''') = '''' AND {ok1} IN (''L'', ''C'')) THEN 1 ELSE 0 END,
+                       OR (ISNULL(T.U_HBT_AreVal, '''') = '''' AND ISNULL({ok1}, '''') <> ''I'') THEN 1 ELSE 0 END,
                 CASE WHEN T.U_HBT_AreVal IN (''IFRS'', ''Comun'')
-                       OR (ISNULL(T.U_HBT_AreVal, '''') = '''' AND {ok1} IN (''I'', ''C'')) THEN 1 ELSE 0 END,
+                       OR (ISNULL(T.U_HBT_AreVal, '''') = '''' AND ISNULL({ok1}, '''') <> ''L'') THEN 1 ELSE 0 END,
                 SUM(ISNULL(J.Debit, 0)),
                 SUM(ISNULL(J.Credit, 0))
             {desde}
@@ -251,9 +255,9 @@ BEGIN
                 CASE WHEN NULLIF(J.U_HBT_Tercero, '''') IS NOT NULL OR J.ShortName <> J.Account
                      THEN COALESCE(NULLIF(J.U_HBT_Tercero, ''''), J.ShortName) END,
                 CASE WHEN T.U_HBT_AreVal IN (''Local'', ''Comun'')
-                       OR (ISNULL(T.U_HBT_AreVal, '''') = '''' AND {ok1} IN (''L'', ''C'')) THEN 1 ELSE 0 END,
+                       OR (ISNULL(T.U_HBT_AreVal, '''') = '''' AND ISNULL({ok1}, '''') <> ''I'') THEN 1 ELSE 0 END,
                 CASE WHEN T.U_HBT_AreVal IN (''IFRS'', ''Comun'')
-                       OR (ISNULL(T.U_HBT_AreVal, '''') = '''' AND {ok1} IN (''I'', ''C'')) THEN 1 ELSE 0 END
+                       OR (ISNULL(T.U_HBT_AreVal, '''') = '''' AND ISNULL({ok1}, '''') <> ''L'') THEN 1 ELSE 0 END
             OPTION (MAXDOP 2, RECOMPILE);';
         SET @Select = REPLACE(@Select, N'{ok1}', @ExprOk1);
 

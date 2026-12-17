@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-17] fix | Estados Financieros: asientos sin área de valoración como Común
+
+- `sp_Actualizar_Informe_balance_areas` ([06](../sql/estados-financieros/06_balances_area_terceros.sql)): con `U_HBT_AreVal` vacío, `U_OK1_IFRS` vacío, NULL u otro valor distinto de `L`/`I` cuenta en Local e IFRS, como el balance de SAP. Firplak: 5.550 asientos de 2012 a 2024 que no entraban en ningún libro ([08](../sql/estados-financieros/08_impacto_asientos_sin_area.sql)); tras la recarga completa, el saldo inicial al 2026-01-01 de las cuentas de resultado (clases 4 a 7) queda en 0 y los movimientos de 2026 no cambian. Viventta sin cambios. Detalle en [proyectos/estados-financieros.md](proyectos/estados-financieros.md).
+
 ## [2026-12-16] ops | Corte horario en Dashboard de gestión (4:00 AM – 7:00 PM)
 
 - Se actualizó en Supabase (`jdtjtkncptwqdhlxmzds`) la función `fn_tomar_corte_diario_planner` para realizar reemplazo atómico (`DELETE` + `INSERT`) solo sobre `v_fecha` (evitando tareas fantasma completadas/reasignadas y manteniendo intactos días anteriores) y el job `corte_diario_planner` (`pg_cron` `5 9-23,0 * * *`, 5 min después de `sync-planner-watchdog`).
