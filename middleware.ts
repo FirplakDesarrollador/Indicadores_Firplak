@@ -47,7 +47,8 @@ export async function middleware(request: NextRequest) {
   // Permisos por informe: solo se consultan en rutas de informes o de administración.
   const report = user ? reportForPath(pathname) : undefined;
   const needsAdmin = Boolean(user) && isAdminPath(pathname);
-  if (user && (report || needsAdmin)) {
+  // Un informe abierto a todos no necesita consultar permisos.
+  if (user && (needsAdmin || (report && !report.everyone))) {
     let allowed = false;
     try {
       const access = await getUserAccess(supabase);

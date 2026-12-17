@@ -26,6 +26,8 @@ export type ReportDefinition = {
   // Herramienta de gestión: se asigna en /admin/permisos como un informe, pero no tiene card en el portal;
   // se abre desde el menú del perfil.
   tool?: boolean;
+  // Abierto a todos los usuarios con sesión, sin asignarlo a un cargo ni a una persona.
+  everyone?: boolean;
 };
 
 export const reports: ReportDefinition[] = [
@@ -171,6 +173,8 @@ export const reports: ReportDefinition[] = [
     icon: Warehouse,
     pagePaths: ["/inventario-disponible"],
     apiPaths: ["/api/inventario-disponible"],
+    // Abierto a todo el mundo (pedido del 2026-12-17).
+    everyone: true,
   },
 ];
 

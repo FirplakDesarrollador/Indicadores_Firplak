@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { reports } from "@/lib/reports";
 
 export type UserAccess = { isAdmin: boolean; roleName: string | null; reportSlugs: string[] };
 
@@ -15,7 +16,12 @@ export async function getUserAccess(supabase: SupabaseClient): Promise<UserAcces
   };
 }
 
+// Informes abiertos a todos los usuarios con sesión (everyone en lib/reports.ts).
+export function isOpenReport(slug: string) {
+  return reports.some((report) => report.slug === slug && report.everyone);
+}
+
 // Los administradores ven todos los informes (decisión del 2026-10-27).
 export function canViewReport(access: UserAccess, slug: string) {
-  return access.isAdmin || access.reportSlugs.includes(slug);
+  return access.isAdmin || isOpenReport(slug) || access.reportSlugs.includes(slug);
 }
