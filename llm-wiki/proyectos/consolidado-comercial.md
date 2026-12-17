@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-14
+updated: 2026-12-17
 sources:
   - ../../proyectos/consolidado-comercial/fuentes/Guia_Proyecto_PowerBI_Ventas_SAP_Firplak_Claude.docx
   - ../../proyectos/consolidado-comercial/sql/01-descubrimiento.sql
@@ -55,6 +55,7 @@ Desglose por asesor, canal, subgrupo, tienda física / ecommerce, centro de cost
 | 18 | **Tránsito por Fecha ProyFAC:** cuentan las entregas con ProyFAC de **meses pasados y del mes en curso**; **sin ProyFAC no cuentan** (ni las de meses siguientes). Reemplaza la regla de la guía (“mes en curso o en blanco”) y queda igual que el Visor de Logística. Aplica a la vista acordada (`EnDefault`). | 2026-11-28 | Solicitante |
 | 19 | **Las OV no autorizadas** (`Confirmed = N`) **no cuentan** en la vista acordada. | 2026-11-28 | Solicitante |
 | 20 | **El filtro de periodo no aplica a las ofertas:** con “Filtrar por el periodo” encendido, A muestra todas las ofertas abiertas que pasan los demás filtros; OV y tránsito siguen filtrados por su fecha. Reemplaza el filtro de A por fecha de cierre (`U_FechaCierre`) del 2026-11-24. | 2026-12-14 | Desarrollador |
+| 21 | **Elegir qué suma en todas las etapas y detalle de facturación:** la selección de documentos de las ofertas (2026-11-30) se extiende a OV, tránsito y facturación; cada tarjeta elige *Todo*, *Elegidos (N)* o *Nada*, por sesión como los filtros. El detalle suma la pestaña **Facturación** (una fila por factura o nota crédito del periodo, de `Informe_ventas`) y un **orden por fecha del documento** (creación en A–C, contabilización en D), de más reciente a más antigua o al revés; por defecto, más recientes primero. | 2026-12-17 | Solicitante |
 
 ## Inventario de insumos (sección 14 de la guía)
 
@@ -1186,3 +1187,10 @@ Pedido del desarrollador: en ofertas, todas las abiertas según los filtros. Con
 - **API** (`reporting-api`, rama `proyecto/consolidado-ofertas-periodo`): `commercialOpenDateSql` deja pasar siempre `Etapa = 'A_OFERTA'` y aplica la fecha solo a B (`FechaDespacho`) y C (`FechaProyFAC`). Afecta tarjetas, desgloses, detalle, combinaciones de filtros y exportación, porque todos usan la misma función. README y comentario de `CommercialFilters.openTo` actualizados. La columna `FechaCierre` sigue en la tabla, sin uso en el filtro.
 - **Portal:** el interruptor se llama “Filtrar OV y tránsito por el periodo”, su ayuda dice que las ofertas salen todas, y la nota del periodo dice “Ofertas: todas las abiertas”.
 - Validación: `tsc` de la API sin errores. `pendiente`: desplegar la API y comprobar en diciembre, vista acordada y filtro encendido, que la pestaña Ofertas tiene los mismos documentos y saldo que con el filtro apagado.
+
+### Selección en todas las etapas, facturación en el detalle y orden por fecha (2026-12-17)
+
+Pedido de la solicitante por Teams: la misma selección de las ofertas en OV y tránsito, ver lo facturado y poder elegirlo también, y las ofertas ordenadas por fecha de creación, ascendente o descendente (decisión 21). El punto de un “filtro general” quedó descartado por el desarrollador.
+
+- **API** (`reporting-api`, rama `proyecto/consolidado-seleccion-facturacion`): `etapa` acepta `D_FACTURACION`; con ella el detalle trae una fila por `TipoDocumento` + `DocEntry` de `Informe_ventas` (valor neto de sus líneas con los filtros de D; búsqueda sobre las líneas de D). Sin etapa sigue trayendo A–C. Nuevo `orden` (`fecha_desc` / `fecha_asc`) sobre `FechaDocumento`; sin `orden`, el orden de siempre. Cada fila trae `documentKey` (DocEntry en A–C; `TipoDocumento|DocEntry` en D) y `documentType`. La facturación sale de la misma función `commercialBillingSql` en el reporte y en la descarga; la descarga agrega la columna de tipo de documento. Tarjetas y totales no cambian. `pendiente`: probar contra SQL Server al desplegar (no hay `.env` de la API en el equipo de desarrollo); el `UNION` de A–C con D se revisó columna por columna (37).
+- **Portal:** cuatro tarjetas con el selector *Todo / Elegidos / Nada*; el total comercial, la composición y el desglose usan lo que suma cada etapa. En el detalle, casilla en cada documento de cualquier etapa (y la del encabezado para la página), una barra por etapa con lo elegido, pestaña Facturación y selector de orden (también en la descarga). La selección guardada antes (solo ofertas) se lee como la de ofertas.
