@@ -1,4 +1,4 @@
-import { Boxes, ClipboardCheck, Factory, FileCheck, FileMinus, Gauge, Handshake, Layers, Presentation, ReceiptText, Target, Warehouse, Wrench, type LucideIcon } from "lucide-react";
+import { Boxes, ClipboardCheck, Factory, FileCheck, FileMinus, Gauge, Handshake, Layers, Presentation, ReceiptText, SlidersHorizontal, Target, Warehouse, Wrench, type LucideIcon } from "lucide-react";
 
 // Catálogo de informes del portal. El slug es el que se guarda en public.report_permissions.
 // Un informe nuevo no lo ve nadie hasta que un administrador lo agrega a un cargo o lo asigna a una persona en /admin/permisos.
@@ -128,6 +128,18 @@ export const reports: ReportDefinition[] = [
     icon: Factory,
     pagePaths: ["/ns-plantas"],
     apiPaths: ["/api/ns-plantas"],
+  },
+  {
+    // Traspaso del Tablero de Control de la app de Manufactura (proyecto, no migración de BI):
+    // llm-wiki/proyectos/indicadores-manufactura.md. Solo lectura; /api/manufactura incluye el proxy /api/manufactura/sb.
+    slug: "tablero-manufactura",
+    area: "operaciones",
+    title: "Tablero de Control de Manufactura",
+    subtitle: "Indicadores de las plantas traspasados de la app de Manufactura",
+    href: "/manufactura",
+    icon: SlidersHorizontal,
+    pagePaths: ["/manufactura"],
+    apiPaths: ["/api/manufactura"],
   },
   {
     // Migración del Power BI "PKT" (dueño: Dirección Financiera): llm-wiki/bi/pkt.md.

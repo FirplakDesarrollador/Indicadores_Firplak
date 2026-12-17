@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, CalendarRange, ChartColumnStacked, ClipboardList, Clock, Factory, FileCheck, FileMinus, Gauge, Handshake, ListOrdered, ShieldCheck, Warehouse, Table2, Target, TrendingUp, Truck, Wrench, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Boxes, Building2, CalendarRange, ChartColumnStacked, ClipboardList, Clock, Factory, FileCheck, FileMinus, Gauge, Hammer, Handshake, ListOrdered, OctagonPause, ShieldCheck, Warehouse, Table2, Target, TrendingUp, Truck, Wrench, type LucideIcon } from "lucide-react";
 
 export type DashboardNavItem = { href: string; label: string; icon: LucideIcon };
 export type DashboardNavGroup = { label: string; items: DashboardNavItem[] };
@@ -89,6 +89,24 @@ export const juntaNavigation: DashboardNavGroup[] = [
     items: [
       { href: "/informe-junta", label: "Facturación", icon: TrendingUp },
       { href: "/informe-junta/colocacion", label: "Colocación (CRM)", icon: Handshake },
+    ],
+  },
+];
+
+// Tablero de Control de la app de Manufactura (llm-wiki/proyectos/indicadores-manufactura.md): las pestañas de la app,
+// en el mismo orden, a medida que se traspasan. No se traspasan Control de Piso ni Ausentismo (iframes de Power BI),
+// Nivel de Servicio (ya está en /ns-plantas) ni Mantenimiento (en construcción en la app).
+export const manufacturaNavigation: DashboardNavGroup[] = [
+  {
+    label: "TABLERO DE CONTROL",
+    items: [
+      { href: "/manufactura/tiempo-real", label: "Tiempo Real", icon: Clock },
+      { href: "/manufactura/productividad", label: "Productividad", icon: TrendingUp },
+      { href: "/manufactura/paros", label: "Paros", icon: OctagonPause },
+      { href: "/manufactura/calidad", label: "Calidad", icon: ShieldCheck },
+      { href: "/manufactura/sistema-produccion", label: "Sistema de Producción", icon: Building2 },
+      { href: "/manufactura/rmold", label: "RMOLD", icon: Hammer },
+      { href: "/manufactura/variacion", label: "Variación", icon: Activity },
     ],
   },
 ];

@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-14
+updated: 2026-12-17
 sources:
   - ../README.md
   - ../package.json
@@ -70,6 +70,7 @@ SP o proceso de actualización periódica
 - [Consolidado comercial SAP](proyectos/consolidado-comercial.md): ofertas + OV + tránsito + facturación neta desde SAP B1 (proyecto nuevo, cerrado el 2026-11-24; en producción en `/consolidado-comercial`).
 - [Estados Financieros](proyectos/estados-financieros.md): balance mensual en 5 niveles y detalle de cuentas 14 y 74 en `Planos_Symphony` para la app de Estados Financieros (scripts escritos el 2026-11-19; ejecución y endpoints `pendientes`).
 - [Informe de junta del canal propio B2C](proyectos/informe-junta-canal-propio.md): facturación (venta vs. año anterior y presupuesto, asesores, categorías, salas) y colocación desde el CRM (razones de cierre, ganadas vs. perdidas, ticket promedio) para la junta de Comercial (levantamiento del 2026-12-11; hojas 1 y 2 en pull request el 2026-12-14; correcciones y preguntas de la solicitante `pendientes`).
+- [Indicadores de la app de Manufactura](proyectos/indicadores-manufactura.md): traspaso, pestaña por pestaña, del Tablero de Control de la app de Manufactura a `/manufactura`. Solo lectura y solo datos reales; Tailwind limitado a esas páginas y proxy de lectura del Supabase de Manufactura. Traspasadas y probadas con datos el 2026-12-17: Tiempo Real, Productividad, Paros, Calidad (partes de Supabase), RMOLD y Sistema de Producción. Pendientes: Tablero de Control, Variación, Supervisores y Calidad FV/IFI general.
 - [Semáforo de producción](proyectos/semaforo-produccion.md): SP `dbo.SEMAFORO` (liberación, producción y entrega por OP) llevado a tabla de reporte + job para la API; problemas de lógica L1–L12, rendimiento y contrato propuesto de `/api/v1/semaforo-produccion` (2026-11-23, scripts sin ejecutar).
 
 ### Decisiones

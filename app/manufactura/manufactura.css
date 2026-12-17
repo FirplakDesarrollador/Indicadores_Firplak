@@ -1,0 +1,47 @@
+/*
+ * Indicadores traspasados de la app de Manufactura (llm-wiki/proyectos/indicadores-manufactura.md).
+ * Sus componentes se copiaron tal cual, con clases de Tailwind; esta hoja solo se carga en /manufactura.
+ *
+ * - Las variables del tema van en una capa: los tokens del portal (globals.css, sin capa) ganan si se repiten.
+ * - Las utilidades van sin capa: así ganan a las reglas de elementos de globals.css (p. ej. h1, h2, h3, p { margin: 0 }).
+ * - Solo se generan las clases que aparecen en components/manufactura y app/manufactura.
+ * - No se usa el preflight de Tailwind (cambiaría todo el portal); .mf-root trae un reinicio mínimo con especificidad 0.
+ */
+@layer theme;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@import "tw-animate-css";
+
+@source "../../components/manufactura";
+@source "./";
+
+:where(.mf-root, .mf-root *, .mf-root ::before, .mf-root ::after) {
+  box-sizing: border-box;
+  border: 0 solid;
+  margin: 0;
+  padding: 0;
+}
+
+:where(.mf-root) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+:where(.mf-root) :where(ol, ul, menu) { list-style: none; }
+:where(.mf-root) :where(a) { color: inherit; text-decoration: inherit; }
+:where(.mf-root) :where(table) { border-collapse: collapse; border-color: inherit; text-indent: 0; }
+:where(.mf-root) :where(button, input, select, optgroup, textarea) {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background-color: transparent;
+  border-radius: 0;
+  opacity: 1;
+}
+:where(.mf-root) :where(img, svg, video, canvas) { vertical-align: middle; }
+:where(.mf-root) :where(img, video) { max-width: 100%; height: auto; }
+:where(.mf-root) :where(input::placeholder, textarea::placeholder) { opacity: 1; color: color-mix(in oklab, currentcolor 50%, transparent); }
+:where(.mf-root) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+
+.mf-root {
+  background-color: #F6F3EE;
+  color: #000000;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}

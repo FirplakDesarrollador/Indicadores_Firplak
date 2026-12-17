@@ -1,5 +1,24 @@
 # Registro de mantenimiento
 
+## [2026-12-17] feat | Indicadores de Manufactura: Calidad (partes de Supabase)
+
+- `/manufactura/calidad` con Calidad IFI de MS y RMOLD, Saldos y Destrucciones y Plan de Vigilancia, en solo lectura y probados con datos ([proyectos/indicadores-manufactura.md](proyectos/indicadores-manufactura.md#calidad)).
+- QZ, MBL y CEFI son valores fijos en la app: en el portal, "Sin dato". El panel de saldos de la app arranca con 4 registros fijos del 13-oct-2026; en el portal no. IFI general y FV esperan la definición de SharePoint. RRC y QRQC no se traspasan.
+
+## [2026-12-17] feat | Indicadores de Manufactura: Productividad, Paros, RMOLD y Sistema de Producción
+
+- Cuatro pestañas más en `/manufactura`, solo lectura y probadas con datos ([proyectos/indicadores-manufactura.md](proyectos/indicadores-manufactura.md)). Proxy común en `lib/manufactura/proxy.ts` y proxy de Talento Humano `/api/manufactura/th`, que usa el proyecto "TH y TI" (el mismo de la app) y limita las columnas.
+- Sistema de Producción no guarda la foto semanal de TE y EE: calcula la semana en curso y la une a lo guardado por la app.
+- `pendiente`: `GRANT SELECT` a `service_role` sobre `seguimiento_bitacora`, `plantas` y `plantillas_actividades` (403 en la base de Manufactura).
+- Dependencia nueva: `xlsx` (SheetJS 0.20.3 del CDN). Lint y build en verde.
+
+## [2026-12-17] feat | Indicadores de Manufactura: base y Tiempo Real
+
+- Nuevo proyecto [proyectos/indicadores-manufactura.md](proyectos/indicadores-manufactura.md), rama `proyecto/indicadores-manufactura`. La app de Manufactura (`Desktop/Manufactura`) se actualizó a `origin/main` (`a42d8b6`).
+- Informe `tablero-manufactura` (páginas `/manufactura`, API `/api/manufactura`); Tailwind v4 solo en `/manufactura`; proxy de solo lectura `/api/manufactura/sb`; variables `SUPABASE_MANUFACTURA_URL` y `SUPABASE_MANUFACTURA_SERVICE_ROLE_KEY`.
+- Tiempo Real traspasada: en la app, RTM, MBL, CEFI, RMOLD y todas las calidades son valores fijos, y en el portal se muestran como "Sin dato" (D4). Además, FV cuenta solo el día elegido y las horas se toman en hora de Colombia. Lint y build en verde.
+- Prueba con datos: `cedi_fecha` y `vaciado_fecha` están en UTC sin zona. Tiempo Real ahora corta el día de 05:00 a 05:00 UTC y convierte la hora a Colombia (MS del 16-dic: 469 en vez de 255). Ruta en 200 entre 0,3 y 1,6 s.
+
 ## [2026-12-17] fix | Estados Financieros: asientos sin área de valoración como Común
 
 - `sp_Actualizar_Informe_balance_areas` ([06](../sql/estados-financieros/06_balances_area_terceros.sql)): con `U_HBT_AreVal` vacío, `U_OK1_IFRS` vacío, NULL u otro valor distinto de `L`/`I` cuenta en Local e IFRS, como el balance de SAP. Firplak: 5.550 asientos de 2012 a 2024 que no entraban en ningún libro ([08](../sql/estados-financieros/08_impacto_asientos_sin_area.sql)); tras la recarga completa, el saldo inicial al 2026-01-01 de las cuentas de resultado (clases 4 a 7) queda en 0 y los movimientos de 2026 no cambian. Viventta sin cambios. Detalle en [proyectos/estados-financieros.md](proyectos/estados-financieros.md).
