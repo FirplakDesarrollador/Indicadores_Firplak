@@ -59,12 +59,17 @@ type DashboardFilters = ListFilters & {
   dateFilter: boolean;
 };
 
-type StageTab = CommercialOpenStage | "Todas";
-// Ofertas en el total comercial: todas, solo las elegidas en el detalle o ninguna.
-type OfferMode = "todas" | "seleccionadas" | "ninguna";
-// Ofertas elegidas en el detalle, por DocEntry. docNum y balance son una foto del momento de elegirlas (para la barra
-// del detalle); el consolidado vuelve a leer su saldo con los filtros actuales.
-type OfferSelection = Record<string, { docNum: number; balance: number }>;
+type StageTab = CommercialStage | "Todas";
+// Qué suma de cada etapa en el total comercial: todo, solo lo elegido en el detalle o nada. Empezó en las ofertas
+// (2026-11-30); desde 2026-12-17 también OV, tránsito y facturación (pedido de la solicitante).
+type StageMode = "todas" | "seleccionadas" | "ninguna";
+// Documentos elegidos en el detalle, por clave de documento (DocEntry; en facturación TipoDocumento|DocEntry). docNum y
+// balance son una foto del momento de elegirlos (para la barra del detalle); el consolidado vuelve a leer su saldo.
+type StageSelection = Record<string, { docNum: number; balance: number }>;
+type Selections = Record<CommercialStage, StageSelection>;
+type StageModes = Record<CommercialStage, StageMode>;
+// Orden del detalle por fecha del documento (creación; contabilización en facturación).
+type DetailSort = "fecha_desc" | "fecha_asc";
 type BreakdownKey = "byAdvisor" | "bySegment" | "byCostCenter";
 
 const currentDate = new Date();
@@ -82,7 +87,7 @@ const filtersStorageKey = "consolidado-comercial:filtros";
 
 // Parámetros de la API con los filtros aplicados. Los usan la consulta de la pantalla y la descarga en Excel, para que
 // la descarga traiga exactamente lo que se ve (sin paginación).
-function commercialParams(filters: DashboardFilters, stageTab: StageTab, withDetail: boolean) {
+function commercialParams(filters: DashboardFilters, stageTab: StageTab, withDetail: boolean, sort?: DetailSort) {
   const params = new URLSearchParams();
   params.set("vista", filters.view);
   if (filters.dateFilter) params.set("filtrarFecha", "1");
@@ -96,15 +101,33 @@ function commercialParams(filters: DashboardFilters, stageTab: StageTab, withDet
   for (const key of listFilterKeys) for (const value of filters[key]) params.append(listFilterConfig[key].param, value);
   if (withDetail && filters.search) params.set("search", filters.search);
   if (withDetail && stageTab !== "Todas") params.set("etapa", stageTab);
+  if (withDetail && sort) params.set("orden", sort);
   return params;
 }
 
+const allStages: CommercialStage[] = ["A_OFERTA", "B_OV", "C_TRANSITO", "D_FACTURACION"];
+const emptySelections = (): Selections => ({ A_OFERTA: {}, B_OV: {}, C_TRANSITO: {}, D_FACTURACION: {} });
+const defaultModes: StageModes = { A_OFERTA: "todas", B_OV: "todas", C_TRANSITO: "todas", D_FACTURACION: "todas" };
+const stageModeValues: StageMode[] = ["todas", "seleccionadas", "ninguna"];
+// Clave con la que se elige un documento (la API anterior no envía documentKey: DocEntry).
+const rowKey = (row: CommercialRow) => row.documentKey || String(row.docEntry);
+const stageNouns: Record<CommercialStage, { one: string; many: string; letter: string }> = {
+  A_OFERTA: { one: "oferta", many: "ofertas", letter: "A" },
+  B_OV: { one: "OV", many: "OV", letter: "B" },
+  C_TRANSITO: { one: "entrega", many: "entregas", letter: "C" },
+  D_FACTURACION: { one: "documento de facturación", many: "documentos de facturación", letter: "D" },
+};
+// Columna del desglose de cada etapa.
+const breakdownColumn = { A_OFERTA: "offers", B_OV: "orders", C_TRANSITO: "transit", D_FACTURACION: "billing" } as const;
+
+type StoredState = { filters: DashboardFilters; stageTab: StageTab; stageModes: StageModes; selections: Selections; sort: DetailSort };
+
 // Filtros guardados en la sesión del navegador. Se validan campo por campo: lo que no sea válido vuelve al valor inicial.
-function readStoredFilters(): { filters: DashboardFilters; stageTab: StageTab; offerMode: OfferMode; offerSelection: OfferSelection } | null {
+function readStoredFilters(): StoredState | null {
   try {
     const raw = window.sessionStorage.getItem(filtersStorageKey);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { filters?: Partial<Record<keyof DashboardFilters, unknown>>; stageTab?: unknown; includeOffers?: unknown; offerMode?: unknown; offerSelection?: unknown };
+    const parsed = JSON.parse(raw) as { filters?: Partial<Record<keyof DashboardFilters, unknown>>; stageTab?: unknown; includeOffers?: unknown; offerMode?: unknown; offerSelection?: unknown; stageModes?: unknown; selections?: unknown; sort?: unknown };
     const source = parsed.filters ?? {};
     const text = (value: unknown, fallback: string) => (typeof value === "string" ? value : fallback);
     const filters: DashboardFilters = {
@@ -119,19 +142,33 @@ function readStoredFilters(): { filters: DashboardFilters; stageTab: StageTab; o
       const values = source[key];
       filters[key] = Array.isArray(values) ? values.filter((value): value is string => typeof value === "string") : [];
     }
-    const stageTab = (["Todas", ...openStages] as string[]).includes(String(parsed.stageTab)) ? parsed.stageTab as StageTab : "Todas";
-    const offerSelection: OfferSelection = {};
-    if (parsed.offerSelection && typeof parsed.offerSelection === "object") {
-      for (const [key, value] of Object.entries(parsed.offerSelection as Record<string, unknown>)) {
+    const stageTab = (["Todas", ...allStages] as string[]).includes(String(parsed.stageTab)) ? parsed.stageTab as StageTab : "Todas";
+    const readSelection = (source: unknown): StageSelection => {
+      const selection: StageSelection = {};
+      if (!source || typeof source !== "object") return selection;
+      for (const [key, value] of Object.entries(source as Record<string, unknown>)) {
         const item = value as { docNum?: unknown; balance?: unknown };
-        if (/^\d+$/.test(key) && typeof item?.docNum === "number" && typeof item?.balance === "number") offerSelection[key] = { docNum: item.docNum, balance: item.balance };
+        if (key && key.length <= 100 && typeof item?.docNum === "number" && typeof item?.balance === "number") selection[key] = { docNum: item.docNum, balance: item.balance };
       }
+      return selection;
+    };
+    const readMode = (value: unknown, fallback: StageMode) => (stageModeValues as string[]).includes(String(value)) ? value as StageMode : fallback;
+    const selections = emptySelections();
+    const stageModes = { ...defaultModes };
+    const storedSelections = parsed.selections && typeof parsed.selections === "object" ? parsed.selections as Record<string, unknown> : null;
+    const storedModes = parsed.stageModes && typeof parsed.stageModes === "object" ? parsed.stageModes as Record<string, unknown> : null;
+    for (const stage of allStages) {
+      selections[stage] = readSelection(storedSelections?.[stage]);
+      stageModes[stage] = readMode(storedModes?.[stage], "todas");
     }
-    const storedMode: OfferMode = (["todas", "seleccionadas", "ninguna"] as string[]).includes(String(parsed.offerMode))
-      ? parsed.offerMode as OfferMode
-      : parsed.includeOffers === false ? "ninguna" : "todas";
-    const offerMode: OfferMode = storedMode === "seleccionadas" && !Object.keys(offerSelection).length ? "todas" : storedMode;
-    return { filters, stageTab, offerMode, offerSelection };
+    // Sesiones guardadas antes de 2026-12-17: solo las ofertas tenían selección.
+    if (!storedSelections && !storedModes) {
+      selections.A_OFERTA = readSelection(parsed.offerSelection);
+      stageModes.A_OFERTA = readMode(parsed.offerMode, parsed.includeOffers === false ? "ninguna" : "todas");
+    }
+    for (const stage of allStages) if (stageModes[stage] === "seleccionadas" && !Object.keys(selections[stage]).length) stageModes[stage] = "todas";
+    const sort: DetailSort = parsed.sort === "fecha_asc" ? "fecha_asc" : "fecha_desc";
+    return { filters, stageTab, stageModes, selections, sort };
   } catch {
     return null;
   }
@@ -201,7 +238,17 @@ function stageStatus(row: CommercialRow, withDueDate = false) {
     const blocked = row.orderBlock || (row.lineBlocked ? ((row.lines ?? 1) > 1 ? "Alguna línea bloqueada" : "Línea bloqueada") : "");
     return { main: row.orderTypeName || row.orderType || "Sin tipo de OV", detail: blocked || "Sin bloqueo" };
   }
+  if (row.stage === "D_FACTURACION") {
+    return { main: row.documentType || (row.balance < 0 ? "Nota crédito" : "Factura"), detail: row.salesType || "—" };
+  }
   return { main: row.deliveryStatusName || row.deliveryStatus || "Sin status", detail: row.projectedBillingDate ? `ProyFAC ${formatDate(row.projectedBillingDate)}` : "Sin fecha ProyFAC" };
+}
+
+// Fecha bajo el número de documento: creación en ofertas, contabilización en facturación.
+function documentDateLabel(row: CommercialRow) {
+  if (row.stage === "A_OFERTA") return `Creada ${fullDate(row.documentDate)}`;
+  if (row.stage === "D_FACTURACION") return `Contabilizada ${fullDate(row.documentDate)}`;
+  return fullDate(row.documentDate);
 }
 
 function BreakdownTable({ rows, column, loading, labelFor }: {
@@ -235,12 +282,13 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
   const [draftFilters, setDraftFilters] = useState<DashboardFilters>(initialFilters);
   const [stageTab, setStageTab] = useState<StageTab>("Todas");
   const [restored, setRestored] = useState(false);
-  // Ofertas en el total comercial (tarjeta A): todas, solo las elegidas en el detalle o ninguna.
-  const [offerMode, setOfferMode] = useState<OfferMode>("todas");
-  const [offerSelection, setOfferSelection] = useState<OfferSelection>({});
-  // Consolidado en modo selección: ofertas de la vista actual (con los filtros) para sumar las elegidas.
-  const [offersInView, setOffersInView] = useState<CommercialRow[] | null>(null);
-  const [offersLoading, setOffersLoading] = useState(false);
+  // Qué suma de cada etapa en el total comercial (tarjetas A a D) y documentos elegidos en el detalle.
+  const [stageModes, setStageModes] = useState<StageModes>(defaultModes);
+  const [selections, setSelections] = useState<Selections>(emptySelections);
+  const [sort, setSort] = useState<DetailSort>("fecha_desc");
+  // Consolidado con etapas en modo selección: documentos de la vista actual (con los filtros) para sumar los elegidos.
+  const [inView, setInView] = useState<Partial<Record<CommercialStage, CommercialRow[]>>>({});
+  const [inViewLoading, setInViewLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [breakdown, setBreakdown] = useState<BreakdownKey>("byAdvisor");
   const [showAllBreakdown, setShowAllBreakdown] = useState(false);
@@ -249,7 +297,7 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
   const loadData = useCallback(async (targetPage = 1) => {
     setLoading(true);
     try {
-      const params = commercialParams(appliedFilters, isDetailView ? stageTab : "Todas", isDetailView);
+      const params = commercialParams(appliedFilters, isDetailView ? stageTab : "Todas", isDetailView, sort);
       // El resumen no usa las filas del detalle: pide una sola.
       params.set("page", String(targetPage));
       params.set("pageSize", String(isDetailView ? pageSize : 1));
@@ -277,7 +325,7 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
     } finally {
       setLoading(false);
     }
-  }, [appliedFilters, isDetailView, stageTab]);
+  }, [appliedFilters, isDetailView, stageTab, sort]);
 
   // Los filtros aplicados y la pestaña de etapa se comparten entre el consolidado y el detalle durante la sesión de la
   // pestaña del navegador. Se leen al montar (antes de la primera consulta) y se guardan al aplicarlos.
@@ -287,47 +335,51 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
       setAppliedFilters(stored.filters);
       setDraftFilters(stored.filters);
       setStageTab(stored.stageTab);
-      setOfferMode(stored.offerMode);
-      setOfferSelection(stored.offerSelection);
+      setStageModes(stored.stageModes);
+      setSelections(stored.selections);
+      setSort(stored.sort);
     }
     setRestored(true);
   }, []);
 
   useEffect(() => {
     if (!restored) return;
-    try { window.sessionStorage.setItem(filtersStorageKey, JSON.stringify({ filters: appliedFilters, stageTab, offerMode, offerSelection })); } catch { /* sin almacenamiento: los filtros no se comparten */ }
-  }, [restored, appliedFilters, stageTab, offerMode, offerSelection]);
+    try { window.sessionStorage.setItem(filtersStorageKey, JSON.stringify({ filters: appliedFilters, stageTab, stageModes, selections, sort })); } catch { /* sin almacenamiento: los filtros no se comparten */ }
+  }, [restored, appliedFilters, stageTab, stageModes, selections, sort]);
 
-  // Consolidado en modo selección: lee todas las ofertas de la vista (mismos filtros, sin búsqueda) para sumar las
-  // elegidas con su saldo actual. Las elegidas que no pasan los filtros no suman.
-  const hasOfferSelection = Object.keys(offerSelection).length > 0;
+  // Consolidado con etapas en modo selección: lee todos los documentos de esas etapas en la vista (mismos filtros, sin
+  // búsqueda) para sumar los elegidos con su saldo actual. Los elegidos que no pasan los filtros no suman.
+  const selectedStagesKey = allStages.filter((stage) => stageModes[stage] === "seleccionadas" && Object.keys(selections[stage]).length > 0).join(",");
   useEffect(() => {
-    if (!restored || isDetailView || offerMode !== "seleccionadas" || !hasOfferSelection) { setOffersInView(null); return; }
+    const stages = selectedStagesKey ? selectedStagesKey.split(",") as CommercialStage[] : [];
+    if (!restored || isDetailView || !stages.length) { setInView({}); setInViewLoading(false); return; }
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      setOffersLoading(true);
-      try {
-        const collected: CommercialRow[] = [];
-        for (let page = 1; page <= 20; page++) {
-          const params = commercialParams(appliedFilters, "A_OFERTA", true);
-          params.delete("search");
-          params.set("page", String(page));
-          params.set("pageSize", "1000");
-          const response = await fetch(`/api/consolidado-comercial?${params.toString()}`, { cache: "no-store" });
-          const payload = await readJsonPayload<CommercialPayload & { error?: string }>(response, "La API del consolidado comercial");
-          if (!response.ok) throw new Error(payload.error ?? "No fue posible cargar las ofertas seleccionadas.");
-          collected.push(...payload.rows);
-          if (page >= (payload.pagination?.totalPages ?? 1)) break;
+      setInViewLoading(true);
+      const result: Partial<Record<CommercialStage, CommercialRow[]>> = {};
+      for (const stage of stages) {
+        try {
+          const collected: CommercialRow[] = [];
+          for (let page = 1; page <= 20; page++) {
+            const params = commercialParams(appliedFilters, stage, true);
+            params.delete("search");
+            params.set("page", String(page));
+            params.set("pageSize", "1000");
+            const response = await fetch(`/api/consolidado-comercial?${params.toString()}`, { cache: "no-store" });
+            const payload = await readJsonPayload<CommercialPayload & { error?: string }>(response, "La API del consolidado comercial");
+            if (!response.ok) throw new Error(payload.error ?? "No fue posible cargar los documentos elegidos.");
+            collected.push(...payload.rows.filter((row) => row.stage === stage));
+            if (page >= (payload.pagination?.totalPages ?? 1)) break;
+          }
+          result[stage] = collected;
+        } catch {
+          result[stage] = [];
         }
-        if (!cancelled) setOffersInView(collected);
-      } catch {
-        if (!cancelled) setOffersInView([]);
-      } finally {
-        if (!cancelled) setOffersLoading(false);
       }
+      if (!cancelled) { setInView(result); setInViewLoading(false); }
     }, 250);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [restored, isDetailView, offerMode, hasOfferSelection, appliedFilters]);
+  }, [restored, isDetailView, selectedStagesKey, appliedFilters]);
 
   useEffect(() => {
     if (!restored) return;
@@ -380,9 +432,10 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
   // En la pestaña Ofertas el vencimiento va en su propia columna; en Todas, debajo del estado de la oferta.
   const showDueColumn = stageTab === "A_OFERTA";
   const detailColumns = showDueColumn ? 10 : 9;
-  // Ofertas de la página visible del detalle (para la casilla del encabezado).
-  const pageOffers = useMemo(() => rows.filter((row) => row.stage === "A_OFERTA"), [rows]);
-  const pageOffersSelected = pageOffers.filter((row) => offerSelection[String(row.docEntry)]).length;
+  const isBillingTab = stageTab === "D_FACTURACION";
+  // Documentos elegidos de cada etapa y si una fila está elegida.
+  const isChosen = (row: CommercialRow) => Boolean(selections[row.stage][rowKey(row)]);
+  const pageChosen = rows.filter(isChosen).length;
   // Total del detalle (todas las páginas). La API lo calcula con etapa y búsqueda; con la API anterior, sin búsqueda,
   // sale de los totales por etapa, que tienen los mismos filtros.
   // La API nueva agrupa las ofertas por documento (detailTotal.rows); la anterior devuelve una fila por línea.
@@ -396,47 +449,59 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
       return { rows: total.rows + lines, lines: total.lines + lines, balance: total.balance + (stageTotals.get(stage)?.amount ?? 0) };
     }, { rows: 0, lines: 0, balance: 0 });
   }, [detailTotal, appliedFilters.search, stageTab, stageTotals]);
-  // Filas de cada pestaña: ofertas por documento (si la API ya agrupa); OV y tránsito por línea.
-  const tabCount = (stage: CommercialOpenStage) => {
+  // Filas de cada pestaña: documentos (si la API ya agrupa); con la API anterior, OV y tránsito por línea.
+  const tabCount = (stage: CommercialStage) => {
     const totals = stageTotals.get(stage);
-    return ((allGrouped || (stage === "A_OFERTA" && offersGrouped)) ? totals?.documents : totals?.lines) ?? 0;
+    return ((stage === "D_FACTURACION" || allGrouped || (stage === "A_OFERTA" && offersGrouped)) ? totals?.documents : totals?.lines) ?? 0;
   };
-  // Ofertas que suman según la tarjeta A. En modo selección: las elegidas que están en la vista actual.
-  const selectionCount = Object.keys(offerSelection).length;
-  const selectedInView = useMemo(() => (offersInView ?? []).filter((row) => offerSelection[String(row.docEntry)]), [offersInView, offerSelection]);
-  const offersSummary = useMemo(() => {
-    const all = stageTotals.get("A_OFERTA");
-    if (offerMode === "ninguna") return { amount: 0, documents: 0, lines: 0 };
-    if (offerMode === "seleccionadas") {
-      return selectedInView.reduce((total, row) => ({ amount: total.amount + row.balance, documents: total.documents + 1, lines: total.lines + (row.lines ?? 1) }), { amount: 0, documents: 0, lines: 0 });
+  // Lo que suma cada etapa según su tarjeta. En modo selección: los elegidos que están en la vista actual.
+  const selectionCounts = useMemo(() => Object.fromEntries(allStages.map((stage) => [stage, Object.keys(selections[stage]).length])) as Record<CommercialStage, number>, [selections]);
+  const selectedInView = useMemo(() => Object.fromEntries(allStages.map((stage) => [stage, (inView[stage] ?? []).filter((row) => selections[stage][rowKey(row)])])) as Record<CommercialStage, CommercialRow[]>, [inView, selections]);
+  const stageSummaries = useMemo(() => Object.fromEntries(allStages.map((stage) => {
+    const all = stageTotals.get(stage);
+    if (stageModes[stage] === "ninguna") return [stage, { amount: 0, documents: 0, lines: 0 }];
+    if (stageModes[stage] === "seleccionadas") {
+      return [stage, selectedInView[stage].reduce((total, row) => ({ amount: total.amount + row.balance, documents: total.documents + 1, lines: total.lines + (row.lines ?? 1) }), { amount: 0, documents: 0, lines: 0 })];
     }
-    return { amount: all?.amount ?? 0, documents: all?.documents ?? 0, lines: all?.lines ?? 0 };
-  }, [offerMode, selectedInView, stageTotals]);
-  const commercialTotal = (summary?.total ?? 0) - (stageTotals.get("A_OFERTA")?.amount ?? 0) + offersSummary.amount;
-  const totalDetail = offerMode === "todas" ? "A + B + C + D" : offerMode === "ninguna" ? "B + C + D, sin ofertas" : `${formatNumber(offersSummary.documents)} ofertas elegidas + B + C + D`;
+    return [stage, { amount: all?.amount ?? 0, documents: all?.documents ?? 0, lines: all?.lines ?? 0 }];
+  })) as Record<CommercialStage, { amount: number; documents: number; lines: number }>, [stageModes, selectedInView, stageTotals]);
+  const allModesDefault = allStages.every((stage) => stageModes[stage] === "todas");
+  const commercialTotal = allStages.reduce((sum, stage) => sum + stageSummaries[stage].amount, 0);
+  const totalDetail = allModesDefault ? "A + B + C + D" : (() => {
+    const parts = allStages.filter((stage) => stageModes[stage] !== "ninguna").map((stage) => stageModes[stage] === "seleccionadas"
+      ? `${formatNumber(stageSummaries[stage].documents)} ${stageSummaries[stage].documents === 1 ? stageNouns[stage].one : stageNouns[stage].many} elegidos`
+      : stageNouns[stage].letter);
+    const left = allStages.filter((stage) => stageModes[stage] === "ninguna").map((stage) => stageNouns[stage].many);
+    return `${parts.join(" + ") || "Nada"}${left.length ? `, sin ${left.join(" ni ")}` : ""}`;
+  })();
   const compositionItems = useMemo(() => (summary?.stages ?? [])
-    .filter((stage) => offerMode !== "ninguna" || stage.stage !== "A_OFERTA")
-    .map((stage) => {
-      const isOffers = stage.stage === "A_OFERTA";
-      const documents = isOffers ? offersSummary.documents : stage.documents;
-      return { name: stageInfo[stage.stage].label, value: isOffers ? offersSummary.amount : stage.amount, detail: `${formatNumber(documents)} documentos` };
-    }), [summary, offerMode, offersSummary]);
-  // Sin ofertas o con ofertas elegidas, la columna Ofertas y el Total del desglose se recalculan y se reordenan.
+    .filter((stage) => stageModes[stage.stage] !== "ninguna")
+    .map((stage) => ({ name: stageInfo[stage.stage].label, value: stageSummaries[stage.stage].amount, detail: `${formatNumber(stageSummaries[stage.stage].documents)} documentos` })), [summary, stageModes, stageSummaries]);
+  // Con etapas en «Ninguna» o en «Elegidas», sus columnas y el Total del desglose se recalculan y se reordenan.
   const breakdownRows = useMemo(() => {
     const rows = summary?.[breakdown] ?? [];
-    if (offerMode === "todas") return rows;
+    if (allModesDefault) return rows;
     const nameOf = (row: CommercialRow) => breakdown === "byAdvisor" ? row.advisor || "Sin asesor"
       : breakdown === "bySegment" ? row.segment || "Otro"
       : row.costCenter || (row.costCenterName === "Varios centros de costos" ? row.costCenterName : "Sin centro de costos");
-    const selected = new Map<string, number>();
-    if (offerMode === "seleccionadas") for (const row of selectedInView) selected.set(nameOf(row), (selected.get(nameOf(row)) ?? 0) + row.balance);
-    const byName = new Map(rows.map((row) => [row.name, row]));
-    for (const name of selected.keys()) if (!byName.has(name)) byName.set(name, { name, offers: 0, orders: 0, transit: 0, billing: 0, total: 0 });
+    const changed = allStages.filter((stage) => stageModes[stage] !== "todas");
+    const chosen = new Map<CommercialStage, Map<string, number>>();
+    for (const stage of changed) {
+      const byName = new Map<string, number>();
+      if (stageModes[stage] === "seleccionadas") for (const row of selectedInView[stage]) byName.set(nameOf(row), (byName.get(nameOf(row)) ?? 0) + row.balance);
+      chosen.set(stage, byName);
+    }
+    const byName = new Map(rows.map((row) => [row.name, { ...row }]));
+    for (const names of chosen.values()) for (const name of names.keys()) if (!byName.has(name)) byName.set(name, { name, offers: 0, orders: 0, transit: 0, billing: 0, total: 0 });
     return Array.from(byName.values())
-      .map((row) => { const offers = selected.get(row.name) ?? 0; return { ...row, offers, total: row.total - row.offers + offers }; })
+      .map((row) => {
+        const next = { ...row };
+        for (const stage of changed) next[breakdownColumn[stage]] = chosen.get(stage)?.get(row.name) ?? 0;
+        return { ...next, total: next.offers + next.orders + next.transit + next.billing };
+      })
       .filter((row) => row.offers || row.orders || row.transit || row.billing)
       .sort((a, b) => b.total - a.total);
-  }, [summary, breakdown, offerMode, selectedInView]);
+  }, [summary, breakdown, allModesDefault, stageModes, selectedInView]);
   const displayedBreakdown = showAllBreakdown ? breakdownRows : breakdownRows.slice(0, breakdownPreviewCount);
   const activeBreakdown = breakdownTabs.find((tab) => tab.key === breakdown) ?? breakdownTabs[0];
   const breakdownLabel = useCallback((name: string) => {
@@ -458,20 +523,34 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
     const pruned: ListFilters = combinations ? pruneSelections(combinations, next, key) : next;
     applyNow(Object.fromEntries(listFilterKeys.map((listKey) => [listKey, pruned[listKey]])) as ListFilters);
   };
-  const resetFilters = () => { setDraftFilters(initialFilters); setAppliedFilters(initialFilters); setStageTab("Todas"); setOfferMode("todas"); setOfferSelection({}); };
-  // Elegir ofertas en el detalle. La primera elegida pasa la tarjeta A a "Selección"; sin elegidas vuelve a "Todas".
-  const toggleOffers = (offers: CommercialRow[], select: boolean) => {
-    const next = { ...offerSelection };
-    for (const row of offers) {
-      if (select) next[String(row.docEntry)] = { docNum: row.docNum, balance: row.balance };
-      else delete next[String(row.docEntry)];
+  const resetFilters = () => { setDraftFilters(initialFilters); setAppliedFilters(initialFilters); setStageTab("Todas"); setStageModes(defaultModes); setSelections(emptySelections()); };
+  // Elegir documentos en el detalle, en cualquier etapa. El primero elegido de una etapa pasa su tarjeta a «Elegidas»;
+  // sin elegidos vuelve a «Todas».
+  const toggleRows = (targets: CommercialRow[], select: boolean) => {
+    const next = { ...selections };
+    const modes = { ...stageModes };
+    for (const stage of allStages) {
+      const stageRows = targets.filter((row) => row.stage === stage);
+      if (!stageRows.length) continue;
+      const before = Object.keys(selections[stage]).length;
+      const selection = { ...selections[stage] };
+      for (const row of stageRows) {
+        if (select) selection[rowKey(row)] = { docNum: row.docNum, balance: row.balance };
+        else delete selection[rowKey(row)];
+      }
+      const count = Object.keys(selection).length;
+      if (count && !before) modes[stage] = "seleccionadas";
+      if (!count && modes[stage] === "seleccionadas") modes[stage] = "todas";
+      next[stage] = selection;
     }
-    const count = Object.keys(next).length;
-    if (count && !selectionCount) setOfferMode("seleccionadas");
-    if (!count && offerMode === "seleccionadas") setOfferMode("todas");
-    setOfferSelection(next);
+    setSelections(next);
+    setStageModes(modes);
   };
-  const clearOfferSelection = () => { setOfferSelection({}); if (offerMode === "seleccionadas") setOfferMode("todas"); };
+  const setStageMode = (stage: CommercialStage, mode: StageMode) => setStageModes((current) => ({ ...current, [stage]: mode }));
+  const clearSelection = (stage: CommercialStage) => {
+    setSelections((current) => ({ ...current, [stage]: {} }));
+    setStageModes((current) => (current[stage] === "seleccionadas" ? { ...current, [stage]: "todas" } : current));
+  };
   const applySearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const search = draftFilters.search.trim();
@@ -492,7 +571,7 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
     ? `Ofertas: todas las abiertas. OV y tránsito filtrados por su fecha del ${periodLabel({ from: period.from, to: period.openTo })}; facturación del ${periodLabel(period)}.`
     : "Ofertas, OV y tránsito son el saldo abierto ahora; la facturación es la del periodo elegido.";
   // Descarga del detalle: mismos filtros aplicados, pestaña de etapa y búsqueda que la tabla, todas las páginas.
-  const exportHref = `/api/consolidado-comercial/export?${commercialParams(appliedFilters, stageTab, true).toString()}`;
+  const exportHref = `/api/consolidado-comercial/export?${commercialParams(appliedFilters, stageTab, true, sort).toString()}`;
   const loadedText = loadedAt ? `Ofertas, OV y tránsito cargados ${formatDateTime(loadedAt)}` : "Ofertas, OV y tránsito: sin hora de carga";
 
   const detailDrawer = selectedRow && (() => {
@@ -500,7 +579,9 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
     return <><button className="billing-drawer-backdrop" onClick={() => setSelectedRow(null)} aria-label="Cerrar detalle" /><aside className="billing-detail-drawer" aria-label={`${stageInfo[selectedRow.stage].short} ${selectedRow.docNum}`}>
       <div className="billing-drawer-header"><div><span className="billing-panel-kicker">{stageInfo[selectedRow.stage].label.toUpperCase()}</span><h2>{selectedRow.docNum}</h2></div><button onClick={() => setSelectedRow(null)} aria-label="Cerrar detalle"><X size={19} /></button></div>
       <div className="billing-drawer-status"><span className="billing-status-dot" /> {status.main} <span>{fullDate(selectedRow.documentDate)}</span></div>
-      <div className="billing-drawer-total"><span>Saldo abierto</span><strong>{formatCurrency(selectedRow.balance)}</strong><small>{(selectedRow.lines ?? 1) > 1 ? `Valor de sus ${selectedRow.lines} líneas` : "Valor de la línea"} {formatCurrency(selectedRow.lineValue)} · {selectedRow.inDefault ? "cuenta en la vista acordada" : "fuera de la vista acordada"}</small></div>
+      {selectedRow.stage === "D_FACTURACION"
+        ? <div className="billing-drawer-total"><span>Valor neto facturado</span><strong>{formatCurrency(selectedRow.balance)}</strong><small>{(selectedRow.lines ?? 1) > 1 ? `Suma de sus ${selectedRow.lines} líneas del periodo` : "Una línea"} · {selectedRow.inDefault ? "cuenta en la vista acordada" : "fuera de la vista acordada"}</small></div>
+        : <div className="billing-drawer-total"><span>Saldo abierto</span><strong>{formatCurrency(selectedRow.balance)}</strong><small>{(selectedRow.lines ?? 1) > 1 ? `Valor de sus ${selectedRow.lines} líneas` : "Valor de la línea"} {formatCurrency(selectedRow.lineValue)} · {selectedRow.inDefault ? "cuenta en la vista acordada" : "fuera de la vista acordada"}</small></div>}
       <dl className="billing-detail-list">
         <div><dt>Cliente</dt><dd>{selectedRow.customer || "—"}{selectedRow.customerCode ? ` (${selectedRow.customerCode})` : ""}</dd></div>
         <div><dt>Canal</dt><dd>{selectedRow.channel || "—"}</dd></div>
@@ -512,22 +593,25 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
           <div><dt>Válida hasta</dt><dd>{fullDate(selectedRow.validUntil)} · {selectedRow.validity || "—"}</dd></div>
           <div><dt>Estado de la oferta</dt><dd>{selectedRow.offerStateName || selectedRow.offerState || "Sin estado"}</dd></div>
         </>}
-        {selectedRow.stage !== "A_OFERTA" && <div><dt>Tipo OV</dt><dd>{selectedRow.orderTypeName || selectedRow.orderType || "Sin tipo de OV"}</dd></div>}
+        {selectedRow.stage === "D_FACTURACION" && <div><dt>Tipo de documento</dt><dd>{selectedRow.documentType || "—"}</dd></div>}
+        {(selectedRow.stage === "B_OV" || selectedRow.stage === "C_TRANSITO") && <div><dt>Tipo OV</dt><dd>{selectedRow.orderTypeName || selectedRow.orderType || "Sin tipo de OV"}</dd></div>}
         {selectedRow.stage === "B_OV" && <div><dt>Bloqueo</dt><dd>{selectedRow.orderBlock || "Sin bloqueo de OV"}{selectedRow.lineBlocked ? ((selectedRow.lines ?? 1) > 1 ? " · alguna línea bloqueada" : " · línea bloqueada") : ""}</dd></div>}
         {selectedRow.stage === "C_TRANSITO" && <>
           <div><dt>Status entrega</dt><dd>{selectedRow.deliveryStatusName || selectedRow.deliveryStatus || "Sin status"}</dd></div>
           <div><dt>Fecha ProyFAC</dt><dd>{fullDate(selectedRow.projectedBillingDate)}</dd></div>
         </>}
-        {selectedRow.stage !== "A_OFERTA" && <div><dt>Fecha de despacho</dt><dd>{fullDate(selectedRow.dispatchDate)}</dd></div>}
+        {(selectedRow.stage === "B_OV" || selectedRow.stage === "C_TRANSITO") && <div><dt>Fecha de despacho</dt><dd>{fullDate(selectedRow.dispatchDate)}</dd></div>}
         {(selectedRow.lines ?? 1) === 1 && <div><dt>Artículo</dt><dd>{selectedRow.itemCode || "—"}{selectedRow.description ? ` · ${selectedRow.description}` : ""}</dd></div>}
-        {(selectedRow.lines ?? 1) > 1 ? <div><dt>Líneas del documento</dt><dd>{formatNumber(selectedRow.lines ?? 1)} artículos con saldo abierto</dd></div> : <div><dt>Cantidad abierta</dt><dd>{formatNumber(selectedRow.openQuantity)} de {formatNumber(selectedRow.quantity)}</dd></div>}
+        {(selectedRow.lines ?? 1) > 1 ? <div><dt>Líneas del documento</dt><dd>{formatNumber(selectedRow.lines ?? 1)} {selectedRow.stage === "D_FACTURACION" ? "líneas facturadas" : "artículos con saldo abierto"}</dd></div>
+          : selectedRow.stage === "D_FACTURACION" ? <div><dt>Cantidad</dt><dd>{formatNumber(selectedRow.quantity)}</dd></div>
+          : <div><dt>Cantidad abierta</dt><dd>{formatNumber(selectedRow.openQuantity)} de {formatNumber(selectedRow.quantity)}</dd></div>}
         {(selectedRow.lines ?? 1) > 1 ? <div><dt>DocEntry</dt><dd>{selectedRow.docEntry}</dd></div> : <div><dt>DocEntry · LineNum</dt><dd>{selectedRow.docEntry} · {selectedRow.lineNum}</dd></div>}
       </dl>
     </aside></>;
   })();
 
-  return <DashboardShell navigation={commercialNavigation} activeHref={isDetailView ? "/consolidado-comercial/detalle" : "/consolidado-comercial"} title={isDetailView ? "Detalle de ofertas, OV y tránsito" : "Consolidado comercial"} className="commercial-shell" overlay={detailDrawer}>
-    <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> COMERCIAL</div><h1>{isDetailView ? "Detalle de ofertas, OV y tránsito" : "Consolidado comercial"}</h1><p>{isDetailView ? "Consulta cada línea abierta de ofertas, órdenes de venta y entregas pendientes de facturar." : "Ofertas abiertas, OV pendientes y tránsito al momento de la consulta, más la facturación neta del periodo."}</p></div><div className="billing-heading-actions"><button className="billing-secondary-button" onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters}><SlidersHorizontal size={16} /> Filtros</button></div></div>
+  return <DashboardShell navigation={commercialNavigation} activeHref={isDetailView ? "/consolidado-comercial/detalle" : "/consolidado-comercial"} title={isDetailView ? "Detalle del consolidado" : "Consolidado comercial"} className="commercial-shell" overlay={detailDrawer}>
+    <div className="billing-heading-row"><div><div className="billing-eyebrow">CENTRO DE INDICADORES <span>·</span> COMERCIAL</div><h1>{isDetailView ? "Detalle del consolidado" : "Consolidado comercial"}</h1><p>{isDetailView ? "Consulta cada documento abierto de ofertas, órdenes de venta y entregas pendientes de facturar, y lo facturado en el periodo. Marca los que deben sumar en el total comercial." : "Ofertas abiertas, OV pendientes y tránsito al momento de la consulta, más la facturación neta del periodo."}</p></div><div className="billing-heading-actions"><button className="billing-secondary-button" onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters}><SlidersHorizontal size={16} /> Filtros</button></div></div>
 
     <form className="billing-filterbar" onSubmit={applySearch}>
       <div className={`billing-filterbar-primary ${isDetailView ? "cc-filterbar-detail" : "cc-filterbar-primary"}`}>
@@ -548,27 +632,29 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
 
     {!isDetailView && <>
       <div className="cc-metrics-grid">{loading ? Array.from({ length: 5 }, (_, index) => <MetricSkeleton key={index} />) : <>
-        {openStages.map((stage) => {
+        {allStages.map((stage) => {
           const total = stageTotals.get(stage);
-          const isOffers = stage === "A_OFERTA";
-          if (isOffers) {
-            const outside = selectionCount - selectedInView.length;
-            const detail = offerMode === "seleccionadas"
-              ? (offersLoading ? "Calculando las ofertas elegidas..." : `${formatNumber(offersSummary.documents)} de ${formatNumber(total?.documents ?? 0)} ofertas elegidas · ${formatNumber(offersSummary.lines)} líneas${outside > 0 ? ` · ${formatNumber(outside)} fuera de los filtros` : ""}`)
-              : offerMode === "ninguna" ? `No suma · ${formatNumber(total?.documents ?? 0)} documentos · ${formatCompactCurrency(total?.amount ?? 0)}`
-              : `${formatNumber(total?.documents ?? 0)} documentos · ${formatNumber(total?.lines ?? 0)} líneas`;
-            const value = offerMode === "ninguna" ? total?.amount ?? 0 : offersSummary.amount;
-            const options: Array<{ mode: OfferMode; label: string; disabled?: boolean; title?: string }> = [
-              { mode: "todas", label: "Todas" },
-              { mode: "seleccionadas", label: `Elegidas (${formatNumber(selectionCount)})`, disabled: !selectionCount, title: selectionCount ? undefined : "Elige ofertas en el detalle (pestaña Ofertas)" },
-              { mode: "ninguna", label: "Ninguna" },
-            ];
-            return <MetricCard key={stage} label={offerMode === "seleccionadas" ? "A · Ofertas elegidas" : stageInfo[stage].label} value={formatCompactCurrency(value)} detail={detail} icon={stageInfo[stage].icon} muted={offerMode === "ninguna"}
-              action={<div className="cc-offer-mode" role="radiogroup" aria-label="Ofertas que suman en el total comercial"><span>Suman en el total</span><div>{options.map((option) => <button key={option.mode} type="button" role="radio" aria-checked={offerMode === option.mode} className={offerMode === option.mode ? "active" : ""} disabled={option.disabled} title={option.title} onClick={() => setOfferMode(option.mode)}>{option.label}</button>)}</div></div>} />;
-          }
-          return <MetricCard key={stage} label={stageInfo[stage].label} value={formatCompactCurrency(total?.amount ?? 0)} detail={`${formatNumber(total?.documents ?? 0)} documentos · ${formatNumber(total?.lines ?? 0)} líneas`} icon={stageInfo[stage].icon} />;
+          const mode = stageModes[stage];
+          const count = selectionCounts[stage];
+          const noun = stageNouns[stage];
+          const stageSummary = stageSummaries[stage];
+          const outside = count - selectedInView[stage].length;
+          const base = stage === "D_FACTURACION"
+            ? `${formatNumber(total?.documents ?? 0)} documentos${period ? ` · del ${periodLabel(period)}` : ""}`
+            : `${formatNumber(total?.documents ?? 0)} documentos · ${formatNumber(total?.lines ?? 0)} líneas`;
+          const detail = mode === "seleccionadas"
+            ? (inViewLoading ? `Calculando ${noun.many} elegidos...` : `${formatNumber(stageSummary.documents)} de ${formatNumber(total?.documents ?? 0)} ${noun.many} elegidos · ${formatNumber(stageSummary.lines)} líneas${outside > 0 ? ` · ${formatNumber(outside)} fuera de los filtros` : ""}`)
+            : mode === "ninguna" ? `No suma · ${formatNumber(total?.documents ?? 0)} documentos · ${formatCompactCurrency(total?.amount ?? 0)}`
+            : base;
+          const value = mode === "ninguna" ? total?.amount ?? 0 : stageSummary.amount;
+          const options: Array<{ mode: StageMode; label: string; disabled?: boolean; title?: string }> = [
+            { mode: "todas", label: "Todo" },
+            { mode: "seleccionadas", label: `Elegidos (${formatNumber(count)})`, disabled: !count, title: count ? undefined : `Elige ${noun.many} en el detalle (pestaña ${stageInfo[stage].short})` },
+            { mode: "ninguna", label: "Nada" },
+          ];
+          return <MetricCard key={stage} label={mode === "seleccionadas" ? `${stageInfo[stage].label} · elegidos` : stageInfo[stage].label} value={formatCompactCurrency(value)} detail={detail} icon={stageInfo[stage].icon} muted={mode === "ninguna"}
+            action={<div className="cc-offer-mode" role="radiogroup" aria-label={`Qué suma de ${stageInfo[stage].short.toLowerCase()} en el total comercial`}><span>Suma en el total</span><div>{options.map((option) => <button key={option.mode} type="button" role="radio" aria-checked={mode === option.mode} className={mode === option.mode ? "active" : ""} disabled={option.disabled} title={option.title} onClick={() => setStageMode(stage, option.mode)}>{option.label}</button>)}</div></div>} />;
         })}
-        <MetricCard label={stageInfo.D_FACTURACION.label} value={formatCompactCurrency(stageTotals.get("D_FACTURACION")?.amount ?? 0)} detail={period ? `Del ${periodLabel(period)}` : "Facturas menos notas crédito"} icon={ReceiptText} />
         <MetricCard label="Total comercial" value={formatCompactCurrency(commercialTotal)} detail={`${totalDetail} · no es ingreso contable`} icon={Sigma} />
       </>}</div>
       <p className="cc-view-note">{viewNote} {periodNote}</p>
@@ -584,21 +670,25 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
       </div>
     </>}
 
-    {isDetailView && <section className="billing-panel cc-table-panel"><div className="billing-table-heading"><div><span className="billing-panel-kicker">DETALLE</span><h2>Saldos abiertos</h2><p>{formatNumber(pagination.total)} registros{allGrouped ? " (uno por documento)" : offersGrouped ? " (ofertas por documento; OV y tránsito por línea)" : ""} · página {pagination.page} de {pagination.totalPages} · {viewNote} {period?.dateFilter ? periodNote : ""}</p></div><div className="billing-table-actions"><a className="billing-secondary-button small billing-download-button" href={exportHref} download aria-label="Descargar en Excel las filas del detalle con los filtros aplicados"><Download size={15} /> Exportar a Excel</a><button className="billing-secondary-button small" onClick={() => void loadData(pagination.page)} disabled={loading}><RefreshCw size={15} className={loading ? "billing-spin" : ""} /> Actualizar</button></div></div>
-      <div className="billing-tabs" role="tablist">{(["Todas", ...openStages] as StageTab[]).map((tab) => {
+    {isDetailView && <section className="billing-panel cc-table-panel"><div className="billing-table-heading"><div><span className="billing-panel-kicker">DETALLE</span><h2>{isBillingTab ? "Facturación del periodo" : "Saldos abiertos"}</h2><p>{formatNumber(pagination.total)} registros{allGrouped ? " (uno por documento)" : offersGrouped ? " (ofertas por documento; OV y tránsito por línea)" : ""} · página {pagination.page} de {pagination.totalPages} · {viewNote} {isBillingTab && period ? `Facturas y notas crédito del ${periodLabel(period)}.` : period?.dateFilter ? periodNote : ""}</p></div><div className="billing-table-actions"><label className="cc-sort"><span>Orden</span><select value={sort} onChange={(event) => setSort(event.target.value as DetailSort)} aria-label="Orden del detalle por fecha del documento"><option value="fecha_desc">Más recientes primero</option><option value="fecha_asc">Más antiguos primero</option></select></label><a className="billing-secondary-button small billing-download-button" href={exportHref} download aria-label="Descargar en Excel las filas del detalle con los filtros aplicados"><Download size={15} /> Exportar a Excel</a><button className="billing-secondary-button small" onClick={() => void loadData(pagination.page)} disabled={loading}><RefreshCw size={15} className={loading ? "billing-spin" : ""} /> Actualizar</button></div></div>
+      <div className="billing-tabs" role="tablist">{(["Todas", ...allStages] as StageTab[]).map((tab) => {
         const count = tab === "Todas" ? openStages.reduce((sum, stage) => sum + tabCount(stage), 0) : tabCount(tab);
         return <button key={tab} type="button" className={stageTab === tab ? "active" : ""} onClick={() => setStageTab(tab)} role="tab" aria-selected={stageTab === tab} disabled={loading}>{tab === "Todas" ? "Todas" : stageInfo[tab].short}{summary && <span>{formatNumber(count)}</span>}</button>;
       })}</div>
-      {selectionCount > 0 && <div className="cc-selection-bar" role="status"><span><strong>{formatNumber(selectionCount)} {selectionCount === 1 ? "oferta elegida" : "ofertas elegidas"}</strong> · {formatCurrency(Object.values(offerSelection).reduce((sum, item) => sum + item.balance, 0))} · {offerMode === "seleccionadas" ? "son las que suman en el total comercial" : "no suman: en el consolidado la tarjeta de ofertas está en “" + (offerMode === "todas" ? "Todas" : "Ninguna") + "”"}</span><div>{offerMode !== "seleccionadas" && <button type="button" className="billing-secondary-button small" onClick={() => setOfferMode("seleccionadas")}>Sumar solo las elegidas</button>}<button type="button" className="billing-reset-button" onClick={clearOfferSelection}>Quitar selección</button></div></div>}
-      <div className="billing-table-scroll"><table className="billing-data-table"><thead><tr><th className="cc-select-cell">{pageOffers.length > 0 && <input type="checkbox" checked={pageOffersSelected === pageOffers.length} ref={(input) => { if (input) input.indeterminate = pageOffersSelected > 0 && pageOffersSelected < pageOffers.length; }} onChange={(event) => toggleOffers(pageOffers, event.target.checked)} aria-label="Elegir todas las ofertas de esta página" />}</th><th>Etapa</th><th>Documento</th>{showDueColumn && <th>Vence</th>}<th>Cliente</th><th>Asesor</th><th>Estado</th><th>Artículo</th><th className="align-right">Saldo</th><th aria-label="Abrir detalle" /></tr></thead><tbody>
+      {allStages.filter((stage) => selectionCounts[stage] > 0 && (stageTab === "Todas" ? stage !== "D_FACTURACION" : stage === stageTab)).map((stage) => {
+        const count = selectionCounts[stage];
+        const noun = stageNouns[stage];
+        const mode = stageModes[stage];
+        return <div key={stage} className="cc-selection-bar" role="status"><span><strong>{formatNumber(count)} {count === 1 ? noun.one : noun.many} {count === 1 ? "elegido" : "elegidos"}</strong> · {formatCurrency(Object.values(selections[stage]).reduce((sum, item) => sum + item.balance, 0))} · {mode === "seleccionadas" ? "son los que suman en el total comercial" : `no suman: en el consolidado la tarjeta de ${stageInfo[stage].short.toLowerCase()} está en “${mode === "todas" ? "Todo" : "Nada"}”`}</span><div>{mode !== "seleccionadas" && <button type="button" className="billing-secondary-button small" onClick={() => setStageMode(stage, "seleccionadas")}>Sumar solo los elegidos</button>}<button type="button" className="billing-reset-button" onClick={() => clearSelection(stage)}>Quitar selección</button></div></div>;
+      })}
+      <div className="billing-table-scroll"><table className="billing-data-table"><thead><tr><th className="cc-select-cell">{rows.length > 0 && <input type="checkbox" checked={pageChosen === rows.length} ref={(input) => { if (input) input.indeterminate = pageChosen > 0 && pageChosen < rows.length; }} onChange={(event) => toggleRows(rows, event.target.checked)} aria-label="Elegir todos los documentos de esta página" />}</th><th>Etapa</th><th>Documento</th>{showDueColumn && <th>Vence</th>}<th>Cliente</th><th>Asesor</th><th>Estado</th><th>Artículo</th><th className="align-right">{isBillingTab ? "Valor" : "Saldo"}</th><th aria-label="Abrir detalle" /></tr></thead><tbody>
         {loading ? Array.from({ length: 6 }, (_, index) => <tr key={index} className="billing-skeleton-row"><td colSpan={detailColumns}><span className="billing-skeleton billing-skeleton-row-fill" /></td></tr>) : rows.length ? rows.map((row) => {
           const status = stageStatus(row, !showDueColumn);
-          const isOffer = row.stage === "A_OFERTA";
-          const chosen = isOffer && Boolean(offerSelection[String(row.docEntry)]);
+          const chosen = isChosen(row);
           return <tr key={row.id} className={chosen ? "cc-row-chosen" : ""} tabIndex={0} onClick={() => setSelectedRow(row)} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setSelectedRow(row); } }}>
-            <td className="cc-select-cell" onClick={(event) => event.stopPropagation()}>{isOffer && <input type="checkbox" checked={chosen} onChange={(event) => toggleOffers([row], event.target.checked)} aria-label={`Elegir la oferta ${row.docNum} para sumarla en el total`} />}</td>
+            <td className="cc-select-cell" onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={chosen} onChange={(event) => toggleRows([row], event.target.checked)} aria-label={`Elegir ${stageNouns[row.stage].one} ${row.docNum} para sumarlo en el total`} /></td>
             <td><span className="cc-stage-tag">{stageInfo[row.stage].short}</span></td>
-            <td><strong className="billing-docnum">{row.docNum}</strong><small>{row.stage === "A_OFERTA" ? `Creada ${fullDate(row.documentDate)}` : fullDate(row.documentDate)}</small></td>
+            <td><strong className="billing-docnum">{row.docNum}</strong><small>{documentDateLabel(row)}</small></td>
             {showDueColumn && <td><span className="billing-date-cell">{fullDate(row.validUntil)}</span><small>{row.validity || "—"}</small></td>}
             <td><span className="billing-group-cell">{row.customer || "—"}</span><small>{[row.channel, row.segment].filter(Boolean).join(" · ")}</small></td>
             <td>{row.advisor || "Sin asesor"}</td>
@@ -607,7 +697,7 @@ export default function ConsolidadoComercialDashboard({ mode = "overview" }: { m
             <td className="align-right number-cell">{formatCurrency(row.balance)}</td>
             <td><ChevronRight size={16} className="billing-row-chevron" /></td>
           </tr>;
-        }) : <tr><td colSpan={detailColumns} className="billing-table-state"><Search size={22} /><strong>No encontramos líneas abiertas</strong><span>Prueba cambiando los filtros o el texto de búsqueda.</span></td></tr>}
+        }) : <tr><td colSpan={detailColumns} className="billing-table-state"><Search size={22} /><strong>{isBillingTab ? "No encontramos facturación en el periodo" : "No encontramos líneas abiertas"}</strong><span>Prueba cambiando los filtros o el texto de búsqueda.</span></td></tr>}
       </tbody>
         {!loading && rows.length > 0 && tableTotal && <tfoot><tr className="cc-total-row"><td colSpan={detailColumns - 2}><strong>Total</strong><small>{formatNumber(tableTotal.rows)} registros{tableTotal.rows !== tableTotal.lines ? ` · ${formatNumber(tableTotal.lines)} líneas de SAP` : ""}{stageTab === "Todas" ? "" : ` de ${stageInfo[stageTab].short.toLowerCase()}`} · todas las páginas</small></td><td className="align-right number-cell">{formatCurrency(tableTotal.balance)}</td><td /></tr></tfoot>}
       </table></div>
