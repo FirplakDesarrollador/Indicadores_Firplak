@@ -9,7 +9,7 @@ import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
 import ShareList from "@/components/dashboard/ShareList";
 import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
 import { addTrends, axisTick, ChartLabels, chartMargin, chartText, compactMoney, headroomDomain, SignStrip, trendLine, yAxisWidth } from "@/components/informe-junta/charts";
-import { chartColors, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
+import { chartColors, chartRoomColors, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatNumber, formatMonthName, formatPercent } from "@/lib/dashboard/format";
 import { juntaNavigation } from "@/lib/dashboard/navigation";
@@ -57,6 +57,9 @@ async function fetchBilling(params: URLSearchParams) {
   return payload;
 }
 
+// Tablas de F7 y F8 en millones, sin «$» ni «M» (la tabla lo dice arriba) para que quepan sin desplazarse.
+const millionsNumber = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const millions = (value: number) => (value === 0 ? "—" : millionsNumber.format(value / 1_000_000));
 const money = (value: unknown) => (typeof value === "number" ? formatCompactCurrency(value) : "");
 const moneyLabel = (value: unknown) => (typeof value === "number" && value !== 0 ? formatCompactCurrency(value) : "");
 const signedPercent = (value: number | null) => (value === null ? "sin base" : `${value > 0 ? "+" : ""}${formatPercent(value)}`);
@@ -89,7 +92,7 @@ const Empty = ({ text }: { text: string }) => <div className="junta-chart-empty"
 type ChartRow = Record<string, string | number>;
 
 // F6 a F8: una línea por serie, mes a mes, con el valor de cada punto acomodado para que no se monte (2026-12-22).
-function TrendChart({ label, rows, series, minWidth, units }: { label: string; rows: ChartRow[]; series: string[]; minWidth: number; units?: boolean }) {
+function TrendChart({ label, rows, series, minWidth, units, colors = chartSeriesColors, dashes = chartSeriesDashes }: { label: string; rows: ChartRow[]; series: string[]; minWidth: number; units?: boolean; colors?: string[]; dashes?: string[] }) {
   const trendRows = addTrends(rows, series);
   const tick = units ? (value: unknown) => (typeof value === "number" ? formatNumber(value) : "") : money;
   return <ChartFrame label={label} minWidth={minWidth} tall={series.length > 3}>
@@ -99,8 +102,8 @@ function TrendChart({ label, rows, series, minWidth, units }: { label: string; r
       <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={tick} width={units ? 56 : yAxisWidth} />
       <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => (units ? `${formatNumber(value)} unidades` : formatCompactCurrency(value))} />
       <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-      {series.map((name, index) => <Line key={name} dataKey={name} stroke={chartSeriesColors[index % chartSeriesColors.length]} strokeDasharray={chartSeriesDashes[index % chartSeriesDashes.length]} strokeWidth={2} dot={{ r: 3, strokeDasharray: "" }} isAnimationActive={false} />)}
-      {series.map((name, index) => trendLine(name, name, chartSeriesColors[index % chartSeriesColors.length]))}
+      {series.map((name, index) => <Line key={name} dataKey={name} stroke={colors[index % colors.length]} strokeDasharray={dashes[index % dashes.length]} strokeWidth={2} dot={{ r: 3, strokeDasharray: "" }} isAnimationActive={false} />)}
+      {series.map((name, index) => trendLine(name, name, colors[index % colors.length]))}
       {units ? <Customized component={<ChartLabels labelFormat={(value: number) => formatNumber(value)} />} /> : moneyLabels}
     </LineChart>
   </ChartFrame>;
@@ -460,7 +463,7 @@ export default function FacturacionJuntaDashboard() {
       {(loading && !data) || (peakLoading && !peakReady) ? <div className="junta-chart-skeleton billing-skeleton" /> : !peakChosen.length ? <Empty text="No hay asesores con venta para los filtros seleccionados." /> : <TrendChart label="Venta por asesor y mes" rows={peakRows} series={peakChosen} minWidth={width(peakRows.length, 72)} />}
     </Panel>
 
-    <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Elige aquí cuáles ver; las que se consultan salen del filtro de categorías.">
+    <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Elige aquí cuáles ver (al elegir, cada gráfica muestra sus valores); las que se consultan salen del filtro de categorías.">
       <div className="junta-tab-row"><ScopeTabs label="Subgrupo de F5" value={categoryScope} onChange={setCategoryScope} /><div className="junta-panel-filters junta-inline-filter"><MultiSelectFilter label="Categorías a ver" values={shownCategories} options={panelOptions} emptyLabel="Todas" onChange={setShownCategories} disabled={!panelOptions.length} /></div></div>
       <div className="junta-legend" aria-hidden="true"><span><i style={{ background: compareFill }} />{compareYear}</span><span><i style={{ background: currentFill }} />{year}</span><span><i className="junta-legend-trend" />Tendencia de cada año</span></div>
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !categoryPanels.length ? <Empty text="No hay ventas de las categorías elegidas." /> : <div className={`junta-multiples ${categoryPanels.length <= 2 ? "junta-multiples-wide" : ""}`}>{categoryPanels.map((panel) => <figure key={panel.category} className="junta-multiple">
@@ -475,7 +478,7 @@ export default function FacturacionJuntaDashboard() {
             <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
             {trendLine("previousSales", String(compareYear), compareFill)}
             {trendLine("sales", String(year), currentFill)}
-            <Customized component={<ChartLabels labelFormat={formatCompactCurrency} compactFormat={compactMoney} labelFontSize={10} />} />
+            {shownCategories.length > 0 && <Customized component={<ChartLabels labelFormat={formatCompactCurrency} compactFormat={compactMoney} labelFontSize={10} />} />}
           </ComposedChart>
         </ResponsiveContainer></div>
       </figure>)}</div>}
@@ -501,18 +504,20 @@ export default function FacturacionJuntaDashboard() {
             <Bar dataKey="total" name="Venta" fill={currentFill} radius={[0, 4, 4, 0]} isAnimationActive={false}><LabelList dataKey="total" position="right" formatter={moneyLabel} fontSize={11} fill={chartText} /></Bar>
           </BarChart>
         </ResponsiveContainer></div></div>
-        <div className="billing-table-scroll junta-room-table"><table className="billing-data-table"><thead><tr><th>Categoría</th>{(data?.months ?? []).map((month) => <th key={month} className="align-right">{shortMonth(month)}</th>)}<th className="align-right">Total</th></tr></thead><tbody>
-          {roomCategoryTable.map((item) => <tr key={item.category}><td>{item.category}</td>{item.values.map((value, index) => <td key={index} className="align-right number-cell">{formatCompactCurrency(value)}</td>)}<td className="align-right number-cell"><strong>{formatCompactCurrency(item.total)}</strong></td></tr>)}
-        </tbody><tfoot><tr><th scope="row">Total mes</th>{roomMonthTotals.map((value, index) => <td key={index} className="align-right number-cell"><strong>{formatCompactCurrency(value)}</strong></td>)}<td className="align-right number-cell"><strong>{formatCompactCurrency(roomGrandTotal)}</strong></td></tr></tfoot></table></div>
+        <p className="junta-table-note">Cifras en millones de pesos.</p>
+        <div className="billing-table-scroll junta-room-table junta-compact-table"><table className="billing-data-table"><thead><tr><th>Categoría</th>{(data?.months ?? []).map((month) => <th key={month} className="align-right">{shortMonth(month)}</th>)}<th className="align-right">Total</th></tr></thead><tbody>
+          {roomCategoryTable.map((item) => <tr key={item.category}><td>{item.category}</td>{item.values.map((value, index) => <td key={index} className="align-right number-cell">{millions(value)}</td>)}<td className="align-right number-cell"><strong>{millions(item.total)}</strong></td></tr>)}
+        </tbody><tfoot><tr><th scope="row">Total mes</th>{roomMonthTotals.map((value, index) => <td key={index} className="align-right number-cell"><strong>{millions(value)}</strong></td>)}<td className="align-right number-cell"><strong>{millions(roomGrandTotal)}</strong></td></tr></tfoot></table></div>
       </>}
     </Panel>
 
     {showRooms && <Panel kicker="F8 · SALAS" title={`Venta total por sala y mes ${year ?? ""}`} description="Todas las categorías. La tabla repite las cifras con el total de cada sala y de cada mes.">
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !roomNames.length ? <Empty text="No hay ventas de salas para los filtros seleccionados." /> : <>
-        <TrendChart label="Venta total por sala y mes" rows={roomTotals} series={roomNames} minWidth={width(roomTotals.length, 64)} />
-        <div className="billing-table-scroll junta-room-table"><table className="billing-data-table"><thead><tr><th>Sala</th>{roomTotals.map((row) => <th key={String(row.month)} className="align-right">{String(row.mes)}</th>)}<th className="align-right">Total</th></tr></thead><tbody>
-          {roomNames.map((name) => <tr key={name}><td>{name}</td>{roomTotals.map((row) => <td key={String(row.month)} className="align-right number-cell">{formatCompactCurrency(Number(row[name]) || 0)}</td>)}<td className="align-right number-cell"><strong>{formatCompactCurrency(roomTotal(name))}</strong></td></tr>)}
-        </tbody><tfoot><tr><th scope="row">Total</th>{roomTotals.map((row) => <td key={String(row.month)} className="align-right number-cell"><strong>{formatCompactCurrency(monthTotal(row))}</strong></td>)}<td className="align-right number-cell"><strong>{formatCompactCurrency(roomNames.reduce((sum, name) => sum + roomTotal(name), 0))}</strong></td></tr></tfoot></table></div>
+        <TrendChart label="Venta total por sala y mes" rows={roomTotals} series={roomNames} minWidth={width(roomTotals.length, 64)} colors={roomNames.map((name) => chartRoomColors[roomOrder.indexOf(name)] ?? chartRoomColors[3])} dashes={roomNames.map(() => "")} />
+        <p className="junta-table-note">Cifras en millones de pesos.</p>
+        <div className="billing-table-scroll junta-room-table junta-compact-table"><table className="billing-data-table"><thead><tr><th>Sala</th>{roomTotals.map((row) => <th key={String(row.month)} className="align-right">{String(row.mes)}</th>)}<th className="align-right">Total</th></tr></thead><tbody>
+          {roomNames.map((name) => <tr key={name}><td>{name}</td>{roomTotals.map((row) => <td key={String(row.month)} className="align-right number-cell">{millions(Number(row[name]) || 0)}</td>)}<td className="align-right number-cell"><strong>{millions(roomTotal(name))}</strong></td></tr>)}
+        </tbody><tfoot><tr><th scope="row">Total</th>{roomTotals.map((row) => <td key={String(row.month)} className="align-right number-cell"><strong>{millions(monthTotal(row))}</strong></td>)}<td className="align-right number-cell"><strong>{millions(roomNames.reduce((sum, name) => sum + roomTotal(name), 0))}</strong></td></tr></tfoot></table></div>
       </>}
     </Panel>}
 

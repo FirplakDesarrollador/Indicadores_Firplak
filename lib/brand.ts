@@ -23,6 +23,11 @@ export const chartSeriesDashes = ["", "6 4", "2 3", "10 4 2 4"];
 // vecinos no se confundan (revisión del 2026-12-16). Validado: ΔE mínimo entre vecinos 19 (antes 8,7).
 // El quinto tramo («Otras») sigue en --gray-200. Rótulos en blanco sobre los oscuros (posiciones pares).
 export const chartStackColors = ["#324354", "#B4C1C2", "#5A6B6D", "#A3AAB2"];
+// Salas de F8 del informe de junta (pedido de la solicitante, 2026-12-22: «más color sin salir de lo corporativo»):
+// navy de marca, ocre y verde azulado apagados, y gris claro para «Sin sala». Validado con validate_palette.js: ΔE
+// normal mínimo 19,3 y daltonismo 11,4 entre vecinas. El navy no pasa el piso de croma (es el de la marca) y el gris
+// queda bajo 3:1 sobre blanco: lleva valor en cada punto y la tabla debajo.
+export const chartRoomColors = ["#324354", "#C08A3E", "#2F8A84", "#B9C0C8"];
 // Texto de rótulos sobre series claras (navy 45 %, sage 45 %, gray-200) y sobre series oscuras.
 export const chartLabelInk = { onLight: "#1F2B37", onDark: "#FFFFFF" };
 
