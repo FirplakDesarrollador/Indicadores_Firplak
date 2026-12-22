@@ -106,3 +106,16 @@
 /* Ganadas por asesor: asesores en filas y meses en columnas; la primera columna queda fija al desplazar. */
 .junta-pivot-table th:first-child, .junta-pivot-table td:first-child { background: var(--color-surface); left: 0; position: sticky; z-index: 1; }
 .junta-pivot-table tfoot th, .junta-pivot-table tfoot td { background: var(--color-surface-muted); font-weight: 700; }
+
+/* Revisión del 2026-12-22. F5 con una o dos categorías: cada gráfica a todo el ancho y más alta, para leer sus cifras. */
+@media (min-width: 768px) {
+  .junta-multiples.junta-multiples-wide { grid-template-columns: minmax(0, 1fr); }
+}
+.junta-multiples-wide .junta-multiple-chart { height: 340px; }
+/* Muestra de la línea de tendencia en la leyenda propia de F5. */
+.junta-legend i.junta-legend-trend { background: none; border-radius: 0; border-top: 2px dotted var(--color-text-muted); height: 0; width: 18px; }
+/* Ticket promedio: una tarjeta por subgrupo (salas y e-commerce) frente al año anterior, dentro del panel. */
+.junta-ticket-cards { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-4); }
+@media (min-width: 768px) {
+  .junta-ticket-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

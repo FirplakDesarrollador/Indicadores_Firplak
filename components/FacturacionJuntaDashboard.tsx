@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { Database, Filter, Receipt, RefreshCw, ShoppingCart, Store, Target, TrendingUp } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ComposedChart, Customized, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
 import ShareList from "@/components/dashboard/ShareList";
 import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
-import { axisTick, barValueLabel, chartMargin, chartText, headroomDomain, SignStrip, yAxisWidth } from "@/components/informe-junta/charts";
+import { addTrends, axisTick, ChartLabels, chartMargin, chartText, compactMoney, headroomDomain, SignStrip, trendLine, yAxisWidth } from "@/components/informe-junta/charts";
 import { chartColors, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatNumber, formatMonthName, formatPercent } from "@/lib/dashboard/format";
@@ -58,8 +58,8 @@ async function fetchBilling(params: URLSearchParams) {
 const money = (value: unknown) => (typeof value === "number" ? formatCompactCurrency(value) : "");
 const moneyLabel = (value: unknown) => (typeof value === "number" && value !== 0 ? formatCompactCurrency(value) : "");
 const signedPercent = (value: number | null) => (value === null ? "sin base" : `${value > 0 ? "+" : ""}${formatPercent(value)}`);
-const BarMoneyLabel = barValueLabel(formatCompactCurrency);
-const BarMoneyLabelVertical = barValueLabel(formatCompactCurrency, true);
+// Rótulos de valor de las gráficas de pesos: horizontales, con decimal y sin él solo si no caben (2026-12-22).
+const moneyLabels = <Customized component={<ChartLabels labelFormat={formatCompactCurrency} compactFormat={compactMoney} />} />;
 // Año de comparación en sage (serie 2 del manual) y año principal en navy (serie 1).
 const compareFill = chartColors.secondary;
 const currentFill = chartColors.primary;
@@ -86,20 +86,20 @@ const Empty = ({ text }: { text: string }) => <div className="junta-chart-empty"
 
 type ChartRow = Record<string, string | number>;
 
-// F6 a F8: una línea por serie, mes a mes. Con pocas series se rotula cada punto.
+// F6 a F8: una línea por serie, mes a mes, con el valor de cada punto acomodado para que no se monte (2026-12-22).
 function TrendChart({ label, rows, series, minWidth, units }: { label: string; rows: ChartRow[]; series: string[]; minWidth: number; units?: boolean }) {
-  // Con dos series o menos se rotula cada punto; con más, solo el tooltip y la tabla.
-  const labelled = series.length <= 2;
+  const trendRows = addTrends(rows, series);
   const tick = units ? (value: unknown) => (typeof value === "number" ? formatNumber(value) : "") : money;
-  const pointLabel = units ? (value: unknown) => (typeof value === "number" && value !== 0 ? formatNumber(value) : "") : moneyLabel;
   return <ChartFrame label={label} minWidth={minWidth} tall={series.length > 3}>
-    <LineChart data={rows} margin={{ top: 24, right: 32, left: 0, bottom: 0 }}>
+    <LineChart data={trendRows} margin={{ top: 24, right: 32, left: 0, bottom: 0 }}>
       <CartesianGrid vertical={false} stroke={chartColors.grid} />
-      <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
+      <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} padding={{ left: 28, right: 28 }} />
       <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={tick} width={units ? 56 : yAxisWidth} />
       <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => (units ? `${formatNumber(value)} unidades` : formatCompactCurrency(value))} />
       <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-      {series.map((name, index) => <Line key={name} dataKey={name} stroke={chartSeriesColors[index % chartSeriesColors.length]} strokeDasharray={chartSeriesDashes[index % chartSeriesDashes.length]} strokeWidth={2} dot={{ r: 3, strokeDasharray: "" }} isAnimationActive={false}>{labelled && <LabelList dataKey={name} position={index === 0 ? "top" : "bottom"} formatter={pointLabel} fontSize={11} fill={chartText} />}</Line>)}
+      {series.map((name, index) => <Line key={name} dataKey={name} stroke={chartSeriesColors[index % chartSeriesColors.length]} strokeDasharray={chartSeriesDashes[index % chartSeriesDashes.length]} strokeWidth={2} dot={{ r: 3, strokeDasharray: "" }} isAnimationActive={false} />)}
+      {series.map((name, index) => trendLine(name, name, chartSeriesColors[index % chartSeriesColors.length]))}
+      {units ? <Customized component={<ChartLabels labelFormat={(value: number) => formatNumber(value)} />} /> : moneyLabels}
     </LineChart>
   </ChartFrame>;
 }
@@ -187,6 +187,8 @@ export default function FacturacionJuntaDashboard() {
   const year = data?.year;
   const compareYear = data?.compareYear ?? 0;
   const monthRows = useMemo(() => (data?.byMonth ?? []).map((row) => ({ ...row, mes: shortMonth(row.month), complianceGap: row.compliance === null ? null : row.compliance - 1 })), [data]);
+  // F1, F2 y ticket con su línea de tendencia por serie.
+  const trendMonthRows = useMemo(() => addTrends(monthRows, ["previousSales", "sales", "budget", "previousTicket", "ticket"]), [monthRows]);
 
   // F5 y F6: una serie por categoría y mes, del subgrupo elegido en cada gráfica.
   const categoryNames = useMemo(() => Array.from(new Set((data?.categories ?? []).map((row) => row.category))), [data]);
@@ -338,15 +340,18 @@ export default function FacturacionJuntaDashboard() {
     <Panel kicker="F1 · CRECIMIENTO" title={`Venta ${year} vs. ${compareYear} por mes`} description={`Venta neta de cada mes. Debajo, la variación frente a ${compareYear}: verde si crece, rojo si cae.`}>
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !monthRows.length ? <Empty text="No hay meses para los filtros seleccionados." /> : <>
         <ChartFrame label="Venta por mes frente al año anterior" minWidth={width(monthRows.length, 72)}>
-          <BarChart data={monthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
+          <ComposedChart data={trendMonthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
             <CartesianGrid vertical={false} stroke={chartColors.grid} />
             <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
-            <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} />
+            <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} domain={headroomDomain} />
             <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
             <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
             <Bar dataKey="previousSales" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false} />
-            <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="sales" content={BarMoneyLabel} /></Bar>
-          </BarChart>
+            <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false} />
+            {trendLine("previousSales", String(compareYear), compareFill)}
+            {trendLine("sales", String(year), currentFill)}
+            {moneyLabels}
+          </ComposedChart>
         </ChartFrame>
         <SignStrip rows={monthRows} xKey="mes" valueKey="variation" label={`Variación vs. ${compareYear}`} baselineLabel={`vs. ${compareYear}`} minWidth={width(monthRows.length, 72)} format={(value) => signedPercent(value)} />
       </>}
@@ -355,31 +360,38 @@ export default function FacturacionJuntaDashboard() {
     <Panel kicker="F2 · PRESUPUESTO" title={`Venta vs. presupuesto ${year ?? ""}`} description={`Venta y presupuesto de cada mes, con su valor encima de cada barra. Debajo, el cumplimiento: verde si llega al 100 %, rojo si no.${data && data.budgetProration.factor < 1 ? ` El presupuesto de ${formatMonthName(data.budgetProration.month).toLowerCase()} va prorrateado al día ${data.budgetProration.day} de ${data.budgetProration.daysInMonth}.` : ""}`}>
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !data?.budgetLoaded ? <Empty text="El presupuesto aún no está cargado en SQL Server (tabla Presupuesto_canal_propio)." /> : <>
         <ChartFrame label="Venta frente a presupuesto por mes" minWidth={width(monthRows.length, 72)}>
-          <BarChart data={monthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
+          <ComposedChart data={trendMonthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
             <CartesianGrid vertical={false} stroke={chartColors.grid} />
             <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
             <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} domain={headroomDomain} />
             <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
             <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-            <Bar dataKey="sales" name="Venta" fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="sales" content={BarMoneyLabelVertical} /></Bar>
-            <Bar dataKey="budget" name="Presupuesto" fill={compareFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="budget" content={BarMoneyLabelVertical} /></Bar>
-          </BarChart>
+            <Bar dataKey="sales" name="Venta" fill={currentFill} radius={barRadius} isAnimationActive={false} />
+            <Bar dataKey="budget" name="Presupuesto" fill={compareFill} radius={barRadius} isAnimationActive={false} />
+            {trendLine("sales", "venta", currentFill)}
+            {trendLine("budget", "presupuesto", compareFill)}
+            {moneyLabels}
+          </ComposedChart>
         </ChartFrame>
         <SignStrip rows={monthRows} xKey="mes" valueKey="complianceGap" labelKey="compliance" label="Cumplimiento del presupuesto" baselineLabel="Meta 100 %" minWidth={width(monthRows.length, 72)} format={(value) => formatPercent(value)} />
       </>}
     </Panel>
 
     <Panel kicker="TICKET PROMEDIO" title={`Ticket promedio por mes, ${year ?? ""} vs. ${compareYear}`} description="Venta neta del mes dividida entre los clientes distintos facturados ese mes. Un cliente que solo tiene notas crédito no cuenta.">
+      {data && data.summary.bySubgroup.length > 0 && <div className="junta-ticket-cards">{data.summary.bySubgroup.map((item) => <MetricCard key={item.subgroup} label={`Ticket ${item.subgroup === "Firplak Home" ? "salas" : "e-commerce"} ${year}`} value={item.ticket === null ? "—" : formatCompactCurrency(item.ticket)} detail={item.previousTicket === null ? `Sin base en ${compareYear}` : `${formatCompactCurrency(item.previousTicket)} en ${compareYear} al mismo corte · ${signedPercent(item.ticket === null ? null : (item.ticket - item.previousTicket) / Math.abs(item.previousTicket))}`} icon={item.subgroup === "Firplak Home" ? Store : ShoppingCart} />)}</div>}
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !monthRows.length ? <Empty text="No hay meses para los filtros seleccionados." /> : <ChartFrame label="Ticket promedio por mes frente al año anterior" minWidth={width(monthRows.length, 72)}>
-        <BarChart data={monthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
+        <ComposedChart data={trendMonthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
           <CartesianGrid vertical={false} stroke={chartColors.grid} />
           <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
           <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={money} width={yAxisWidth} domain={headroomDomain} />
           <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
           <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-          <Bar dataKey="previousTicket" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="previousTicket" content={BarMoneyLabelVertical} /></Bar>
-          <Bar dataKey="ticket" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false}><LabelList dataKey="ticket" content={BarMoneyLabelVertical} /></Bar>
-        </BarChart>
+          <Bar dataKey="previousTicket" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false} />
+          <Bar dataKey="ticket" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false} />
+          {trendLine("previousTicket", String(compareYear), compareFill)}
+          {trendLine("ticket", String(year), currentFill)}
+          {moneyLabels}
+        </ComposedChart>
       </ChartFrame>}
     </Panel>
 
@@ -389,18 +401,21 @@ export default function FacturacionJuntaDashboard() {
 
     <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Elige aquí cuáles ver; las que se consultan salen del filtro de categorías.">
       <div className="junta-tab-row"><ScopeTabs label="Subgrupo de F5" value={categoryScope} onChange={setCategoryScope} /><div className="junta-panel-filters junta-inline-filter"><MultiSelectFilter label="Categorías a ver" values={shownCategories} options={panelOptions} emptyLabel="Todas" onChange={setShownCategories} disabled={!panelOptions.length} /></div></div>
-      <div className="junta-legend" aria-hidden="true"><span><i style={{ background: compareFill }} />{compareYear}</span><span><i style={{ background: currentFill }} />{year}</span></div>
-      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !categoryPanels.length ? <Empty text="No hay ventas de las categorías elegidas." /> : <div className="junta-multiples">{categoryPanels.map((panel) => <figure key={panel.category} className="junta-multiple">
+      <div className="junta-legend" aria-hidden="true"><span><i style={{ background: compareFill }} />{compareYear}</span><span><i style={{ background: currentFill }} />{year}</span><span><i className="junta-legend-trend" />Tendencia de cada año</span></div>
+      {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !categoryPanels.length ? <Empty text="No hay ventas de las categorías elegidas." /> : <div className={`junta-multiples ${categoryPanels.length <= 2 ? "junta-multiples-wide" : ""}`}>{categoryPanels.map((panel) => <figure key={panel.category} className="junta-multiple">
         <figcaption><strong>{panel.category}</strong><span>{formatCompactCurrency(panel.sales)} · {signedPercent(panel.variation)} vs. {compareYear}</span></figcaption>
         <div className="junta-multiple-chart" role="img" aria-label={`Venta de ${panel.category} por mes`}><ResponsiveContainer width="100%" height="100%">
-          <BarChart data={panel.rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%" barGap={2}>
+          <ComposedChart data={addTrends(panel.rows, ["previousSales", "sales"])} margin={{ top: 22, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%" barGap={2}>
             <CartesianGrid vertical={false} stroke={chartColors.grid} />
             <XAxis dataKey="mes" tick={{ ...axisTick, fontSize: 11 }} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} />
-            <YAxis tick={{ ...axisTick, fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={money} width={72} />
+            <YAxis tick={{ ...axisTick, fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={money} width={72} domain={headroomDomain} />
             <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
             <Bar dataKey="previousSales" name={String(compareYear)} fill={compareFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
             <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
-          </BarChart>
+            {trendLine("previousSales", String(compareYear), compareFill)}
+            {trendLine("sales", String(year), currentFill)}
+            <Customized component={<ChartLabels labelFormat={formatCompactCurrency} compactFormat={compactMoney} labelFontSize={10} />} />
+          </ComposedChart>
         </ResponsiveContainer></div>
       </figure>)}</div>}
     </Panel>
