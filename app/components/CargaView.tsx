@@ -4,7 +4,10 @@ import React, { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
+  ArrowUpDown,
   CheckCircle2,
   Layers,
   RefreshCw,
@@ -13,8 +16,6 @@ import {
   UserCheck,
   X,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ShieldAlert,
   Check,
   RotateCcw,
@@ -49,6 +50,10 @@ import AplazamientosSubView from "./carga/AplazamientosSubView";
 import HuerfanasSubView from "./carga/HuerfanasSubView";
 import HistorialSubView from "./carga/HistorialSubView";
 import MacroSubView from "./carga/MacroSubView";
+import TareasPorDiaPrioridadChart from "./carga/TareasPorDiaPrioridadChart";
+
+const INITIAL_VISIBLE_TASKS = 20;
+const VISIBLE_TASKS_STEP = 20;
 
 interface TaskRow {
   id: number;
@@ -63,8 +68,48 @@ interface TaskRow {
   fecha_creacion_tarea: string;
   fecha_entrega: string;
   percent_complete: number;
+  priority?: number | null;
   es_atrasado: boolean;
   dias_abierto: number;
+}
+
+type TaskSortField =
+  | "titulo_tarea"
+  | "assigned_user_name"
+  | "area"
+  | "titulo_plan"
+  | "fecha_entrega"
+  | "dias_abierto"
+  | "es_atrasado";
+
+const TASK_TABLE_COLUMNS: Array<{
+  key: TaskSortField;
+  label: string;
+  defaultDirection: "asc" | "desc";
+  sortHint: string;
+}> = [
+  { key: "titulo_tarea", label: "Tarea", defaultDirection: "asc", sortHint: "Ordenar alfabéticamente por tarea" },
+  { key: "assigned_user_name", label: "Colaborador", defaultDirection: "asc", sortHint: "Ordenar alfabéticamente por colaborador" },
+  { key: "area", label: "Área", defaultDirection: "asc", sortHint: "Ordenar alfabéticamente por área" },
+  { key: "titulo_plan", label: "Plan", defaultDirection: "asc", sortHint: "Ordenar alfabéticamente por plan" },
+  { key: "fecha_entrega", label: "Entrega", defaultDirection: "asc", sortHint: "Ordenar por fecha de entrega" },
+  { key: "dias_abierto", label: "Días", defaultDirection: "desc", sortHint: "Ordenar de mayor a menor o menor a mayor" },
+  { key: "es_atrasado", label: "Estado", defaultDirection: "desc", sortHint: "Ordenar por estado" },
+];
+
+function getTaskSortLabel(field: TaskSortField, direction: "asc" | "desc"): string {
+  const col = TASK_TABLE_COLUMNS.find((c) => c.key === field);
+  const label = col?.label || field;
+  if (field === "fecha_entrega") {
+    return `${label}: ${direction === "asc" ? "más próxima" : "más lejana"}`;
+  }
+  if (field === "dias_abierto") {
+    return `${label}: ${direction === "desc" ? "mayor a menor" : "menor a mayor"}`;
+  }
+  if (field === "es_atrasado") {
+    return `${label}: ${direction === "desc" ? "Atrasada primero" : "A tiempo primero"}`;
+  }
+  return `${label}: ${direction === "asc" ? "A-Z" : "Z-A"}`;
 }
 
 interface CollaboratorConfig {
@@ -367,7 +412,7 @@ export default function CargaView() {
   const [refreshing, setRefreshing] = useState(false);
   const [activeSubView, setActiveSubView] = useState<
     "tablero" | "desempeno" | "areas" | "historial" | "aplazamientos" | "huerfanas" | "macro" | "configuracion"
-  >("desempeno");
+  >("tablero");
 
   // Configuración de Colaboradores WIPL
   const [userConfigs, setUserConfigs] = useState<Record<string, CollaboratorConfig>>({});
@@ -380,7 +425,7 @@ export default function CargaView() {
   const [selectedFechaCorte, setSelectedFechaCorte] = useState<string>("");
   const [vencimientoMode, setVencimientoMode] = useState<
     "hoy_mas_atrasadas" | "todos" | "atrasadas" | "atiempo" | "fecha_especifica"
-  >("todos");
+  >("hoy_mas_atrasadas");
   const [selectedFechaEntrega, setSelectedFechaEntrega] = useState<string>("");
 
   const [selectedAreas, setSelectedAreas] = useState<Set<string>>(new Set());
@@ -391,9 +436,10 @@ export default function CargaView() {
   const [onlyOverloaded, setOnlyOverloaded] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
 
-  // Paginación
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 15;
+  // Carga progresiva y ordenamiento de la tabla granular
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_TASKS);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const [taskSort, setTaskSort] = useState<{ field: TaskSortField; direction: "asc" | "desc" } | null>(null);
 
   // Carga de datos de capacidad (soporta targetCorte opcional)
   const loadData = async (targetCorte?: string) => {
@@ -543,13 +589,57 @@ export default function CargaView() {
     });
   };
 
-  // FILTRADO DINÁMICO CRUZADO
-  const filteredRows = useMemo(() => {
+  // FILTRADO DINÁMICO CRUZADO (sin filtro de Fecha de Vencimiento)
+  const rowsWithoutDueDateFilter = useMemo(() => {
     if (!apiData?.snapshotRows) return [];
-    const corteDate = apiData.fechaCorte;
 
     return apiData.snapshotRows.filter((r) => {
-      // 1. Filtro de Coincidencia con Día del Registro o Fecha de Vencimiento
+      // Filtro múltiple de Áreas
+      if (selectedAreas.size > 0 && !selectedAreas.has(r.area)) {
+        return false;
+      }
+
+      // Filtro múltiple de Planes
+      if (selectedPlanes.size > 0 && !selectedPlanes.has(r.titulo_plan)) {
+        return false;
+      }
+
+      // Filtro múltiple de Colaboradores
+      if (selectedUsers.size > 0 && !selectedUsers.has(r.assigned_user_name)) {
+        return false;
+      }
+
+      // Filtro de Estado (select tradicional)
+      if (statusFilter === "atrasadas" && !r.es_atrasado) return false;
+      if (statusFilter === "atiempo" && r.es_atrasado) return false;
+
+      // Búsqueda por texto
+      if (searchTerm.trim()) {
+        const term = searchTerm.toLowerCase();
+        const matchTitle = r.titulo_tarea?.toLowerCase().includes(term);
+        const matchPlan = r.titulo_plan?.toLowerCase().includes(term);
+        const matchUser = r.assigned_user_name?.toLowerCase().includes(term);
+        const matchArea = r.area?.toLowerCase().includes(term);
+        if (!matchTitle && !matchPlan && !matchUser && !matchArea) return false;
+      }
+
+      return true;
+    });
+  }, [
+    apiData,
+    selectedAreas,
+    selectedPlanes,
+    selectedUsers,
+    statusFilter,
+    searchTerm,
+  ]);
+
+  // FILTRADO DINÁMICO CRUZADO COMPLETO (incluye Fecha Vencimiento de Tareas)
+  const filteredRows = useMemo(() => {
+    if (!apiData) return [];
+    const corteDate = apiData.fechaCorte;
+
+    return rowsWithoutDueDateFilter.filter((r) => {
       if (vencimientoMode === "hoy_mas_atrasadas") {
         const venceHoy = Boolean(r.fecha_entrega && r.fecha_entrega.startsWith(corteDate));
         if (!venceHoy && !r.es_atrasado) {
@@ -565,47 +655,9 @@ export default function CargaView() {
         if (r.es_atrasado) return false;
       }
 
-      // 2. Filtro múltiple de Áreas
-      if (selectedAreas.size > 0 && !selectedAreas.has(r.area)) {
-        return false;
-      }
-
-      // 3. Filtro múltiple de Planes
-      if (selectedPlanes.size > 0 && !selectedPlanes.has(r.titulo_plan)) {
-        return false;
-      }
-
-      // 4. Filtro múltiple de Colaboradores
-      if (selectedUsers.size > 0 && !selectedUsers.has(r.assigned_user_name)) {
-        return false;
-      }
-
-      // 5. Filtro de Estado (select tradicional)
-      if (statusFilter === "atrasadas" && !r.es_atrasado) return false;
-      if (statusFilter === "atiempo" && r.es_atrasado) return false;
-
-      // 6. Búsqueda por texto
-      if (searchTerm.trim()) {
-        const term = searchTerm.toLowerCase();
-        const matchTitle = r.titulo_tarea?.toLowerCase().includes(term);
-        const matchPlan = r.titulo_plan?.toLowerCase().includes(term);
-        const matchUser = r.assigned_user_name?.toLowerCase().includes(term);
-        const matchArea = r.area?.toLowerCase().includes(term);
-        if (!matchTitle && !matchPlan && !matchUser && !matchArea) return false;
-      }
-
       return true;
     });
-  }, [
-    apiData,
-    vencimientoMode,
-    selectedFechaEntrega,
-    selectedAreas,
-    selectedPlanes,
-    selectedUsers,
-    statusFilter,
-    searchTerm,
-  ]);
+  }, [apiData, rowsWithoutDueDateFilter, vencimientoMode, selectedFechaEntrega]);
 
   // Recalcular Colaboradores aplicando FORMULACIÓN WIPL (Opción A: Actividad próxima en checklist/alias)
   const colaboradoresCalculated = useMemo(() => {
@@ -717,6 +769,7 @@ export default function CargaView() {
     const atrasadas = filteredRows.filter((r) => r.es_atrasado).length;
     const aTiempo = totalAsignaciones - atrasadas;
     const pctAtraso = totalAsignaciones > 0 ? Math.round((atrasadas / totalAsignaciones) * 100) : 0;
+    const pctCumplimiento = totalAsignaciones > 0 ? Math.round((aTiempo / totalAsignaciones) * 100) : 0;
 
     // Medidas idénticas al Power BI:
     // 1. Desempeño Día: evalúa las tareas que vencen exactamente en la fecha del registro (fecha_corte)
@@ -748,6 +801,7 @@ export default function CargaView() {
       atrasadas,
       aTiempo,
       pctAtraso,
+      pctCumplimiento,
       desempenoDia,
       desempenoTotal,
       totalDia,
@@ -788,12 +842,76 @@ export default function CargaView() {
     return Object.values(map).sort((a, b) => b.total - a.total);
   }, [filteredRows]);
 
-  // Paginación del detalle de tareas
-  const totalPages = Math.ceil(filteredRows.length / pageSize) || 1;
-  const paginatedTasks = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredRows.slice(start, start + pageSize);
-  }, [filteredRows, currentPage, pageSize]);
+  // Ordenamiento y carga progresiva del detalle de tareas
+  const handleToggleTaskSort = (field: TaskSortField, defaultDirection: "asc" | "desc") => {
+    setTaskSort((prev) => {
+      if (!prev || prev.field !== field) {
+        return { field, direction: defaultDirection };
+      }
+      if (prev.direction === defaultDirection) {
+        return { field, direction: defaultDirection === "asc" ? "desc" : "asc" };
+      }
+      return null;
+    });
+    setVisibleCount(INITIAL_VISIBLE_TASKS);
+  };
+
+  const sortedTasks = useMemo(() => {
+    if (!taskSort) return filteredRows;
+    const { field, direction } = taskSort;
+    const factor = direction === "asc" ? 1 : -1;
+
+    return [...filteredRows].sort((a, b) => {
+      if (field === "fecha_entrega") {
+        const ta = a.fecha_entrega ? Date.parse(a.fecha_entrega) : Number.NaN;
+        const tb = b.fecha_entrega ? Date.parse(b.fecha_entrega) : Number.NaN;
+        const validA = !Number.isNaN(ta);
+        const validB = !Number.isNaN(tb);
+        if (!validA && !validB) return 0;
+        if (!validA) return 1;
+        if (!validB) return -1;
+        return (ta - tb) * factor;
+      }
+
+      if (field === "dias_abierto") {
+        return ((a.dias_abierto ?? 0) - (b.dias_abierto ?? 0)) * factor;
+      }
+
+      if (field === "es_atrasado") {
+        const sa = a.es_atrasado ? "Atrasada" : "A tiempo";
+        const sb = b.es_atrasado ? "Atrasada" : "A tiempo";
+        return sa.localeCompare(sb, "es", { sensitivity: "base" }) * factor;
+      }
+
+      const va = (a[field] || "").trim();
+      const vb = (b[field] || "").trim();
+      return va.localeCompare(vb, "es", { sensitivity: "base" }) * factor;
+    });
+  }, [filteredRows, taskSort]);
+
+  const effectiveVisibleCount = Math.min(visibleCount, sortedTasks.length);
+  const hasMoreTasks = visibleCount < sortedTasks.length;
+  const visibleTasks = useMemo(() => {
+    return sortedTasks.slice(0, visibleCount);
+  }, [sortedTasks, visibleCount]);
+
+  useEffect(() => {
+    if (activeSubView !== "tablero" || !hasMoreTasks) return;
+    const target = loadMoreRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + VISIBLE_TASKS_STEP, sortedTasks.length));
+        }
+      },
+      { root: null, rootMargin: "120px 0px", threshold: 0 }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [activeSubView, hasMoreTasks, visibleCount, sortedTasks.length]);
 
   // Toggle de selección interactiva rápida
   const toggleUser = (nombre: string) => {
@@ -802,6 +920,7 @@ export default function CargaView() {
     if (next.has(nombre)) next.delete(nombre);
     else next.add(nombre);
     setSelectedUsers(next);
+    setVisibleCount(INITIAL_VISIBLE_TASKS);
   };
 
   const toggleArea = (area: string) => {
@@ -809,6 +928,7 @@ export default function CargaView() {
     if (next.has(area)) next.delete(area);
     else next.add(area);
     setSelectedAreas(next);
+    setVisibleCount(INITIAL_VISIBLE_TASKS);
   };
 
   const togglePlan = (plan: string) => {
@@ -816,6 +936,7 @@ export default function CargaView() {
     if (next.has(plan)) next.delete(plan);
     else next.add(plan);
     setSelectedPlanes(next);
+    setVisibleCount(INITIAL_VISIBLE_TASKS);
   };
 
   const clearAllFilters = () => {
@@ -827,11 +948,11 @@ export default function CargaView() {
     setSelectedFechaEntrega("");
     setOnlyOverloaded(false);
     setSearchTerm("");
-    setCurrentPage(1);
+    setVisibleCount(INITIAL_VISIBLE_TASKS);
   };
 
   const handleExportCSV = () => {
-    if (!filteredRows || filteredRows.length === 0) return;
+    if (!sortedTasks || sortedTasks.length === 0) return;
     const headers = [
       "ID",
       "Tarea",
@@ -844,7 +965,7 @@ export default function CargaView() {
       "Dias Abierta",
       "Estado",
     ];
-    const rows = filteredRows.map((r) => [
+    const rows = sortedTasks.map((r) => [
       r.task_id || r.id,
       `"${(r.titulo_tarea || "").replace(/"/g, '""')}"`,
       `"${(r.titulo_plan || "").replace(/"/g, '""')}"`,
@@ -1038,7 +1159,7 @@ export default function CargaView() {
                   border: `1px solid #bbf7d0`,
                 }}
               >
-                Corte Diario Activo • 03:00 AM
+                Actualización Horaria • 04:00 AM – 07:00 PM
               </span>
               <span style={{ fontSize: "12px", color: theme.subtle }}>
                 Snapshot: <strong>{apiData?.fechaCorte}</strong>
@@ -1114,32 +1235,6 @@ export default function CargaView() {
         >
           <button
             onClick={() => {
-              setActiveSubView("desempeno");
-              if (vencimientoMode === "hoy_mas_atrasadas") {
-                setVencimientoMode("todos");
-              }
-            }}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "8px 14px",
-              borderRadius: "8px 8px 0 0",
-              borderBottom: `2px solid ${activeSubView === "desempeno" ? theme.teal : "transparent"}`,
-              color: activeSubView === "desempeno" ? theme.tealDark : theme.inkMuted,
-              fontWeight: activeSubView === "desempeno" ? 700 : 600,
-              fontSize: "12px",
-              background: activeSubView === "desempeno" ? "#f0fdfa" : "transparent",
-              cursor: "pointer",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <Award size={15} color={activeSubView === "desempeno" ? theme.tealDark : theme.teal} />
-            <span>Desempeño</span>
-          </button>
-
-          <button
-            onClick={() => {
               setActiveSubView("tablero");
               if (vencimientoMode === "todos") {
                 setVencimientoMode("hoy_mas_atrasadas");
@@ -1162,6 +1257,32 @@ export default function CargaView() {
           >
             <Layers size={15} />
             <span>Capacidad & WIPL</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveSubView("desempeno");
+              if (vencimientoMode === "hoy_mas_atrasadas") {
+                setVencimientoMode("todos");
+              }
+            }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "8px 14px",
+              borderRadius: "8px 8px 0 0",
+              borderBottom: `2px solid ${activeSubView === "desempeno" ? theme.teal : "transparent"}`,
+              color: activeSubView === "desempeno" ? theme.tealDark : theme.inkMuted,
+              fontWeight: activeSubView === "desempeno" ? 700 : 600,
+              fontSize: "12px",
+              background: activeSubView === "desempeno" ? "#f0fdfa" : "transparent",
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Award size={15} color={activeSubView === "desempeno" ? theme.tealDark : theme.teal} />
+            <span>Desempeño</span>
           </button>
 
           <button
@@ -1340,7 +1461,7 @@ export default function CargaView() {
                   const newDate = e.target.value;
                   setSelectedFechaCorte(newDate);
                   loadData(newDate);
-                  setCurrentPage(1);
+                  setVisibleCount(INITIAL_VISIBLE_TASKS);
                 }}
                 style={{
                   width: "100%",
@@ -1389,7 +1510,7 @@ export default function CargaView() {
                     setVencimientoMode(
                       e.target.value as "hoy_mas_atrasadas" | "todos" | "atrasadas" | "atiempo" | "fecha_especifica"
                     );
-                    setCurrentPage(1);
+                    setVisibleCount(INITIAL_VISIBLE_TASKS);
                   }}
                   style={{
                     flex: 1,
@@ -1418,7 +1539,7 @@ export default function CargaView() {
                     value={selectedFechaEntrega}
                     onChange={(e) => {
                       setSelectedFechaEntrega(e.target.value);
-                      setCurrentPage(1);
+                      setVisibleCount(INITIAL_VISIBLE_TASKS);
                     }}
                     style={{
                       padding: "6px 8px",
@@ -1439,7 +1560,7 @@ export default function CargaView() {
               selectedValues={selectedAreas}
               onChange={(next) => {
                 setSelectedAreas(next);
-                setCurrentPage(1);
+                setVisibleCount(INITIAL_VISIBLE_TASKS);
               }}
               placeholder="Filtrar áreas..."
             />
@@ -1451,7 +1572,7 @@ export default function CargaView() {
               selectedValues={selectedPlanes}
               onChange={(next) => {
                 setSelectedPlanes(next);
-                setCurrentPage(1);
+                setVisibleCount(INITIAL_VISIBLE_TASKS);
               }}
               placeholder="Filtrar planes..."
             />
@@ -1463,7 +1584,7 @@ export default function CargaView() {
               selectedValues={selectedUsers}
               onChange={(next) => {
                 setSelectedUsers(next);
-                setCurrentPage(1);
+                setVisibleCount(INITIAL_VISIBLE_TASKS);
               }}
               placeholder="Filtrar colaborador..."
             />
@@ -1477,7 +1598,7 @@ export default function CargaView() {
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value as "all" | "atrasadas" | "atiempo");
-                  setCurrentPage(1);
+                  setVisibleCount(INITIAL_VISIBLE_TASKS);
                 }}
                 style={{
                   width: "100%",
@@ -1503,7 +1624,7 @@ export default function CargaView() {
                 type="button"
                 onClick={() => {
                   setOnlyOverloaded(!onlyOverloaded);
-                  setCurrentPage(1);
+                  setVisibleCount(INITIAL_VISIBLE_TASKS);
                 }}
                 style={{
                   display: "inline-flex",
@@ -1537,7 +1658,7 @@ export default function CargaView() {
                   value={searchTerm}
                   onChange={(e) => {
                     setSearchTerm(e.target.value);
-                    setCurrentPage(1);
+                    setVisibleCount(INITIAL_VISIBLE_TASKS);
                   }}
                   style={{
                     width: "100%",
@@ -1951,7 +2072,7 @@ export default function CargaView() {
           tasks={filteredRows}
           onSelectArea={(area) => {
             setSelectedAreas(new Set([area]));
-            setCurrentPage(1);
+            setVisibleCount(INITIAL_VISIBLE_TASKS);
           }}
         />
       ) : activeSubView === "aplazamientos" ? (
@@ -1961,7 +2082,7 @@ export default function CargaView() {
           tasks={filteredRows}
           onSelectPlan={(plan) => {
             setSelectedPlanes(new Set([plan]));
-            setCurrentPage(1);
+            setVisibleCount(INITIAL_VISIBLE_TASKS);
           }}
         />
       ) : activeSubView === "historial" ? (
@@ -2034,7 +2155,7 @@ export default function CargaView() {
               }}
               onClick={() => {
                 setVencimientoMode((prev) => (prev === "hoy_mas_atrasadas" ? "todos" : "hoy_mas_atrasadas"));
-                setCurrentPage(1);
+                setVisibleCount(INITIAL_VISIBLE_TASKS);
               }}
               title="Haz clic para alternar entre Vence Hoy + Atrasadas y Todo el Backlog"
             >
@@ -2155,6 +2276,29 @@ export default function CargaView() {
               </div>
             </div>
           </div>
+
+          {/* 2.2 Primer Gráfico: Tareas por Día (Atrasadas acumuladas + Días) segmentado por Prioridad */}
+          <TareasPorDiaPrioridadChart
+            tasks={rowsWithoutDueDateFilter}
+            fechaCorte={apiData?.fechaCorte || ""}
+            hasScopeFilter={
+              selectedAreas.size > 0 ||
+              selectedPlanes.size > 0 ||
+              selectedUsers.size > 0 ||
+              statusFilter !== "all" ||
+              searchTerm.trim().length > 0
+            }
+            onSelectBar={(type, dateKey) => {
+              if (type === "atrasadas") {
+                setVencimientoMode("atrasadas");
+                setVisibleCount(INITIAL_VISIBLE_TASKS);
+              } else if (type === "fecha" && dateKey) {
+                setSelectedFechaEntrega(dateKey);
+                setVencimientoMode("fecha_especifica");
+                setVisibleCount(INITIAL_VISIBLE_TASKS);
+              }
+            }}
+          />
 
           {/* 2.5 Gráfico de Barras Apiladas: Tareas No Atrasadas vs Atrasadas */}
           <div
@@ -2519,7 +2663,7 @@ export default function CargaView() {
                   }}
                 >
                   <div style={{ fontSize: "28px", fontWeight: 800, color: theme.ink }}>
-                    {kpis.desempenoDia}%
+                    {kpis.pctCumplimiento}%
                   </div>
                   <div style={{ fontSize: "11px", color: theme.subtle, fontWeight: 600 }}>Al Día</div>
                 </div>
@@ -2671,7 +2815,7 @@ export default function CargaView() {
             </div>
           </div>
 
-          {/* 5. Tabla Granular de Tareas con Paginación */}
+          {/* 5. Tabla Granular de Tareas con Carga Progresiva */}
           <div
             style={{
               background: theme.white,
@@ -2687,48 +2831,45 @@ export default function CargaView() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: theme.ink }}>
-                  Detalle Granular de Tareas ({filteredRows.length.toLocaleString()})
+                  Detalle Granular de Tareas ({sortedTasks.length.toLocaleString()})
                 </h3>
                 <p style={{ margin: "2px 0 0", fontSize: "12px", color: theme.subtle }}>
                   Mostrando tareas activas bajo los filtros seleccionados.
                 </p>
               </div>
 
-              {/* Controles de Paginación */}
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px" }}>
+              {/* Controles de Ordenamiento Activo y Conteo Visible */}
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", flexWrap: "wrap" }}>
+                {taskSort && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTaskSort(null);
+                      setVisibleCount(INITIAL_VISIBLE_TASKS);
+                    }}
+                    title="Restablecer orden original"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      padding: "5px 10px",
+                      borderRadius: "999px",
+                      border: `1px solid ${theme.teal}`,
+                      background: theme.tealBg,
+                      color: theme.tealDark,
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <span>{getTaskSortLabel(taskSort.field, taskSort.direction)}</span>
+                    <X size={12} />
+                  </button>
+                )}
                 <span style={{ color: theme.inkMuted }}>
-                  Página <strong>{currentPage}</strong> de <strong>{totalPages}</strong>
+                  Mostrando <strong>{effectiveVisibleCount.toLocaleString()}</strong> de{" "}
+                  <strong>{sortedTasks.length.toLocaleString()}</strong>
                 </span>
-                <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  style={{
-                    padding: "6px 10px",
-                    borderRadius: "6px",
-                    border: `1px solid ${theme.border}`,
-                    background: theme.white,
-                    color: currentPage <= 1 ? theme.lightText : theme.ink,
-                    cursor: currentPage <= 1 ? "not-allowed" : "pointer",
-                  }}
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  disabled={currentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  style={{
-                    padding: "6px 10px",
-                    borderRadius: "6px",
-                    border: `1px solid ${theme.border}`,
-                    background: theme.white,
-                    color: currentPage >= totalPages ? theme.lightText : theme.ink,
-                    cursor: currentPage >= totalPages ? "not-allowed" : "pointer",
-                  }}
-                >
-                  <ChevronRight size={14} />
-                </button>
               </div>
             </div>
 
@@ -2736,24 +2877,62 @@ export default function CargaView() {
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "12px" }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${theme.border}`, background: theme.canvas }}>
-                    <th style={{ padding: "12px 14px", color: theme.subtle, fontWeight: 700, textTransform: "uppercase", fontSize: "10px" }}>Tarea</th>
-                    <th style={{ padding: "12px 14px", color: theme.subtle, fontWeight: 700, textTransform: "uppercase", fontSize: "10px" }}>Colaborador</th>
-                    <th style={{ padding: "12px 14px", color: theme.subtle, fontWeight: 700, textTransform: "uppercase", fontSize: "10px" }}>Área</th>
-                    <th style={{ padding: "12px 14px", color: theme.subtle, fontWeight: 700, textTransform: "uppercase", fontSize: "10px" }}>Plan</th>
-                    <th style={{ padding: "12px 14px", color: theme.subtle, fontWeight: 700, textTransform: "uppercase", fontSize: "10px" }}>Entrega</th>
-                    <th style={{ padding: "12px 14px", color: theme.subtle, fontWeight: 700, textTransform: "uppercase", fontSize: "10px" }}>Días</th>
-                    <th style={{ padding: "12px 14px", color: theme.subtle, fontWeight: 700, textTransform: "uppercase", fontSize: "10px" }}>Estado</th>
+                    {TASK_TABLE_COLUMNS.map((col) => {
+                      const isActive = taskSort?.field === col.key;
+                      const dir = isActive ? taskSort.direction : null;
+                      return (
+                        <th
+                          key={col.key}
+                          aria-sort={isActive ? (dir === "asc" ? "ascending" : "descending") : "none"}
+                          style={{
+                            padding: "10px 14px",
+                            color: isActive ? theme.tealDark : theme.subtle,
+                            fontWeight: 700,
+                            textTransform: "uppercase",
+                            fontSize: "10px",
+                            userSelect: "none",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTaskSort(col.key, col.defaultDirection)}
+                            title={col.sortHint}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "5px",
+                              background: "transparent",
+                              border: "none",
+                              padding: "2px 0",
+                              margin: 0,
+                              font: "inherit",
+                              color: "inherit",
+                              textTransform: "inherit",
+                              letterSpacing: "inherit",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <span>{col.label}</span>
+                            {isActive ? (
+                              dir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />
+                            ) : (
+                              <ArrowUpDown size={12} style={{ opacity: 0.45 }} />
+                            )}
+                          </button>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedTasks.length === 0 ? (
+                  {visibleTasks.length === 0 ? (
                     <tr>
                       <td colSpan={7} style={{ padding: "30px", textAlign: "center", color: theme.subtle }}>
                         No hay tareas que coincidan con los filtros seleccionados.
                       </td>
                     </tr>
                   ) : (
-                    paginatedTasks.map((t) => (
+                    visibleTasks.map((t) => (
                       <tr
                         key={`${t.id}-${t.task_id}`}
                         style={{
@@ -2861,6 +3040,49 @@ export default function CargaView() {
                 </tbody>
               </table>
             </div>
+
+            {sortedTasks.length > 0 && (
+              <div
+                ref={loadMoreRef}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  paddingTop: "8px",
+                  borderTop: `1px solid ${theme.borderLight}`,
+                  fontSize: "12px",
+                  color: theme.subtle,
+                }}
+              >
+                <span>
+                  {hasMoreTasks
+                    ? `Mostrando ${effectiveVisibleCount.toLocaleString()} de ${sortedTasks.length.toLocaleString()} tareas. Baja para cargar más.`
+                    : `Mostrando todas las ${sortedTasks.length.toLocaleString()} tareas.`}
+                </span>
+                {hasMoreTasks && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisibleCount((prev) => Math.min(prev + VISIBLE_TASKS_STEP, sortedTasks.length))
+                    }
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: "8px",
+                      border: `1px solid ${theme.border}`,
+                      background: theme.canvas,
+                      color: theme.ink,
+                      fontSize: "12px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Cargar {Math.min(VISIBLE_TASKS_STEP, sortedTasks.length - effectiveVisibleCount)} más
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </>
       )}

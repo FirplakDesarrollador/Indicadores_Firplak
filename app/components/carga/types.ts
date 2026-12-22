@@ -11,6 +11,7 @@ export interface TaskRow {
   fecha_creacion_tarea: string;
   fecha_entrega: string;
   percent_complete: number;
+  priority?: number | null;
   es_atrasado: boolean;
   dias_abierto: number;
 }

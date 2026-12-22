@@ -7,6 +7,11 @@
   Muestra primero el resumen (filas y diferencias) y después solo las filas que no coinciden.
   Esperado: 0 filas con diferencia en los tres bloques.
 
+  Desde el 2026-12-17 el bloque Local/IFRS usa la regla nueva del 06: asientos sin U_HBT_AreVal cuentan como
+  Común salvo que U_OK1_IFRS sea 'L' o 'I'. El query original de Contabilidad solo tomaba U_OK1_IFRS 'L'/'I'/'C' y
+  dejaba fuera los demás (en Firplak, asientos de 2012 a 2024: cambia el saldo inicial, no los movimientos de 2026).
+  Para ver ese impacto: 08_impacto_asientos_sin_area.sql.
+
   Lee la historia completa de SAP (como los queries originales): correrlo fuera de horas pico.
   Para Viventta, cambiar Firplak_SA por DBViventta y N'Firplak' por N'Viventta'.
 */
@@ -33,8 +38,8 @@ INTO #Orig
 FROM Firplak_SA.dbo.JDT1 J WITH (NOLOCK)
     INNER JOIN Firplak_SA.dbo.OJDT O WITH (NOLOCK) ON J.TransId = O.TransId
     INNER JOIN (SELECT 'Local' AS Area UNION ALL SELECT 'IFRS') A
-        ON (A.Area = 'Local' AND (O.U_HBT_AreVal IN ('Local', 'Comun') OR (ISNULL(O.U_HBT_AreVal, '') = '' AND O.U_OK1_IFRS IN ('L', 'C'))))
-        OR (A.Area = 'IFRS'  AND (O.U_HBT_AreVal IN ('IFRS', 'Comun')  OR (ISNULL(O.U_HBT_AreVal, '') = '' AND O.U_OK1_IFRS IN ('I', 'C'))))
+        ON (A.Area = 'Local' AND (O.U_HBT_AreVal IN ('Local', 'Comun') OR (ISNULL(O.U_HBT_AreVal, '') = '' AND ISNULL(O.U_OK1_IFRS, '') <> 'I')))
+        OR (A.Area = 'IFRS'  AND (O.U_HBT_AreVal IN ('IFRS', 'Comun')  OR (ISNULL(O.U_HBT_AreVal, '') = '' AND ISNULL(O.U_OK1_IFRS, '') <> 'L')))
 WHERE J.RefDate < @FechaFinExclusiva
 GROUP BY A.Area, J.Account
 OPTION (MAXDOP 2);

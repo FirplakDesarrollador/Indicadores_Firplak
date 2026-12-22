@@ -1,7 +1,15 @@
 import { applyInventoryView } from "./query";
 import type { InventoryFilterOptions, InventoryPayload, InventoryRow, InventorySheet } from "./types";
 
-const structuralKeys = ["tipoHoja", "tipoSala", "bodega", "ciudad", "familia", "tipoToc"] as const;
+// Familia y tipo TOC no se envían a la API: admiten varios valores y se filtran en applyInventoryView.
+const structuralKeys = ["tipoHoja", "tipoSala", "bodega", "ciudad"] as const;
+const listKeys = ["familia", "tipoToc"] as const;
+
+function withoutListFilters(params: URLSearchParams) {
+  const copy = new URLSearchParams(params);
+  for (const key of listKeys) copy.delete(key);
+  return copy;
+}
 const upstreamPageSize = 500;
 const maxRows = 20_000;
 
@@ -30,7 +38,7 @@ function errorText(payload: unknown, fallback: string) {
   return fallback;
 }
 
-// Trae todas las filas del filtro estructural (hoja, familia, tipo TOC y, en salas, ciudad, tipo y bodega).
+// Trae todas las filas del filtro estructural (hoja y, en salas, ciudad, tipo y bodega).
 // Código y descripción se aplican después, sobre el conjunto completo, para poder combinarlos y ordenar antes de paginar.
 async function fetchUpstreamRows(params: URLSearchParams, signal?: AbortSignal): Promise<
   | { ok: true; rows: InventoryRow[]; filterOptions: InventoryFilterOptions; source: InventoryPayload["source"]; updatedAt: string }
@@ -113,7 +121,7 @@ async function fetchUpstreamRows(params: URLSearchParams, signal?: AbortSignal):
 export async function loadFilteredInventory(params: URLSearchParams, signal?: AbortSignal): Promise<InventoryLoad> {
   if (process.env.NODE_ENV !== "production" && process.env.INVENTARIO_DISPONIBLE_DEMO === "true") {
     const { queryDemoInventory } = await import("./demo-data");
-    const demo = queryDemoInventory(params);
+    const demo = queryDemoInventory(withoutListFilters(params));
     if ("error" in demo) return { ok: false, status: demo.status, error: demo.error };
     const view = applyInventoryView(demo.rows, params, demo.sheet);
     return { ok: true, sheet: demo.sheet, rows: view.rows, summary: view.summary, filterOptions: demo.filterOptions, source: "demo", updatedAt: demo.updatedAt };

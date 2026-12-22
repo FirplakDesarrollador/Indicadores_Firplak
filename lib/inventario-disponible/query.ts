@@ -80,7 +80,20 @@ export function paginateRows<T>(rows: T[], page: number, pageSize: number) {
   };
 }
 
+// Familia y tipo TOC admiten varios valores (parámetro repetido: ?tipoToc=PTO&tipoToc=MTS).
+// La Reporting API acepta uno solo, así que el proxy los aplica aquí sobre todas las filas de la hoja.
+export function listParam(params: URLSearchParams, key: string) {
+  return [...new Set(params.getAll(key).map((value) => value.trim()).filter(Boolean))];
+}
+
+function matchesList(value: string | null, allowed: string[]) {
+  return !allowed.length || (value !== null && allowed.includes(value));
+}
+
 export function applyInventoryView(rows: InventoryRow[], params: URLSearchParams, sheet: InventorySheet) {
-  const filtered = sortByAvailableDesc(rows.filter((row) => matchesText(row, textQueryFrom(params))));
+  const families = listParam(params, "familia");
+  const tocTypes = listParam(params, "tipoToc");
+  const text = textQueryFrom(params);
+  const filtered = sortByAvailableDesc(rows.filter((row) => matchesList(row.family, families) && matchesList(row.tocType, tocTypes) && matchesText(row, text)));
   return { rows: filtered, summary: summarizeInventory(filtered, sheet) };
 }

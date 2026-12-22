@@ -22,10 +22,10 @@ Descomposición y reingeniería del archivo `BI Kanban.pbix` para sustituir el f
 7. **Aplazamientos**: Días de retraso, histograma de permanencia y envejecimiento (`AplazamientosSubView.tsx`).
 
 ## 3. Modelo de Datos Reconstruido en Supabase
-* **`fact_planner_corte_diario`**: Registra los cortes diarios a las 03:00 AM (5,086 tareas activas, 6,775 asignaciones en 144 planes activos).
+* **`fact_planner_corte_diario`**: Registra los cortes por `fecha_corte`, actualizando en sitio la fecha vigente cada hora entre 04:05 AM y 07:05 PM Colombia (`DELETE` + `INSERT` atómico para `v_fecha`) y preservando los días anteriores intactos.
 * **`dim_personal_capacidad`**: Mapeo de colaboradores, áreas operativas y límite **WIPL** (por defecto 5 tareas).
 
 ## 4. Automatización Implementada
-* **Conector**: Azure AD App `AGENTE PERFORMANCE` (`26c2227e-2ebe-4075-9f76-3cfa2cfe1bcf`) con permisos de aplicación `Tasks.Read.All`, `Group.Read.All`, `User.Read.All`.
-* **Programación**: Función SQL `fn_tomar_corte_diario_planner()` ejecutada diariamente a las **03:00 AM Colombia** (`0 8 * * *` UTC) mediante `pg_cron`.
+* **Conector**: Azure AD App `AGENTE PERFORMANCE` (`26c2227e-2ebe-4075-9f76-3cfa2cfe1bcf`) con permisos de aplicación `Tasks.Read.All`, `Group.Read.All`, `User.Read.All`, sincronizado por Edge Function `sync-planner` (`sync-planner-watchdog`, `0 * * * *`).
+* **Programación**: Función SQL `fn_tomar_corte_diario_planner(p_fecha)` ejecutada cada hora de **04:05 AM a 07:05 PM Colombia** (`5 9-23,0 * * *` UTC) mediante `pg_cron` (`corte_diario_planner`).
 * **Frontend**: Tablero modular Next.js (`CargaView.tsx` + carpeta `app/components/carga/`), exportación a CSV con formato UTF-8 BOM y endpoint API `/api/carga`.
