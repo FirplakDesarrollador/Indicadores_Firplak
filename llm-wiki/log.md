@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-22] feat | Informe de junta: picos de venta por asesor y fuente del histórico de la solicitante
+
+- Decisión D19 y fuente confirmada del consolidado histórico (su Excel guarda la clasificación del cliente al facturar; salas como «Be Home» hasta enero de 2025) en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal. `tsc` y eslint limpios.
+
 ## [2026-12-22] feat | Informe de junta: cifras horizontales sin montarse, línea de tendencia y ticket por subgrupo
 
 - Decisión D18 y comparación de históricos en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal. `tsc` y eslint limpios; gráficas revisadas con datos reales en Chromium sin interfaz. `pendiente`: la fuente del consolidado histórico de la solicitante.
