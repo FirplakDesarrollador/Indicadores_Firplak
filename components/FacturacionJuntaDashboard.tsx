@@ -9,7 +9,7 @@ import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
 import ShareList from "@/components/dashboard/ShareList";
 import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
 import { addTrends, axisTick, ChartLabels, chartMargin, chartText, compactMoney, headroomDomain, SignStrip, trendLine, yAxisWidth } from "@/components/informe-junta/charts";
-import { chartColors, chartRoomColors, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
+import { chartCategoricalColors, chartColors, chartRoomColors, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatNumber, formatMonthName, formatPercent } from "@/lib/dashboard/format";
 import { juntaNavigation } from "@/lib/dashboard/navigation";
@@ -33,8 +33,9 @@ const subgroupTabs: Array<{ value: SubgroupFilter; label: string }> = [
 
 const monthOptions: FilterOption[] = Array.from({ length: 12 }, (_, index) => ({ value: String(index + 1), label: formatMonthName(index + 1) }));
 const shortMonth = (month: number) => formatMonthName(month).slice(0, 3);
-// Picos por asesor: hasta 4 líneas, una por tono de la paleta corporativa.
-const maxPeakAdvisors = 4;
+// Picos por asesor: hasta 6 líneas, una por color de chartCategoricalColors.
+const maxPeakAdvisors = 6;
+const solidLines = [""];
 const roomOrder = ["Medellín", "Cali", "Bogotá", "Sin sala"];
 
 function sameFilters(a: Filters, b: Filters) {
@@ -92,7 +93,7 @@ const Empty = ({ text }: { text: string }) => <div className="junta-chart-empty"
 type ChartRow = Record<string, string | number>;
 
 // F6 a F8: una línea por serie, mes a mes, con el valor de cada punto acomodado para que no se monte (2026-12-22).
-function TrendChart({ label, rows, series, minWidth, units, colors = chartSeriesColors, dashes = chartSeriesDashes }: { label: string; rows: ChartRow[]; series: string[]; minWidth: number; units?: boolean; colors?: string[]; dashes?: string[] }) {
+function TrendChart({ label, rows, series, minWidth, units, colors = chartSeriesColors, dashes = chartSeriesDashes, trend = true }: { label: string; rows: ChartRow[]; series: string[]; minWidth: number; units?: boolean; colors?: string[]; dashes?: string[]; trend?: boolean }) {
   const trendRows = addTrends(rows, series);
   const tick = units ? (value: unknown) => (typeof value === "number" ? formatNumber(value) : "") : money;
   return <ChartFrame label={label} minWidth={minWidth} tall={series.length > 3}>
@@ -103,7 +104,7 @@ function TrendChart({ label, rows, series, minWidth, units, colors = chartSeries
       <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => (units ? `${formatNumber(value)} unidades` : formatCompactCurrency(value))} />
       <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
       {series.map((name, index) => <Line key={name} dataKey={name} stroke={colors[index % colors.length]} strokeDasharray={dashes[index % dashes.length]} strokeWidth={2} dot={{ r: 3, strokeDasharray: "" }} isAnimationActive={false} />)}
-      {series.map((name, index) => trendLine(name, name, colors[index % colors.length]))}
+      {trend && series.map((name, index) => trendLine(name, name, colors[index % colors.length]))}
       {units ? <Customized component={<ChartLabels labelFormat={(value: number) => formatNumber(value)} />} /> : moneyLabels}
     </LineChart>
   </ChartFrame>;
@@ -271,10 +272,28 @@ export default function FacturacionJuntaDashboard() {
     for (const row of data?.advisors ?? []) if (peakSubgroup === "todos" || row.subgroup === peakSubgroup) totals.set(row.advisor, (totals.get(row.advisor) ?? 0) + row.sales);
     return Array.from(totals, ([value, sales]) => ({ value, sales })).sort((a, b) => b.sales - a.sales).map(({ value }) => ({ value, label: value }));
   }, [data, peakSubgroup]);
-  const peakChosen = useMemo(() => {
-    const valid = peakAdvisors.filter((name) => peakOptions.some((option) => option.value === name));
-    return (valid.length ? valid : peakOptions.slice(0, 3).map((option) => option.value)).slice(0, maxPeakAdvisors);
+  // Cada asesor elegido ocupa un puesto de color y lo conserva al prender o apagar otros (el color sigue al asesor).
+  // peakAdvisors guarda los puestos ("" = libre); sin elegir, los 3 que más venden.
+  const peakSlots = useMemo(() => {
+    const valid = peakAdvisors.map((name) => (peakOptions.some((option) => option.value === name) ? name : ""));
+    const slots = valid.some(Boolean) ? valid : peakOptions.slice(0, 3).map((option) => option.value);
+    return Array.from({ length: maxPeakAdvisors }, (_, index) => slots[index] ?? "");
   }, [peakAdvisors, peakOptions]);
+  const peakChosen = useMemo(() => peakSlots.filter(Boolean), [peakSlots]);
+  const peakColors = useMemo(() => peakSlots.flatMap((name, index) => (name ? [chartCategoricalColors[index]] : [])), [peakSlots]);
+  const togglePeakAdvisor = (name: string) => {
+    const slots = [...peakSlots];
+    const at = slots.indexOf(name);
+    if (at >= 0) {
+      if (slots.filter(Boolean).length === 1) return;
+      slots[at] = "";
+    } else {
+      const free = slots.indexOf("");
+      if (free < 0) return;
+      slots[free] = name;
+    }
+    setPeakAdvisors(slots);
+  };
   // Una consulta por asesor con los mismos filtros de la hoja (la API ya filtra por asesor): no hace falta otro endpoint.
   const peakKey = data ? JSON.stringify([toParams(appliedFilters).toString(), peakSubgroup, peakChosen]) : "";
   useEffect(() => {
@@ -451,13 +470,18 @@ export default function FacturacionJuntaDashboard() {
       <div className="junta-scroll-list"><ShareList items={group.items} emptyText="Sin ventas en el periodo." shareLabel="de la venta" /></div>
     </Panel>) : !loading && <Panel kicker="F4 · ASESORES" title="Ranking de asesores" description="Venta neta de cada asesor en el periodo."><Empty text="No hay ventas para los filtros seleccionados." /></Panel>}</div>
 
-    <Panel kicker="F4 · PICOS POR ASESOR" title={`Venta por asesor y mes ${year ?? ""}`} description="Venta neta de cada asesor elegido mes a mes, con su línea de tendencia para ver si viene subiendo o bajando. Elige el canal y hasta 4 asesores; sin elegir, los 3 que más venden.">
+    <Panel kicker="F4 · PICOS POR ASESOR" title={`Venta por asesor y mes ${year ?? ""}`} description="Venta neta de cada asesor mes a mes, para ver si viene subiendo o bajando. Elige el canal y prende o apaga cada asesor con su botón (hasta 6 a la vez); al abrir, los 3 que más venden.">
       <div className="junta-tab-row">
         {appliedFilters.subgrupo === "todos" && <ScopeTabs label="Canal de los picos por asesor" value={peakScope} onChange={(value) => { setPeakScope(value); setPeakAdvisors([]); }} />}
-        <div className="junta-panel-filters junta-inline-filter"><MultiSelectFilter label="Asesores (hasta 4)" values={peakAdvisors} options={peakOptions} emptyLabel="Los 3 que más venden" onChange={(values) => setPeakAdvisors(values.slice(-maxPeakAdvisors))} disabled={!peakOptions.length} /></div>
       </div>
+      {peakOptions.length > 0 && <div className="junta-chip-list" role="group" aria-label="Asesores de la gráfica">{peakOptions.map((option) => {
+        const slot = peakSlots.indexOf(option.value);
+        const active = slot >= 0;
+        const full = !active && !peakSlots.includes("");
+        return <button key={option.value} type="button" className={`junta-chip ${active ? "active" : ""}`} aria-pressed={active} disabled={full} title={full ? "Ya hay 6 asesores en la gráfica: apaga uno para prender otro." : undefined} onClick={() => togglePeakAdvisor(option.value)}>{active && <i style={{ background: chartCategoricalColors[slot] }} />}{option.label}</button>;
+      })}</div>}
       {peakError && <div className="billing-alert"><Database size={16} /><span>{peakError}</span></div>}
-      {(loading && !data) || (peakLoading && !peakReady) ? <div className="junta-chart-skeleton billing-skeleton" /> : !peakChosen.length ? <Empty text="No hay asesores con venta para los filtros seleccionados." /> : <TrendChart label="Venta por asesor y mes" rows={peakRows} series={peakChosen} minWidth={width(peakRows.length, 72)} />}
+      {(loading && !data) || (peakLoading && !peakReady) ? <div className="junta-chart-skeleton billing-skeleton" /> : !peakChosen.length ? <Empty text="No hay asesores con venta para los filtros seleccionados." /> : <TrendChart label="Venta por asesor y mes" rows={peakRows} series={peakChosen} minWidth={width(peakRows.length, 72)} colors={peakColors} dashes={solidLines} trend={false} />}
     </Panel>
 
     <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Elige aquí cuáles ver (al elegir, cada gráfica muestra sus valores); las que se consultan salen del filtro de categorías.">
@@ -483,8 +507,8 @@ export default function FacturacionJuntaDashboard() {
     <Panel kicker="F6 · HIDROMASAJES" title="Indoor y outdoor por mes" description="Tendencia de las dos categorías de hidromasajes en pesos y en unidades vendidas, del canal completo, solo salas o solo e-commerce.">
       <ScopeTabs label="Subgrupo de F6" value={zoomScope} onChange={setZoomScope} />
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !zoomCategories.length ? <Empty text="Incluye Indoor y Outdoor en el filtro de categorías para ver esta gráfica." /> : <div className="junta-f6">
-        <div><h3 className="junta-subtitle">En pesos</h3><TrendChart label="Venta de indoor y outdoor por mes en pesos" rows={zoomRows} series={zoomCategories} minWidth={0} /></div>
-        <div><h3 className="junta-subtitle">En unidades</h3><TrendChart label="Unidades de indoor y outdoor por mes" rows={zoomUnitRows} series={zoomCategories} minWidth={0} units /></div>
+        <div><h3 className="junta-subtitle">En pesos</h3><TrendChart label="Venta de indoor y outdoor por mes en pesos" rows={zoomRows} series={zoomCategories} minWidth={0} colors={chartCategoricalColors} dashes={solidLines} /></div>
+        <div><h3 className="junta-subtitle">En unidades</h3><TrendChart label="Unidades de indoor y outdoor por mes" rows={zoomUnitRows} series={zoomCategories} minWidth={0} units colors={chartCategoricalColors} dashes={solidLines} /></div>
       </div>}
     </Panel>
 
