@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-22] feat | Informe de junta: tasa de cierre por mes de creación
+
+- Decisión D22 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal; probado contra el CRM real. `tsc` y eslint limpios.
+
 ## [2026-12-22] fix | Informe de junta: tendencia solo del año en curso
 
 - Decisión D21 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal.
