@@ -131,3 +131,12 @@
 /* Cerradas por mes de creación (2026-12-22): tabla angosta, no hace falta que ocupe todo el ancho. */
 .junta-creation-table .billing-data-table { max-width: 1100px; }
 .junta-creation-table tfoot th, .junta-creation-table tfoot td { background: var(--color-surface-muted); font-weight: 700; }
+
+/* Picos por asesor (2026-12-22): un botón por asesor que prende o apaga su línea; el punto lleva el color de su línea. */
+.junta-chip-list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+.junta-chip { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: 999px; color: var(--color-text); cursor: pointer; display: inline-flex; font: inherit; font-size: .8125rem; gap: 6px; min-height: 32px; padding: 0 var(--space-3); }
+.junta-chip:hover:not(:disabled) { background: var(--navy-50); }
+.junta-chip.active { background: var(--navy-50); border-color: var(--color-text); font-weight: 600; }
+.junta-chip:disabled { cursor: not-allowed; opacity: .5; }
+.junta-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.junta-chip i { border-radius: 50%; display: inline-block; height: 10px; width: 10px; }

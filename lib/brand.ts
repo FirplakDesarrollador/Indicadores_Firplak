@@ -28,6 +28,10 @@ export const chartStackColors = ["#324354", "#B4C1C2", "#5A6B6D", "#A3AAB2"];
 // normal mínimo 19,3 y daltonismo 11,4 entre vecinas. El navy no pasa el piso de croma (es el de la marca) y el gris
 // queda bajo 3:1 sobre blanco: lleva valor en cada punto y la tabla debajo.
 export const chartRoomColors = ["#324354", "#C08A3E", "#2F8A84", "#B9C0C8"];
+// Paleta con color para gráficas de líneas con varias series de identidad (F6 y picos por asesor del informe de junta,
+// 2026-12-22): navy, ocre, verde azulado, terracota, azul y gris claro, en ese orden fijo. Validada con
+// validate_palette.js: ΔE normal mínimo 17,6 y daltonismo 9,0 entre vecinas. La terracota no es el --danger.
+export const chartCategoricalColors = ["#324354", "#C08A3E", "#2F8A84", "#A35F45", "#5B84B8", "#B9C0C8"];
 // Texto de rótulos sobre series claras (navy 45 %, sage 45 %, gray-200) y sobre series oscuras.
 export const chartLabelInk = { onLight: "#1F2B37", onDark: "#FFFFFF" };
 
