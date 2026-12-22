@@ -201,6 +201,16 @@ export default function FacturacionJuntaDashboard() {
   const compareYear = data?.compareYear ?? 0;
   const monthRows = useMemo(() => (data?.byMonth ?? []).map((row) => ({ ...row, mes: shortMonth(row.month), complianceGap: row.compliance === null ? null : row.compliance - 1 })), [data]);
   // F1, F2 y ticket: línea de tendencia solo del año en curso (pedido del desarrollador, 2026-12-22).
+  // F2: promedio simple del cumplimiento de cada mes con presupuesto (pedido de la solicitante, 2026-12-22).
+  const monthlyCompliance = useMemo(() => {
+    const values = (data?.byMonth ?? []).filter((row) => row.compliance !== null);
+    const today = data ? data.period.to : "";
+    return {
+      count: values.length,
+      average: values.length ? values.reduce((sum, row) => sum + (row.compliance ?? 0), 0) / values.length : 0,
+      includesCurrent: Boolean(data && Number(today.slice(5, 7)) === data.period.lastMonth && values.some((row) => row.month === data.period.lastMonth) && today.slice(8) !== String(new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate())),
+    };
+  }, [data]);
   const trendMonthRows = useMemo(() => addTrends(monthRows, ["sales", "ticket"]), [monthRows]);
 
   // F5 y F6: una serie por categoría y mes, del subgrupo elegido en cada gráfica.
@@ -430,7 +440,11 @@ export default function FacturacionJuntaDashboard() {
       </>}
     </Panel>
 
-    <Panel kicker="F2 · PRESUPUESTO" title={`Venta vs. presupuesto ${year ?? ""}`} description={`Venta y presupuesto de cada mes, con su valor encima de cada barra. Debajo, el cumplimiento: verde si llega al 100 %, rojo si no.${data && data.budgetProration.factor < 1 ? ` El presupuesto de ${formatMonthName(data.budgetProration.month).toLowerCase()} va prorrateado al día ${data.budgetProration.day} de ${data.budgetProration.daysInMonth}.` : ""}`}>
+    <Panel kicker="F2 · PRESUPUESTO" title={`Venta vs. presupuesto ${year ?? ""}`} description={`Venta y presupuesto de cada mes, con su valor encima de cada barra. Debajo, el cumplimiento: verde si llega al 100 %, rojo si no. El presupuesto de cada mes va completo, también el del mes en curso.`}>
+      {data?.budgetLoaded && monthlyCompliance.count > 0 && <div className="junta-ticket-cards">
+        <MetricCard label="Cumplimiento promedio mensual" value={formatPercent(monthlyCompliance.average)} detail={`Promedio simple del cumplimiento de ${monthlyCompliance.count} ${monthlyCompliance.count === 1 ? "mes" : "meses"}${monthlyCompliance.includesCurrent ? ", con el mes en curso sin cerrar" : ""}`} icon={Target} />
+        <MetricCard label={`Cumplimiento acumulado ${year ?? ""}`} value={data.summary.compliance === null ? "—" : formatPercent(data.summary.compliance)} detail={`${formatCompactCurrency(data.summary.sales)} vendidos de ${formatCompactCurrency(data.summary.budget ?? 0)} presupuestados`} icon={TrendingUp} />
+      </div>}
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !data?.budgetLoaded ? <Empty text="El presupuesto aún no está cargado en SQL Server (tabla Presupuesto_canal_propio)." /> : <>
         <ChartFrame label="Venta frente a presupuesto por mes" minWidth={width(monthRows.length, 72)}>
           <ComposedChart data={trendMonthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
