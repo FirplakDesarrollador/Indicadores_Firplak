@@ -119,3 +119,11 @@
 @media (min-width: 768px) {
   .junta-ticket-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Tablas de F7 y F8 (2026-12-22): en millones y compactas, para verlas completas sin desplazarse en pantallas anchas. */
+.junta-table-note { color: var(--color-text-muted); font-size: .75rem; margin: var(--space-4) 0 0; }
+.junta-table-note + .junta-room-table { margin-top: var(--space-2); }
+.junta-compact-table .billing-data-table { min-width: 0; }
+.junta-compact-table .billing-data-table th { font-size: .6875rem; letter-spacing: .04em; padding: var(--space-2); }
+.junta-compact-table .billing-data-table td { font-size: .8125rem; height: 40px; padding: var(--space-1) var(--space-2); }
+.junta-compact-table .billing-data-table th:first-child, .junta-compact-table .billing-data-table td:first-child { padding-left: var(--space-3); }
