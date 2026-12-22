@@ -3,8 +3,9 @@
 // Piezas de gráfica del informe de junta, según la sección 8 del manual de identidad web y la guía de visualización:
 // un solo eje por gráfica, rótulos en tinta de texto (no en el color de la serie) y verde o rojo solo cuando el
 // mensaje es el signo.
-import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, LabelList, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartColors, chartTooltipStyle } from "@/lib/brand";
+import { formatCompactCurrency } from "@/lib/dashboard/format";
 
 export const chartText = "#324354"; // --color-text
 export const axisTick = { fill: chartColors.axis, fontSize: 12 };
@@ -14,20 +15,159 @@ export const chartMargin = { top: 24, right: 8, left: 0, bottom: 0 };
 
 type LabelProps = { x?: number | string; y?: number | string; width?: number | string; height?: number | string; value?: unknown };
 
-// Rótulo encima de una barra en una sola línea (el LabelList de Recharts parte el texto al ancho de la barra).
-// vertical: el texto sube girado 90°, para rotular dos barras por mes sin que se monten (F2 y ticket).
-export function barValueLabel(format: (value: number) => string, vertical = false) {
-  function BarValueLabel({ x, y, width, value }: LabelProps) {
-    if (typeof value !== "number" || value === 0 || x === undefined || y === undefined) return null;
-    const cx = Number(x) + Number(width ?? 0) / 2;
-    if (vertical) return <text x={cx} y={Number(y) - 6} transform={`rotate(-90 ${cx} ${Number(y) - 6})`} textAnchor="start" dominantBaseline="central" fontSize={10} fontWeight={500} fill={chartText}>{format(value)}</text>;
-    return <text x={cx} y={Number(y) - 6} textAnchor="middle" fontSize={11} fontWeight={500} fill={chartText}>{format(value)}</text>;
+// Holgura arriba de la barra más alta para que quepan los rótulos que suben para no montarse.
+export const headroomDomain: [(min: number) => number, (max: number) => number] = [(min) => Math.min(min, 0), (max) => Math.max(max, 0) * 1.12];
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rótulos de valor de toda la gráfica (revisión del 2026-12-22): horizontales, uno por barra o punto, acomodados
+// juntos para que no se monten entre sí ni sobre otra barra. Cada rótulo prueba encima de su barra (o encima y
+// debajo de su punto), corrido a un lado si es más ancho que la barra, y más arriba si choca. Si aun así no cabe,
+// ese rótulo prueba el formato corto (sin decimal); los demás conservan el decimal. El que tampoco cabe así se omite
+// y queda en el tooltip. Va dentro de la gráfica como <Customized component={<ChartLabels ... />} />.
+type Box = { x1: number; y1: number; x2: number; y2: number };
+type BarRect = { x?: number; y?: number; width?: number; height?: number; payload?: Record<string, unknown> };
+type LinePoint = { x?: number | null; y?: number | null; payload?: Record<string, unknown> };
+type GraphicalItem = { item?: { props?: { dataKey?: unknown; hide?: boolean } }; props?: { data?: BarRect[]; points?: LinePoint[] } };
+type Anchor = { kind: "bar" | "line"; value: number; cx: number; top: number; bottom: number; left: number; right: number; own?: Box };
+
+let measureContext: CanvasRenderingContext2D | null | undefined;
+function textWidth(text: string, fontSize: number, fontWeight: number) {
+  if (measureContext === undefined && typeof document !== "undefined") measureContext = document.createElement("canvas").getContext("2d");
+  if (measureContext) {
+    const family = typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "sans-serif";
+    measureContext.font = `${fontWeight} ${fontSize}px ${family}`;
+    return measureContext.measureText(text).width;
   }
-  return BarValueLabel;
+  // Sin canvas (render en servidor): ancho medio de Montserrat.
+  return text.length * fontSize * 0.62;
 }
 
-// Holgura arriba de la barra más alta para que quepan los rótulos verticales.
-export const headroomDomain: [(min: number) => number, (max: number) => number] = [(min) => Math.min(min, 0), (max) => Math.max(max, 0) * 1.3];
+const overlaps = (a: Box, b: Box, pad = 1) => a.x1 < b.x2 + pad && b.x1 < a.x2 + pad && a.y1 < b.y2 + pad && b.y1 < a.y2 + pad;
+
+type Placed = { text: string; x: number; y: number };
+
+function layoutLabels(anchors: Anchor[], obstacles: Box[], formats: Array<(value: number) => string>, fontSize: number, fontWeight: number, bounds: { left: number; width: number; height: number }) {
+  const lineHeight = fontSize + 3;
+  const placedBoxes: Box[] = [];
+  const placed: Placed[] = [];
+  let failures = 0;
+  const boxAt = (cx: number, baseline: number, width: number): Box => ({ x1: cx - width / 2, x2: cx + width / 2, y1: baseline - fontSize * 0.8, y2: baseline + fontSize * 0.22 });
+  // Barras: primero las más bajas (son las que más se estorban con las vecinas altas). Puntos: primero los más altos.
+  const order = [...anchors].sort((a, b) => (a.kind === "bar" && b.kind === "bar" ? b.top - a.top : a.top - b.top));
+  for (const anchor of order) {
+    let chosen: Placed | null = null;
+    // Primero con decimal; si ese rótulo no cabe, el mismo sin decimal (solo ese rótulo).
+    for (const format of formats) {
+      const text = format(anchor.value);
+      if (!text) break;
+      const width = textWidth(text, fontSize, fontWeight);
+      // Dentro del área de la gráfica: a la izquierda están los rótulos del eje Y.
+      const clampX = (cx: number) => Math.min(Math.max(cx, bounds.left + width / 2 + 1), bounds.width - width / 2 - 1);
+      const xs = anchor.kind === "bar" && width > anchor.right - anchor.left
+        ? [anchor.cx, anchor.right - width / 2, anchor.left + width / 2]
+        : [anchor.cx];
+      const baselines: number[] = [];
+      if (anchor.kind === "bar") {
+        const negative = anchor.value < 0;
+        for (let step = 0; step < 4; step++) baselines.push(negative ? anchor.bottom + fontSize + 2 + step * lineHeight : anchor.top - 5 - step * lineHeight);
+      } else {
+        for (let step = 0; step < 3; step++) baselines.push(anchor.top - 8 - step * lineHeight, anchor.top + fontSize + 6 + step * lineHeight);
+      }
+      for (const baseline of baselines) {
+        for (const rawX of xs) {
+          const x = clampX(rawX);
+          const box = boxAt(x, baseline, width);
+          if (box.y1 < 0 || box.y2 > bounds.height) continue;
+          if (placedBoxes.some((other) => overlaps(box, other)) || obstacles.some((other) => other !== anchor.own && overlaps(box, other, 0))) continue;
+          chosen = { text, x, y: baseline };
+          placedBoxes.push(box);
+          break;
+        }
+        if (chosen) break;
+      }
+      if (chosen) break;
+    }
+    // Si no cabe en ningún lado no se dibuja (queda en el tooltip): nunca se montan dos cifras.
+    if (!chosen) { failures++; continue; }
+    placed.push(chosen);
+  }
+  return { placed, failures };
+}
+
+export function ChartLabels({ labelFormat, compactFormat, labelKeys, labelFontSize = 11, labelWeight = 600, ...chart }: {
+  labelFormat: (value: number) => string;
+  // Formato corto (sin decimal) si con el normal algún rótulo no cabe.
+  compactFormat?: (value: number) => string;
+  // Series a rotular (dataKey); por defecto todas las visibles.
+  labelKeys?: string[];
+  labelFontSize?: number;
+  labelWeight?: number;
+} & Record<string, unknown>) {
+  const items = (chart.formattedGraphicalItems ?? []) as GraphicalItem[];
+  const width = Number(chart.width) || 0;
+  const height = Number(chart.height) || 0;
+  if (!items.length || !width) return null;
+  const anchors: Anchor[] = [];
+  const obstacles: Box[] = [];
+  for (const entry of items) {
+    const key = entry.item?.props?.dataKey;
+    if (entry.item?.props?.hide || typeof key !== "string" || key.endsWith(trendSuffix)) continue;
+    const labelled = !labelKeys || labelKeys.includes(key);
+    for (const rect of entry.props?.data ?? []) {
+      if (rect.x === undefined || rect.y === undefined || rect.width === undefined || rect.height === undefined) continue;
+      const box = { x1: rect.x, x2: rect.x + rect.width, y1: Math.min(rect.y, rect.y + rect.height), y2: Math.max(rect.y, rect.y + rect.height) };
+      if (box.y2 - box.y1 > 0) obstacles.push(box);
+      const value = rect.payload?.[key];
+      if (labelled && typeof value === "number" && value !== 0) anchors.push({ kind: "bar", value, cx: rect.x + rect.width / 2, top: box.y1, bottom: box.y2, left: box.x1, right: box.x2, own: box });
+    }
+    for (const point of entry.props?.points ?? []) {
+      if (typeof point.x !== "number" || typeof point.y !== "number") continue;
+      const dot = { x1: point.x - 4, x2: point.x + 4, y1: point.y - 4, y2: point.y + 4 };
+      obstacles.push(dot);
+      const value = point.payload?.[key];
+      if (labelled && typeof value === "number" && value !== 0) anchors.push({ kind: "line", value, cx: point.x, top: point.y, bottom: point.y, left: point.x, right: point.x });
+    }
+  }
+  const plotLeft = Number((chart.offset as { left?: number } | undefined)?.left) || 0;
+  const result = layoutLabels(anchors, obstacles, compactFormat ? [labelFormat, compactFormat] : [labelFormat], labelFontSize, labelWeight, { left: plotLeft, width, height });
+  return <g className="junta-chart-labels" pointerEvents="none">{result.placed.map((label, index) => <text key={index} x={label.x} y={label.y} textAnchor="middle" fontSize={labelFontSize} fontWeight={labelWeight} fill={chartText} stroke="#fff" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">{label.text}</text>)}</g>;
+}
+
+// Línea de tendencia (pedido de la solicitante, 2026-12-22): recta de mínimos cuadrados de cada serie sobre los
+// periodos con dato, en el color de su serie, punteada y delgada. addTrends agrega la columna <serie>__tendencia a
+// cada fila; trendLine devuelve el <Line> (va directo como hijo de la gráfica: Recharts no reconoce envoltorios).
+export const trendSuffix = "__tendencia";
+export function addTrends<Row extends object>(rows: Row[], keys: string[]): Array<Row & Record<string, number | null>> {
+  const fits = keys.map((key) => {
+    const points = rows.flatMap((row, index) => {
+      const value = (row as Record<string, unknown>)[key];
+      return typeof value === "number" && Number.isFinite(value) ? [[index, value] as const] : [];
+    });
+    if (points.length < 2) return null;
+    const n = points.length;
+    const sumX = points.reduce((sum, [x]) => sum + x, 0);
+    const sumY = points.reduce((sum, [, y]) => sum + y, 0);
+    const sumXX = points.reduce((sum, [x]) => sum + x * x, 0);
+    const sumXY = points.reduce((sum, [x, y]) => sum + x * y, 0);
+    const denominator = n * sumXX - sumX * sumX;
+    if (!denominator) return null;
+    const slope = (n * sumXY - sumX * sumY) / denominator;
+    return { slope, intercept: (sumY - slope * sumX) / n };
+  });
+  return rows.map((row, index) => ({ ...row, ...Object.fromEntries(keys.map((key, position) => {
+    const fit = fits[position];
+    return [`${key}${trendSuffix}`, fit ? fit.intercept + fit.slope * index : null];
+  })) }) as Row & Record<string, number | null>);
+}
+export function trendLine(key: string, name: string, color: string) {
+  return <Line key={`${key}${trendSuffix}`} dataKey={`${key}${trendSuffix}`} name={`Tendencia ${name}`} stroke={color} strokeWidth={1.5} strokeDasharray="2 4" strokeLinecap="round" dot={false} activeDot={false} isAnimationActive={false} legendType="plainline" />;
+}
+
+// Formato corto de pesos: sin decimal en millones (desde 10 M; por debajo el decimal sí pesa).
+export function compactMoney(value: number) {
+  if (Math.abs(value) >= 10_000_000) return `${value < 0 ? "-" : ""}$${new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(Math.abs(value) / 1_000_000)} M`;
+  return formatCompactCurrency(value);
+}
 
 // Franja de signo bajo una gráfica de barras: una barra por periodo, verde (--success) si el valor es favorable
 // y roja (--danger) si no, con el rótulo en tinta de texto y el signo escrito (no depende solo del color).
