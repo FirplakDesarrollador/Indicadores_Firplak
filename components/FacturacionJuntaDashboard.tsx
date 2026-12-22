@@ -33,6 +33,8 @@ const subgroupTabs: Array<{ value: SubgroupFilter; label: string }> = [
 
 const monthOptions: FilterOption[] = Array.from({ length: 12 }, (_, index) => ({ value: String(index + 1), label: formatMonthName(index + 1) }));
 const shortMonth = (month: number) => formatMonthName(month).slice(0, 3);
+// Picos por asesor: hasta 4 líneas, una por tono de la paleta corporativa.
+const maxPeakAdvisors = 4;
 const roomOrder = ["Medellín", "Cali", "Bogotá", "Sin sala"];
 
 function sameFilters(a: Filters, b: Filters) {
@@ -119,6 +121,13 @@ export default function FacturacionJuntaDashboard() {
   const [shownCategories, setShownCategories] = useState<string[]>([]);
   const [categoryScope, setCategoryScope] = useState<SubgroupFilter>("todos");
   const [zoomScope, setZoomScope] = useState<SubgroupFilter>("todos");
+  // Picos por asesor (después de F4): canal y asesores elegidos aquí; sin asesores, los 3 que más venden.
+  const [peakScope, setPeakScope] = useState<SubgroupFilter>("todos");
+  const [peakAdvisors, setPeakAdvisors] = useState<string[]>([]);
+  const [peakSeries, setPeakSeries] = useState<{ key: string; byMonth: Map<number, number> } | null>(null);
+  const [peakLoading, setPeakLoading] = useState(false);
+  const [peakError, setPeakError] = useState("");
+  const peakRequest = useRef(0);
   const [restored, setRestored] = useState(false);
 
   // Respuestas fuera de orden: solo cuenta la última consulta.
@@ -251,6 +260,45 @@ export default function FacturacionJuntaDashboard() {
     .map((subgroup) => ({ subgroup, items: (data?.advisors ?? []).filter((row) => row.subgroup === subgroup).map((row) => ({ name: row.advisor, value: row.sales })) }));
 
   const showRooms = appliedFilters.subgrupo !== "E-commerce";
+
+  // Picos por asesor: el canal de la hoja manda; si la hoja está en «Canal propio», se elige aquí.
+  const peakSubgroup: SubgroupFilter = appliedFilters.subgrupo !== "todos" ? appliedFilters.subgrupo : peakScope;
+  const peakOptions = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const row of data?.advisors ?? []) if (peakSubgroup === "todos" || row.subgroup === peakSubgroup) totals.set(row.advisor, (totals.get(row.advisor) ?? 0) + row.sales);
+    return Array.from(totals, ([value, sales]) => ({ value, sales })).sort((a, b) => b.sales - a.sales).map(({ value }) => ({ value, label: value }));
+  }, [data, peakSubgroup]);
+  const peakChosen = useMemo(() => {
+    const valid = peakAdvisors.filter((name) => peakOptions.some((option) => option.value === name));
+    return (valid.length ? valid : peakOptions.slice(0, 3).map((option) => option.value)).slice(0, maxPeakAdvisors);
+  }, [peakAdvisors, peakOptions]);
+  // Una consulta por asesor con los mismos filtros de la hoja (la API ya filtra por asesor): no hace falta otro endpoint.
+  const peakKey = data ? JSON.stringify([toParams(appliedFilters).toString(), peakSubgroup, peakChosen]) : "";
+  useEffect(() => {
+    if (!peakKey) return;
+    const id = ++peakRequest.current;
+    const names = peakChosen;
+    if (!names.length) { setPeakSeries({ key: peakKey, byMonth: new Map() }); return; }
+    setPeakLoading(true);
+    Promise.all(names.map((name) => fetchBilling(toParams({ ...appliedFilters, subgrupo: peakSubgroup, asesor: [name] }))
+      .then((payload) => payload.byMonth.map((row) => [row.month, row.sales] as const))))
+      .then((results) => {
+        if (id !== peakRequest.current) return;
+        const byMonth = new Map<number, number>();
+        results.forEach((rows, index) => rows.forEach(([month, sales]) => byMonth.set(month * 100 + index, sales)));
+        setPeakSeries({ key: peakKey, byMonth });
+        setPeakError("");
+      })
+      .catch((peakFailure) => { if (id === peakRequest.current) setPeakError(peakFailure instanceof Error ? peakFailure.message : "No fue posible cargar la venta por asesor."); })
+      .finally(() => { if (id === peakRequest.current) setPeakLoading(false); });
+    // peakKey ya resume filtros, canal y asesores.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peakKey]);
+  const peakRows = useMemo(() => (data?.months ?? []).map((month) => ({
+    mes: shortMonth(month),
+    ...Object.fromEntries(peakChosen.map((name, index) => [name, peakSeries?.byMonth.get(month * 100 + index) ?? 0])),
+  })) as ChartRow[], [data, peakChosen, peakSeries]);
+  const peakReady = peakSeries?.key === peakKey;
   const roomLabel = (name: string) => (name === allRooms ? "Todas" : name);
   // Exportar: una hoja por gráfica con las cifras que se ven, y los filtros activos.
   const exportFilters: Array<[string, string]> = [
@@ -298,6 +346,10 @@ export default function FacturacionJuntaDashboard() {
     { id: "f7", label: "F7 Salas por categoría", build: () => ({
       columns: [{ header: "Sala" }, { header: "Mes" }, { header: "Categoría" }, { header: "Venta", format: "money" }],
       rows: data.rooms.map((row) => [row.room, formatMonthName(row.month), row.category, row.sales]),
+    }) },
+    { id: "picos", label: "Picos por asesor", build: () => ({
+      columns: [{ header: "Asesor" }, ...peakRows.map((row) => ({ header: String(row.mes), format: "money" as const })), { header: "Total", format: "money" }],
+      rows: peakChosen.map((name) => [name, ...peakRows.map((row) => Number(row[name]) || 0), peakRows.reduce((sum, row) => sum + (Number(row[name]) || 0), 0)]),
     }) },
     ...(showRooms ? [
       { id: "f8", label: "F8 Salas por mes", build: (): ReturnType<ExportItem["build"]> => ({
@@ -398,6 +450,15 @@ export default function FacturacionJuntaDashboard() {
     <div className="junta-two-column">{advisorGroups.length ? advisorGroups.map((group) => <Panel key={group.subgroup} kicker="F4 · ASESORES" title={`Ranking de ${group.subgroup === "Firplak Home" ? "salas" : "e-commerce"} ${year}`} description="Venta neta de cada asesor y su participación en el periodo.">
       <div className="junta-scroll-list"><ShareList items={group.items} emptyText="Sin ventas en el periodo." shareLabel="de la venta" /></div>
     </Panel>) : !loading && <Panel kicker="F4 · ASESORES" title="Ranking de asesores" description="Venta neta de cada asesor en el periodo."><Empty text="No hay ventas para los filtros seleccionados." /></Panel>}</div>
+
+    <Panel kicker="F4 · PICOS POR ASESOR" title={`Venta por asesor y mes ${year ?? ""}`} description="Venta neta de cada asesor elegido mes a mes, con su línea de tendencia para ver si viene subiendo o bajando. Elige el canal y hasta 4 asesores; sin elegir, los 3 que más venden.">
+      <div className="junta-tab-row">
+        {appliedFilters.subgrupo === "todos" && <ScopeTabs label="Canal de los picos por asesor" value={peakScope} onChange={(value) => { setPeakScope(value); setPeakAdvisors([]); }} />}
+        <div className="junta-panel-filters junta-inline-filter"><MultiSelectFilter label="Asesores (hasta 4)" values={peakAdvisors} options={peakOptions} emptyLabel="Los 3 que más venden" onChange={(values) => setPeakAdvisors(values.slice(-maxPeakAdvisors))} disabled={!peakOptions.length} /></div>
+      </div>
+      {peakError && <div className="billing-alert"><Database size={16} /><span>{peakError}</span></div>}
+      {(loading && !data) || (peakLoading && !peakReady) ? <div className="junta-chart-skeleton billing-skeleton" /> : !peakChosen.length ? <Empty text="No hay asesores con venta para los filtros seleccionados." /> : <TrendChart label="Venta por asesor y mes" rows={peakRows} series={peakChosen} minWidth={width(peakRows.length, 72)} />}
+    </Panel>
 
     <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Elige aquí cuáles ver; las que se consultan salen del filtro de categorías.">
       <div className="junta-tab-row"><ScopeTabs label="Subgrupo de F5" value={categoryScope} onChange={setCategoryScope} /><div className="junta-panel-filters junta-inline-filter"><MultiSelectFilter label="Categorías a ver" values={shownCategories} options={panelOptions} emptyLabel="Todas" onChange={setShownCategories} disabled={!panelOptions.length} /></div></div>
