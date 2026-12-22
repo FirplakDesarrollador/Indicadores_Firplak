@@ -458,14 +458,15 @@ export default function ColocacionDashboard() {
 
     <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C3 · TICKET PROMEDIO</span><h2>Ticket promedio por mes de cierre</h2><p>Valor de las cerradas ganadas dividido por su cantidad, un color por año.</p></div></div>
       {sheetAll && <MedioTabs label="Medio de C3" value={ticketMedio} onChange={setTicketMedio} />}
-      {loading && !data ? <ChartSkeleton /> : !ticketRows.length ? <EmptyChart text="No hay meses para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, ticketRows.length * 40 * Math.max(1, ticketYears.length)) }} role="img" aria-label="Ticket promedio por mes de cierre y año"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={addTrends(ticketRows, ticketYears.map((_, index) => `y${index}`))} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="16%">
+      {loading && !data ? <ChartSkeleton /> : !ticketRows.length ? <EmptyChart text="No hay meses para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, ticketRows.length * 40 * Math.max(1, ticketYears.length)) }} role="img" aria-label="Ticket promedio por mes de cierre y año"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={addTrends(ticketRows, ticketYears.length ? [`y${ticketYears.indexOf(Math.max(...ticketYears))}`] : [])} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="16%">
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
         <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatCompactCurrency(value)} width={84} />
         <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
         {ticketYears.map((year, index) => <Bar key={year} dataKey={`y${index}`} name={String(year)} fill={yearColor(index, ticketYears.length)} isAnimationActive={false} />)}
-        {ticketYears.map((year, index) => trendLine(`y${index}`, String(year), yearColor(index, ticketYears.length)))}
+        {/* Tendencia solo del año en curso (el más reciente). */}
+        {ticketYears.length > 0 && trendLine(`y${ticketYears.indexOf(Math.max(...ticketYears))}`, String(Math.max(...ticketYears)), yearColor(ticketYears.indexOf(Math.max(...ticketYears)), ticketYears.length))}
         <Customized component={<ChartLabels labelFormat={formatCompactCurrency} compactFormat={compactMoney} labelFontSize={10} />} />
       </ComposedChart></ResponsiveContainer></div></div>}
     </section>
