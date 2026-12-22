@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-22] fix | Informe de junta: presupuesto completo del mes en curso y cumplimiento promedio mensual
+
+- Decisión D24 (reemplaza D16) en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). API en la rama `proyecto/junta-presupuesto-completo` de `reporting-api` (27 de 27 pruebas); requiere desplegarla. Portal: `tsc` y eslint limpios.
+
 ## [2026-12-22] feat | Informe de junta: picos por asesor con botones y color, F6 con color
 
 - Decisión D23 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal. `tsc` y eslint limpios.
