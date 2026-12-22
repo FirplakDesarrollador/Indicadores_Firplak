@@ -242,6 +242,9 @@ export default function ColocacionDashboard() {
   const hasOtherReasons = reasonRows.some((row) => row.otras > 0);
   // C1: la tendencia va sobre el total de perdidas del mes (la pila completa).
   const reasonTrendRows = useMemo(() => addTrends(reasonRows.map((row) => ({ ...row, total: Object.entries(row).reduce((sum, [key, value]) => sum + (key !== "mes" && typeof value === "number" ? value : 0), 0) })), ["total"]), [reasonRows]);
+  // Tabla antes de C2: cerradas por mes de creación (sale del mismo servicio del portal que el resto de la hoja).
+  const creationRows = useMemo(() => data?.cerradasPorCreacion ?? [], [data]);
+  const creationTotal = useMemo(() => creationRows.reduce((sum, row) => ({ ingresadas: sum.ingresadas + row.ingresadas, valorIngresado: sum.valorIngresado + row.valorIngresado, ganadas: sum.ganadas + row.ganadas, valorGanado: sum.valorGanado + row.valorGanado, perdidas: sum.perdidas + row.perdidas }), { ingresadas: 0, valorIngresado: 0, ganadas: 0, valorGanado: 0, perdidas: 0 }), [creationRows]);
   const resultRows = useMemo(() => (data?.ganadasPerdidas ?? []).map((row) => ({ ...row, mes: monthLabel(row.mes) })), [data]);
   // Los selectores de medio de cada gráfica solo aplican cuando la hoja está en «Todos».
   const sheetAll = appliedFilters.medio === "todos";
@@ -340,6 +343,10 @@ export default function ColocacionDashboard() {
       columns: [{ header: "Razón de cierre" }, { header: "Perdidas", format: "integer" }, { header: "Participación", format: "percent" }, { header: "Acumulado", format: "percent" }],
       rows: data.razones.pareto.map((item) => [item.razon, item.perdidas, item.participacion, item.acumulado]),
     }) },
+    { id: "creacion", label: "Tasa de cierre por mes de creación", build: () => ({
+      columns: [{ header: "Mes de creación" }, { header: "Ingresadas", format: "integer" }, { header: "Cerradas ganadas", format: "integer" }, { header: "Cerradas perdidas", format: "integer" }, { header: "Tasa de cierre (cantidad)", format: "percent" }, { header: "Valor ingresado", format: "money" }, { header: "Valor ganado", format: "money" }, { header: "Tasa de cierre (valor)", format: "percent" }],
+      rows: (data.cerradasPorCreacion ?? []).map((row) => [monthLabel(row.mes), row.ingresadas, row.ganadas, row.perdidas, row.ingresadas ? row.ganadas / row.ingresadas : null, row.valorIngresado, row.valorGanado, row.valorIngresado ? row.valorGanado / row.valorIngresado : null]),
+    }) },
     { id: "c2", label: "C2 Ganadas vs perdidas", build: () => ({
       columns: [{ header: "Mes de cierre" }, { header: "Cerradas ganadas", format: "integer" }, { header: "Cerradas perdidas", format: "integer" }],
       rows: data.ganadasPerdidas.map((row) => [monthLabel(row.mes), row.ganadas, row.perdidas]),
@@ -411,6 +418,17 @@ export default function ColocacionDashboard() {
       </tbody></table></div>}
     </section>
 
+    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">TASA DE CIERRE POR MES DE CREACIÓN</span><h2>Cerradas ganadas vs. cerradas perdidas por mes de creación</h2><p>Oportunidades del canal propio según el mes en que se crearon en el CRM: cuántas ingresaron, cuántas ya terminaron ganadas o perdidas y la tasa de cierre (ganadas sobre lo que ingresó ese mes, en cantidad y en valor). Responde a los filtros de año, mes, medio y asesor de la hoja (aquí aplicados al mes de creación); no al de semana. Incluye las cerradas sin fecha de cierre válida, que C2 no puede ubicar en un mes.</p></div></div>
+      {data && creationRows.length > 0 && <div className="junta-ticket-cards">
+        <MetricCard label="Tasa de cierre por cantidad" value={creationTotal.ingresadas ? formatPercent(creationTotal.ganadas / creationTotal.ingresadas) : "—"} detail={`${formatNumber(creationTotal.ganadas)} ganadas de ${formatNumber(creationTotal.ingresadas)} oportunidades ingresadas`} icon={CircleCheck} />
+        <MetricCard label="Tasa de cierre por valor" value={creationTotal.valorIngresado ? formatPercent(creationTotal.valorGanado / creationTotal.valorIngresado) : "—"} detail={`${formatCompactCurrency(creationTotal.valorGanado)} ganados de ${formatCompactCurrency(creationTotal.valorIngresado)} ingresados`} icon={BadgeDollarSign} />
+      </div>}
+      {loading && !data ? <ChartSkeleton /> : !creationRows.length ? <EmptyChart text="No hay oportunidades creadas en el periodo." /> : <div className="billing-table-scroll junta-room-table junta-compact-table junta-creation-table"><table className="billing-data-table"><thead><tr><th>Mes de creación</th><th className="align-right">Ingresadas</th><th className="align-right">Cerradas ganadas</th><th className="align-right">Cerradas perdidas</th><th className="align-right">Tasa de cierre (cantidad)</th><th className="align-right">Valor ingresado</th><th className="align-right">Valor ganado</th><th className="align-right">Tasa de cierre (valor)</th></tr></thead>
+        <tbody>{creationRows.map((row) => <tr key={row.mes}><td>{monthLabel(row.mes)}</td><td className="align-right number-cell">{formatNumber(row.ingresadas)}</td><td className="align-right number-cell">{formatNumber(row.ganadas)}</td><td className="align-right number-cell">{formatNumber(row.perdidas)}</td><td className="align-right number-cell">{row.ingresadas ? formatPercent(row.ganadas / row.ingresadas) : "—"}</td><td className="align-right number-cell">{formatCompactCurrency(row.valorIngresado)}</td><td className="align-right number-cell">{formatCompactCurrency(row.valorGanado)}</td><td className="align-right number-cell">{row.valorIngresado ? formatPercent(row.valorGanado / row.valorIngresado) : "—"}</td></tr>)}</tbody>
+        <tfoot><tr><th scope="row">Total</th><td className="align-right number-cell">{formatNumber(creationTotal.ingresadas)}</td><td className="align-right number-cell">{formatNumber(creationTotal.ganadas)}</td><td className="align-right number-cell">{formatNumber(creationTotal.perdidas)}</td><td className="align-right number-cell">{creationTotal.ingresadas ? formatPercent(creationTotal.ganadas / creationTotal.ingresadas) : "—"}</td><td className="align-right number-cell">{formatCompactCurrency(creationTotal.valorIngresado)}</td><td className="align-right number-cell">{formatCompactCurrency(creationTotal.valorGanado)}</td><td className="align-right number-cell">{creationTotal.valorIngresado ? formatPercent(creationTotal.valorGanado / creationTotal.valorIngresado) : "—"}</td></tr></tfoot>
+      </table></div>}
+    </section>
+
     <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C2 · RESULTADO</span><h2>Cerradas ganadas vs. cerradas perdidas por mes de cierre</h2><p>Cantidad de oportunidades según su fase.</p></div></div>
       {loading && !data ? <ChartSkeleton /> : !resultRows.length ? <EmptyChart text="No hay meses para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: periodWidth }} role="img" aria-label="Cerradas ganadas y perdidas por mes de cierre"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={addTrends(resultRows, ["ganadas", "perdidas"])} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
@@ -458,14 +476,15 @@ export default function ColocacionDashboard() {
 
     <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C3 · TICKET PROMEDIO</span><h2>Ticket promedio por mes de cierre</h2><p>Valor de las cerradas ganadas dividido por su cantidad, un color por año.</p></div></div>
       {sheetAll && <MedioTabs label="Medio de C3" value={ticketMedio} onChange={setTicketMedio} />}
-      {loading && !data ? <ChartSkeleton /> : !ticketRows.length ? <EmptyChart text="No hay meses para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, ticketRows.length * 40 * Math.max(1, ticketYears.length)) }} role="img" aria-label="Ticket promedio por mes de cierre y año"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={addTrends(ticketRows, ticketYears.map((_, index) => `y${index}`))} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="16%">
+      {loading && !data ? <ChartSkeleton /> : !ticketRows.length ? <EmptyChart text="No hay meses para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, ticketRows.length * 40 * Math.max(1, ticketYears.length)) }} role="img" aria-label="Ticket promedio por mes de cierre y año"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={addTrends(ticketRows, ticketYears.length ? [`y${ticketYears.indexOf(Math.max(...ticketYears))}`] : [])} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="16%">
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
         <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatCompactCurrency(value)} width={84} />
         <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
         {ticketYears.map((year, index) => <Bar key={year} dataKey={`y${index}`} name={String(year)} fill={yearColor(index, ticketYears.length)} isAnimationActive={false} />)}
-        {ticketYears.map((year, index) => trendLine(`y${index}`, String(year), yearColor(index, ticketYears.length)))}
+        {/* Tendencia solo del año en curso (el más reciente). */}
+        {ticketYears.length > 0 && trendLine(`y${ticketYears.indexOf(Math.max(...ticketYears))}`, String(Math.max(...ticketYears)), yearColor(ticketYears.indexOf(Math.max(...ticketYears)), ticketYears.length))}
         <Customized component={<ChartLabels labelFormat={formatCompactCurrency} compactFormat={compactMoney} labelFontSize={10} />} />
       </ComposedChart></ResponsiveContainer></div></div>}
     </section>

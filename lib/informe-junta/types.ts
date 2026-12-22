@@ -41,6 +41,10 @@ export type ColocacionPayload = {
     criterio: "pareto" | "filtro";
   };
   ganadasPerdidas: Array<{ mes: string; ganadas: number; perdidas: number; valorGanado: number }>;
+  // Tabla antes de C2 (2026-12-22): oportunidades por mes de creación (created_at, día de Colombia), con los filtros
+  // de año, mes, medio y asesor de la hoja aplicados al mes de creación. ingresadas = todas las del canal creadas ese
+  // mes (abiertas o cerradas) y su monto; ganadas y perdidas = las que ya se cerraron. Tasa de cierre = ganadas / ingresadas.
+  cerradasPorCreacion: Array<{ mes: string; ingresadas: number; valorIngresado: number; ganadas: number; valorGanado: number; perdidas: number }>;
   // C5: cerradas ganadas por semana ISO de cierre (año ISO). Solo semanas con ganadas.
   // porMedio separa la semana por medio del asesor, para el selector de canal de C5 (revisión del 2026-12-16).
   ganadasPorSemana: Array<{ anio: number; semana: number; ganadas: number; valor: number; porMedio: Record<Medio, { ganadas: number; valor: number }> }>;

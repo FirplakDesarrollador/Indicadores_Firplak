@@ -199,8 +199,8 @@ export default function FacturacionJuntaDashboard() {
   const year = data?.year;
   const compareYear = data?.compareYear ?? 0;
   const monthRows = useMemo(() => (data?.byMonth ?? []).map((row) => ({ ...row, mes: shortMonth(row.month), complianceGap: row.compliance === null ? null : row.compliance - 1 })), [data]);
-  // F1, F2 y ticket con su línea de tendencia por serie.
-  const trendMonthRows = useMemo(() => addTrends(monthRows, ["previousSales", "sales", "budget", "previousTicket", "ticket"]), [monthRows]);
+  // F1, F2 y ticket: línea de tendencia solo del año en curso (pedido del desarrollador, 2026-12-22).
+  const trendMonthRows = useMemo(() => addTrends(monthRows, ["sales", "ticket"]), [monthRows]);
 
   // F5 y F6: una serie por categoría y mes, del subgrupo elegido en cada gráfica.
   const categoryNames = useMemo(() => Array.from(new Set((data?.categories ?? []).map((row) => row.category))), [data]);
@@ -403,7 +403,6 @@ export default function FacturacionJuntaDashboard() {
             <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
             <Bar dataKey="previousSales" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false} />
             <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false} />
-            {trendLine("previousSales", String(compareYear), compareFill)}
             {trendLine("sales", String(year), currentFill)}
             {moneyLabels}
           </ComposedChart>
@@ -424,7 +423,6 @@ export default function FacturacionJuntaDashboard() {
             <Bar dataKey="sales" name="Venta" fill={currentFill} radius={barRadius} isAnimationActive={false} />
             <Bar dataKey="budget" name="Presupuesto" fill={compareFill} radius={barRadius} isAnimationActive={false} />
             {trendLine("sales", "venta", currentFill)}
-            {trendLine("budget", "presupuesto", compareFill)}
             {moneyLabels}
           </ComposedChart>
         </ChartFrame>
@@ -443,7 +441,6 @@ export default function FacturacionJuntaDashboard() {
           <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
           <Bar dataKey="previousTicket" name={String(compareYear)} fill={compareFill} radius={barRadius} isAnimationActive={false} />
           <Bar dataKey="ticket" name={String(year)} fill={currentFill} radius={barRadius} isAnimationActive={false} />
-          {trendLine("previousTicket", String(compareYear), compareFill)}
           {trendLine("ticket", String(year), currentFill)}
           {moneyLabels}
         </ComposedChart>
@@ -465,18 +462,17 @@ export default function FacturacionJuntaDashboard() {
 
     <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Elige aquí cuáles ver (al elegir, cada gráfica muestra sus valores); las que se consultan salen del filtro de categorías.">
       <div className="junta-tab-row"><ScopeTabs label="Subgrupo de F5" value={categoryScope} onChange={setCategoryScope} /><div className="junta-panel-filters junta-inline-filter"><MultiSelectFilter label="Categorías a ver" values={shownCategories} options={panelOptions} emptyLabel="Todas" onChange={setShownCategories} disabled={!panelOptions.length} /></div></div>
-      <div className="junta-legend" aria-hidden="true"><span><i style={{ background: compareFill }} />{compareYear}</span><span><i style={{ background: currentFill }} />{year}</span><span><i className="junta-legend-trend" />Tendencia de cada año</span></div>
+      <div className="junta-legend" aria-hidden="true"><span><i style={{ background: compareFill }} />{compareYear}</span><span><i style={{ background: currentFill }} />{year}</span><span><i className="junta-legend-trend" />Tendencia {year}</span></div>
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !categoryPanels.length ? <Empty text="No hay ventas de las categorías elegidas." /> : <div className={`junta-multiples ${categoryPanels.length <= 2 ? "junta-multiples-wide" : ""}`}>{categoryPanels.map((panel) => <figure key={panel.category} className="junta-multiple">
         <figcaption><strong>{panel.category}</strong><span>{formatCompactCurrency(panel.sales)} · {signedPercent(panel.variation)} vs. {compareYear}</span></figcaption>
         <div className="junta-multiple-chart" role="img" aria-label={`Venta de ${panel.category} por mes`}><ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={addTrends(panel.rows, ["previousSales", "sales"])} margin={{ top: 22, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%" barGap={2}>
+          <ComposedChart data={addTrends(panel.rows, ["sales"])} margin={{ top: 22, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%" barGap={2}>
             <CartesianGrid vertical={false} stroke={chartColors.grid} />
             <XAxis dataKey="mes" tick={{ ...axisTick, fontSize: 11 }} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} />
             <YAxis tick={{ ...axisTick, fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={money} width={72} domain={headroomDomain} />
             <Tooltip cursor={{ fill: "rgb(50 67 84 / .04)" }} contentStyle={chartTooltipStyle} formatter={(value: number) => formatCompactCurrency(value)} />
             <Bar dataKey="previousSales" name={String(compareYear)} fill={compareFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
             <Bar dataKey="sales" name={String(year)} fill={currentFill} radius={[3, 3, 0, 0]} isAnimationActive={false} />
-            {trendLine("previousSales", String(compareYear), compareFill)}
             {trendLine("sales", String(year), currentFill)}
             {shownCategories.length > 0 && <Customized component={<ChartLabels labelFormat={formatCompactCurrency} compactFormat={compactMoney} labelFontSize={10} />} />}
           </ComposedChart>
