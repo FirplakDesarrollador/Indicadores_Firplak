@@ -8,7 +8,7 @@ import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
 import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
 import { chartColors, chartLabelInk, chartOtherColor, chartSeriesColors, chartSeriesDashes, chartStackColors, chartTooltipStyle } from "@/lib/brand";
-import { addTrends, ChartLabels, compactMoney, trendLine } from "@/components/informe-junta/charts";
+import { addTrends, averageCaption, AverageCards, averageOf, formatAverageCount, ChartLabels, compactMoney, trendLine } from "@/components/informe-junta/charts";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatMonthName, formatNumber, formatPercent } from "@/lib/dashboard/format";
 import { juntaNavigation } from "@/lib/dashboard/navigation";
@@ -313,11 +313,11 @@ export default function ColocacionDashboard() {
         rows.set(item.id, row);
       }
     });
-    const list = Array.from(rows.values()).sort((a, b) => b.total.valor - a.total.valor || a.nombre.localeCompare(b.nombre, "es"));
+    const list = Array.from(rows.values()).sort((a, b) => (advisorMeasure === "valor" ? b.total.valor - a.total.valor : b.total.ganadas - a.total.ganadas) || b.total.valor - a.total.valor || a.nombre.localeCompare(b.nombre, "es"));
     const columnTotals = shownMonths.map((_, index) => list.reduce((cell, row) => { addCell(cell, row.cells[index]); return cell; }, { ganadas: 0, valor: 0 }));
     const total = columnTotals.reduce((cell, item) => { addCell(cell, item); return cell; }, { ganadas: 0, valor: 0 });
     return { rows: list, columnTotals, total };
-  }, [shownMonths, advisorMedioApplied]);
+  }, [shownMonths, advisorMedioApplied, advisorMeasure]);
   const advisorValue = (cell: Cell) => (advisorMeasure === "valor" ? (cell.valor ? formatCompactCurrency(cell.valor) : "—") : (cell.ganadas ? formatNumber(cell.ganadas) : "—"));
 
   // Exportar: una hoja por gráfica con las cifras que se ven, y los filtros activos.
@@ -403,6 +403,7 @@ export default function ColocacionDashboard() {
         <MultiSelectFilter label="Razones de cierre" values={draftFilters.razon} options={reasonOptions} emptyLabel="Las del 80 % (Pareto)" onChange={updateList("razon")} disabled={loading && !options} />
         <MultiSelectFilter label="Meses de cierre" values={reasonMonths} options={reasonMonthOptions} emptyLabel="Todos los meses" onChange={setReasonMonths} disabled={!reasonMonthOptions.length} />
       </div>
+      {reasonRows.length > 0 && <AverageCards caption={averageCaption(reasonRows.length)} items={[{ label: "Total perdidas", value: averageOf(reasonTrendRows, "total"), format: formatAverageCount }, ...reasonSeries.map((razon, index) => ({ label: razon, value: averageOf(reasonRows, `r${index}`), format: formatAverageCount, color: chartStackColors[index] })), ...(hasOtherReasons ? [{ label: "Otras razones", value: averageOf(reasonRows, "otras"), format: formatAverageCount, color: chartOtherColor }] : [])]} />}
       {loading && !data ? <ChartSkeleton /> : !reasonSeries.length ? <EmptyChart text="No hay oportunidades perdidas para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart junta-chart-tall" style={{ minWidth: periodWidth }} role="img" aria-label="Razones de cierre por mes de cierre"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={reasonTrendRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
@@ -423,6 +424,7 @@ export default function ColocacionDashboard() {
         <MetricCard label="Tasa de cierre por cantidad" value={creationTotal.ingresadas ? formatPercent(creationTotal.ganadas / creationTotal.ingresadas) : "—"} detail={`${formatNumber(creationTotal.ganadas)} ganadas de ${formatNumber(creationTotal.ingresadas)} oportunidades ingresadas`} icon={CircleCheck} />
         <MetricCard label="Tasa de cierre por valor" value={creationTotal.valorIngresado ? formatPercent(creationTotal.valorGanado / creationTotal.valorIngresado) : "—"} detail={`${formatCompactCurrency(creationTotal.valorGanado)} ganados de ${formatCompactCurrency(creationTotal.valorIngresado)} ingresados`} icon={BadgeDollarSign} />
       </div>}
+      {creationRows.length > 0 && <AverageCards caption={averageCaption(creationRows.length)} items={[{ label: "Ingresadas", value: averageOf(creationRows, "ingresadas"), format: formatAverageCount }, { label: "Cerradas ganadas", value: averageOf(creationRows, "ganadas"), format: formatAverageCount }, { label: "Cerradas perdidas", value: averageOf(creationRows, "perdidas"), format: formatAverageCount }, { label: "Valor ingresado", value: averageOf(creationRows, "valorIngresado"), format: formatCompactCurrency }, { label: "Valor ganado", value: averageOf(creationRows, "valorGanado"), format: formatCompactCurrency }]} />}
       {loading && !data ? <ChartSkeleton /> : !creationRows.length ? <EmptyChart text="No hay oportunidades creadas en el periodo." /> : <div className="billing-table-scroll junta-room-table junta-compact-table junta-creation-table"><table className="billing-data-table"><thead><tr><th>Mes de creación</th><th className="align-right">Ingresadas</th><th className="align-right">Cerradas ganadas</th><th className="align-right">Cerradas perdidas</th><th className="align-right">Tasa de cierre (cantidad)</th><th className="align-right">Valor ingresado</th><th className="align-right">Valor ganado</th><th className="align-right">Tasa de cierre (valor)</th></tr></thead>
         <tbody>{creationRows.map((row) => <tr key={row.mes}><td>{monthLabel(row.mes)}</td><td className="align-right number-cell">{formatNumber(row.ingresadas)}</td><td className="align-right number-cell">{formatNumber(row.ganadas)}</td><td className="align-right number-cell">{formatNumber(row.perdidas)}</td><td className="align-right number-cell">{row.ingresadas ? formatPercent(row.ganadas / row.ingresadas) : "—"}</td><td className="align-right number-cell">{formatCompactCurrency(row.valorIngresado)}</td><td className="align-right number-cell">{formatCompactCurrency(row.valorGanado)}</td><td className="align-right number-cell">{row.valorIngresado ? formatPercent(row.valorGanado / row.valorIngresado) : "—"}</td></tr>)}</tbody>
         <tfoot><tr><th scope="row">Total</th><td className="align-right number-cell">{formatNumber(creationTotal.ingresadas)}</td><td className="align-right number-cell">{formatNumber(creationTotal.ganadas)}</td><td className="align-right number-cell">{formatNumber(creationTotal.perdidas)}</td><td className="align-right number-cell">{creationTotal.ingresadas ? formatPercent(creationTotal.ganadas / creationTotal.ingresadas) : "—"}</td><td className="align-right number-cell">{formatCompactCurrency(creationTotal.valorIngresado)}</td><td className="align-right number-cell">{formatCompactCurrency(creationTotal.valorGanado)}</td><td className="align-right number-cell">{creationTotal.valorIngresado ? formatPercent(creationTotal.valorGanado / creationTotal.valorIngresado) : "—"}</td></tr></tfoot>
@@ -430,6 +432,7 @@ export default function ColocacionDashboard() {
     </section>
 
     <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C2 · RESULTADO</span><h2>Cerradas ganadas vs. cerradas perdidas por mes de cierre</h2><p>Cantidad de oportunidades según su fase.</p></div></div>
+      {resultRows.length > 0 && <AverageCards caption={averageCaption(resultRows.length)} items={[{ label: "Cerradas ganadas", value: averageOf(resultRows, "ganadas"), format: formatAverageCount, color: chartColors.primary }, { label: "Cerradas perdidas", value: averageOf(resultRows, "perdidas"), format: formatAverageCount, color: chartColors.secondary }]} />}
       {loading && !data ? <ChartSkeleton /> : !resultRows.length ? <EmptyChart text="No hay meses para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: periodWidth }} role="img" aria-label="Cerradas ganadas y perdidas por mes de cierre"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={addTrends(resultRows, ["ganadas", "perdidas"])} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
@@ -449,6 +452,7 @@ export default function ColocacionDashboard() {
       <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Agrupar C5">{(["semana", "mes"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={closeGrouping === value} className={closeGrouping === value ? "active" : ""} onClick={() => setCloseGrouping(value)}>{value === "semana" ? "Por semana" : "Por mes"}</button>)}
         <span className="junta-tab-separator" aria-hidden="true" />
         {(["valor", "ganadas"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={closeMeasure === value} className={closeMeasure === value ? "active" : ""} onClick={() => setCloseMeasure(value)}>{value === "valor" ? "Valor" : "Cantidad"}</button>)}</div>
+      {closeRows.length > 0 && <AverageCards caption={averageCaption(closeRows.length, closeGrouping === "semana" ? "semana" : "mes")} items={[{ label: closeMeasure === "valor" ? "Valor ganado" : "Cerradas ganadas", value: averageOf(closeRows, closeMeasure), format: closeMeasure === "valor" ? formatCompactCurrency : formatAverageCount, color: chartColors.primary }]} />}
       {loading && !data ? <ChartSkeleton /> : !closeRows.length ? <EmptyChart text="No hay cerradas ganadas para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, closeRows.length * (closeGrouping === "semana" ? 52 : 72)) }} role="img" aria-label="Cerradas ganadas por periodo de cierre"><ResponsiveContainer width="100%" height="100%"><LineChart data={addTrends(closeRows, [closeMeasure])} margin={{ top: 28, right: 24, left: 0, bottom: closeGrouping === "semana" ? 24 : 0 }}>
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="periodo" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} angle={closeGrouping === "semana" ? -40 : 0} textAnchor={closeGrouping === "semana" ? "end" : "middle"} height={closeGrouping === "semana" ? 56 : 30} />
@@ -460,7 +464,7 @@ export default function ColocacionDashboard() {
       </LineChart></ResponsiveContainer></div></div>}
     </section>
 
-    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">GANADAS POR ASESOR</span><h2>Cerradas ganadas por asesor y mes de cierre</h2><p>Un asesor por fila, de mayor a menor valor ganado, con el total de cada asesor y de cada mes. Por defecto, los meses del año más reciente.</p></div></div>
+    <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">GANADAS POR ASESOR</span><h2>Cerradas ganadas por asesor y mes de cierre</h2><p>Un asesor por fila, de mayor a menor según la medida elegida (valor o cantidad), con el total de cada asesor y de cada mes. Por defecto, los meses del año más reciente.</p></div></div>
       <div className="junta-panel-filters">
         {tableMonthOptions.length > 0 && <MultiSelectFilter label="Meses de cierre" values={tableMonths} options={tableMonthOptions} emptyLabel="Año más reciente" onChange={setTableMonths} />}
       </div>
@@ -468,6 +472,7 @@ export default function ColocacionDashboard() {
         {sheetAll && <MedioTabs label="Medio de la tabla de asesores" value={advisorMedio} onChange={setAdvisorMedio} />}
         <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Medida de la tabla de asesores">{(["valor", "ganadas"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={advisorMeasure === value} className={advisorMeasure === value ? "active" : ""} onClick={() => setAdvisorMeasure(value)}>{value === "valor" ? "Valor" : "Cantidad"}</button>)}</div>
       </div>
+      {advisorPivot.rows.length > 0 && <AverageCards caption="Promedios de los meses de la tabla" items={[{ label: `Por mes · ${shownMonths.length} ${shownMonths.length === 1 ? "mes" : "meses"}`, value: (advisorMeasure === "valor" ? advisorPivot.total.valor : advisorPivot.total.ganadas) / Math.max(1, shownMonths.length), format: advisorMeasure === "valor" ? formatCompactCurrency : formatAverageCount }, { label: `Por asesor · ${advisorPivot.rows.length}`, value: (advisorMeasure === "valor" ? advisorPivot.total.valor : advisorPivot.total.ganadas) / advisorPivot.rows.length, format: advisorMeasure === "valor" ? formatCompactCurrency : formatAverageCount }]} />}
       {loading && !data ? <ChartSkeleton /> : !advisorPivot.rows.length ? <EmptyChart text="No hay cerradas ganadas para los filtros seleccionados." /> : <div className="billing-table-scroll junta-room-table junta-pivot-table"><table className="billing-data-table"><thead><tr><th>Asesor</th><th>Medio</th>{shownMonths.map((month) => <th key={month.mes} className="align-right">{monthLabel(month.mes)}</th>)}<th className="align-right">Total</th></tr></thead>
         <tbody>{advisorPivot.rows.map((row) => <tr key={row.id || "sin-asesor"}><td>{row.nombre}</td><td>{medioLabels[row.medio]}</td>{row.cells.map((cell, index) => <td key={shownMonths[index].mes} className="align-right number-cell">{advisorValue(cell)}</td>)}<td className="align-right number-cell"><strong>{advisorValue(row.total)}</strong></td></tr>)}</tbody>
         <tfoot><tr><th scope="row">Total</th><td />{advisorPivot.columnTotals.map((cell, index) => <td key={shownMonths[index].mes} className="align-right number-cell">{advisorValue(cell)}</td>)}<td className="align-right number-cell">{advisorValue(advisorPivot.total)}</td></tr></tfoot>
@@ -476,6 +481,7 @@ export default function ColocacionDashboard() {
 
     <section className="billing-panel"><div className="billing-panel-heading"><div><span className="billing-panel-kicker">C3 · TICKET PROMEDIO</span><h2>Ticket promedio por mes de cierre</h2><p>Valor de las cerradas ganadas dividido por su cantidad, un color por año.</p></div></div>
       {sheetAll && <MedioTabs label="Medio de C3" value={ticketMedio} onChange={setTicketMedio} />}
+      {ticketRows.length > 0 && <AverageCards caption={averageCaption(ticketRows.length)} items={ticketYears.map((year, index) => ({ label: String(year), value: averageOf(ticketRows, `y${index}`), format: formatCompactCurrency, color: yearColor(index, ticketYears.length) }))} />}
       {loading && !data ? <ChartSkeleton /> : !ticketRows.length ? <EmptyChart text="No hay meses para los filtros seleccionados." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, ticketRows.length * 40 * Math.max(1, ticketYears.length)) }} role="img" aria-label="Ticket promedio por mes de cierre y año"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={addTrends(ticketRows, ticketYears.length ? [`y${ticketYears.indexOf(Math.max(...ticketYears))}`] : [])} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barCategoryGap="16%">
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="mes" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} />
@@ -496,6 +502,7 @@ export default function ColocacionDashboard() {
         <div className="billing-tabs junta-medio" role="tablist" aria-label="Agrupar C4">{agrupacionTabs.map((tab) => <button key={tab.value} type="button" role="tab" aria-selected={creadasRange?.agrupar === tab.value} className={creadasRange?.agrupar === tab.value ? "active" : ""} onClick={() => updateCreadas({ agrupar: tab.value })}>{tab.label}</button>)}</div>
       </div>
       {creadasError && <div className="billing-alert"><Database size={16} /><span>{creadasError}</span></div>}
+      {creadasRows.length > 0 && <AverageCards caption={averageCaption(creadasRows.length, creadas?.agrupar === "dia" ? "día" : creadas?.agrupar === "semana" ? "semana" : "mes")} items={creadasSeries.map((series) => ({ label: series.name, value: averageOf(creadasRows, series.key), format: formatAverageCount, color: series.color }))} />}
       {creadasLoading && !creadas ? <ChartSkeleton /> : !creadasRows.length ? <EmptyChart text="No hay datos para el rango elegido." /> : <div className="junta-chart-scroll"><div className="junta-chart" style={{ minWidth: Math.max(640, creadasRows.length * (creadas?.agrupar === "dia" ? 34 : 48)) }} role="img" aria-label="Oportunidades creadas por fecha de creación"><ResponsiveContainer width="100%" height="100%"><LineChart data={addTrends(creadasRows, creadasSeries.map((series) => series.key))} margin={{ top: 24, right: 16, left: 0, bottom: 24 }}>
         <CartesianGrid vertical={false} stroke={chartColors.grid} />
         <XAxis dataKey="periodo" tick={axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval={0} angle={-40} textAnchor="end" height={56} />

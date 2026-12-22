@@ -216,3 +216,31 @@ export function SignStrip<Row extends Record<string, unknown>>({ rows, xKey, val
     </ResponsiveContainer>
   </div></div>;
 }
+
+// Tarjetas pequeñas de promedio de cada gráfica (pedido de la solicitante, 2026-12-22): el promedio por periodo
+// (mes, semana o día) de lo que muestra la gráfica, con los mismos filtros de fecha. Los vacíos (null) no cuentan;
+// un mes sin venta sí cuenta como cero.
+export function averageOf(rows: ReadonlyArray<object>, key: string): number | null {
+  const values = rows.map((row) => (row as Record<string, unknown>)[key]).filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
+export function AverageCards({ caption, items }: { caption: string; items: Array<{ label: string; value: number | null; format: (value: number) => string; color?: string }> }) {
+  if (!items.length) return null;
+  return <div className="junta-avg" role="group" aria-label={caption}>
+    <span className="junta-avg-caption">{caption}</span>
+    <div className="junta-avg-row">{items.map((item) => <div key={item.label} className="junta-avg-card">
+      <span className="junta-avg-label">{item.color && <i style={{ background: item.color }} />}{item.label}</span>
+      <strong>{item.value === null ? "—" : item.format(item.value)}</strong>
+    </div>)}</div>
+  </div>;
+}
+
+const periodPlural = { mes: "meses", semana: "semanas", "día": "días" } as const;
+export function averageCaption(count: number, unit: keyof typeof periodPlural = "mes") {
+  return `Promedio por ${unit} · ${count} ${count === 1 ? unit : periodPlural[unit]}`;
+}
+
+// Promedio de cantidades (oportunidades, unidades): con un decimal, porque redondeado esconde la diferencia.
+const averageCountFormat = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
+export const formatAverageCount = (value: number) => averageCountFormat.format(value);

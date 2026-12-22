@@ -8,7 +8,7 @@ import { MetricCard, MetricSkeleton } from "@/components/dashboard/MetricCard";
 import MultiSelectFilter from "@/components/dashboard/MultiSelectFilter";
 import ShareList from "@/components/dashboard/ShareList";
 import ExportMenu, { type ExportItem } from "@/components/informe-junta/ExportMenu";
-import { addTrends, axisTick, ChartLabels, chartMargin, chartText, compactMoney, headroomDomain, SignStrip, trendLine, yAxisWidth } from "@/components/informe-junta/charts";
+import { addTrends, averageCaption, AverageCards, averageOf, formatAverageCount, axisTick, ChartLabels, chartMargin, chartText, compactMoney, headroomDomain, SignStrip, trendLine, yAxisWidth } from "@/components/informe-junta/charts";
 import { chartCategoricalColors, chartColors, chartRoomColors, chartSeriesColors, chartSeriesDashes, chartTooltipStyle } from "@/lib/brand";
 import { readJsonPayload } from "@/lib/dashboard/fetch";
 import { formatCompactCurrency, formatDateTime, formatNumber, formatMonthName, formatPercent } from "@/lib/dashboard/format";
@@ -35,6 +35,7 @@ const monthOptions: FilterOption[] = Array.from({ length: 12 }, (_, index) => ({
 const shortMonth = (month: number) => formatMonthName(month).slice(0, 3);
 // Picos por asesor: hasta 6 líneas, una por color de chartCategoricalColors.
 const maxPeakAdvisors = 6;
+const allAdvisorsLabel = "Todos los asesores";
 const solidLines = [""];
 const roomOrder = ["Medellín", "Cali", "Bogotá", "Sin sala"];
 
@@ -201,15 +202,20 @@ export default function FacturacionJuntaDashboard() {
   const compareYear = data?.compareYear ?? 0;
   const monthRows = useMemo(() => (data?.byMonth ?? []).map((row) => ({ ...row, mes: shortMonth(row.month), complianceGap: row.compliance === null ? null : row.compliance - 1 })), [data]);
   // F1, F2 y ticket: línea de tendencia solo del año en curso (pedido del desarrollador, 2026-12-22).
-  // F2: promedio simple del cumplimiento de cada mes con presupuesto (pedido de la solicitante, 2026-12-22).
+  // F2: promedio simple del cumplimiento de cada mes con presupuesto, del año y de cada semestre (pedido de la solicitante, 2026-12-22).
   const monthlyCompliance = useMemo(() => {
-    const values = (data?.byMonth ?? []).filter((row) => row.compliance !== null);
-    const today = data ? data.period.to : "";
-    return {
-      count: values.length,
-      average: values.length ? values.reduce((sum, row) => sum + (row.compliance ?? 0), 0) / values.length : 0,
-      includesCurrent: Boolean(data && Number(today.slice(5, 7)) === data.period.lastMonth && values.some((row) => row.month === data.period.lastMonth) && today.slice(8) !== String(new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate())),
+    const to = data ? data.period.to : "";
+    const lastDay = to ? new Date(Date.UTC(Number(to.slice(0, 4)), Number(to.slice(5, 7)), 0)).getUTCDate() : 0;
+    const openMonth = data && Number(to.slice(5, 7)) === data.period.lastMonth && Number(to.slice(8)) !== lastDay ? data.period.lastMonth : null;
+    const summarize = (from: number, until: number) => {
+      const values = (data?.byMonth ?? []).filter((row) => row.month >= from && row.month <= until && row.compliance !== null);
+      return {
+        count: values.length,
+        average: values.length ? values.reduce((sum, row) => sum + (row.compliance ?? 0), 0) / values.length : null,
+        includesCurrent: values.some((row) => row.month === openMonth),
+      };
     };
+    return { year: summarize(1, 12), first: summarize(1, 6), second: summarize(7, 12) };
   }, [data]);
   const trendMonthRows = useMemo(() => addTrends(monthRows, ["sales", "ticket"]), [monthRows]);
 
@@ -283,19 +289,20 @@ export default function FacturacionJuntaDashboard() {
     return Array.from(totals, ([value, sales]) => ({ value, sales })).sort((a, b) => b.sales - a.sales).map(({ value }) => ({ value, label: value }));
   }, [data, peakSubgroup]);
   // Cada asesor elegido ocupa un puesto de color y lo conserva al prender o apagar otros (el color sigue al asesor).
-  // peakAdvisors guarda los puestos ("" = libre); sin elegir, los 3 que más venden.
+  // peakAdvisors guarda los puestos ("" = libre). Sin elegir, una sola línea con todos los asesores del canal;
+  // al prender un asesor se ve asesor por asesor (pedido de la solicitante, 2026-12-22).
   const peakSlots = useMemo(() => {
     const valid = peakAdvisors.map((name) => (peakOptions.some((option) => option.value === name) ? name : ""));
-    const slots = valid.some(Boolean) ? valid : peakOptions.slice(0, 3).map((option) => option.value);
-    return Array.from({ length: maxPeakAdvisors }, (_, index) => slots[index] ?? "");
+    return Array.from({ length: maxPeakAdvisors }, (_, index) => valid[index] ?? "");
   }, [peakAdvisors, peakOptions]);
-  const peakChosen = useMemo(() => peakSlots.filter(Boolean), [peakSlots]);
-  const peakColors = useMemo(() => peakSlots.flatMap((name, index) => (name ? [chartCategoricalColors[index]] : [])), [peakSlots]);
+  const peakSelected = useMemo(() => peakSlots.filter(Boolean), [peakSlots]);
+  const peakAll = peakSelected.length === 0;
+  const peakChosen = useMemo(() => (peakAll ? [allAdvisorsLabel] : peakSelected), [peakAll, peakSelected]);
+  const peakColors = useMemo(() => (peakAll ? [chartCategoricalColors[0]] : peakSlots.flatMap((name, index) => (name ? [chartCategoricalColors[index]] : []))), [peakAll, peakSlots]);
   const togglePeakAdvisor = (name: string) => {
     const slots = [...peakSlots];
     const at = slots.indexOf(name);
     if (at >= 0) {
-      if (slots.filter(Boolean).length === 1) return;
       slots[at] = "";
     } else {
       const free = slots.indexOf("");
@@ -305,14 +312,14 @@ export default function FacturacionJuntaDashboard() {
     setPeakAdvisors(slots);
   };
   // Una consulta por asesor con los mismos filtros de la hoja (la API ya filtra por asesor): no hace falta otro endpoint.
-  const peakKey = data ? JSON.stringify([toParams(appliedFilters).toString(), peakSubgroup, peakChosen]) : "";
+  const peakKey = data && peakOptions.length ? JSON.stringify([toParams(appliedFilters).toString(), peakSubgroup, peakChosen]) : "";
   useEffect(() => {
     if (!peakKey) return;
     const id = ++peakRequest.current;
     const names = peakChosen;
-    if (!names.length) { setPeakSeries({ key: peakKey, byMonth: new Map() }); return; }
     setPeakLoading(true);
-    Promise.all(names.map((name) => fetchBilling(toParams({ ...appliedFilters, subgrupo: peakSubgroup, asesor: [name] }))
+    // «Todos los asesores» conserva el filtro de asesor de la hoja, si lo hay.
+    Promise.all(names.map((name) => fetchBilling(toParams(name === allAdvisorsLabel && peakSelected.length === 0 ? { ...appliedFilters, subgrupo: peakSubgroup } : { ...appliedFilters, subgrupo: peakSubgroup, asesor: [name] }))
       .then((payload) => payload.byMonth.map((row) => [row.month, row.sales] as const))))
       .then((results) => {
         if (id !== peakRequest.current) return;
@@ -422,6 +429,7 @@ export default function FacturacionJuntaDashboard() {
     </>}</div>
 
     <Panel kicker="F1 · CRECIMIENTO" title={`Venta ${year} vs. ${compareYear} por mes`} description={`Venta neta de cada mes. Debajo, la variación frente a ${compareYear}: verde si crece, rojo si cae.`}>
+      {monthRows.length > 0 && <AverageCards caption={averageCaption(monthRows.length)} items={[{ label: String(year), value: averageOf(monthRows, "sales"), format: formatCompactCurrency, color: currentFill }, { label: String(compareYear), value: averageOf(monthRows, "previousSales"), format: formatCompactCurrency, color: compareFill }]} />}
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !monthRows.length ? <Empty text="No hay meses para los filtros seleccionados." /> : <>
         <ChartFrame label="Venta por mes frente al año anterior" minWidth={width(monthRows.length, 72)}>
           <ComposedChart data={trendMonthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
@@ -441,10 +449,12 @@ export default function FacturacionJuntaDashboard() {
     </Panel>
 
     <Panel kicker="F2 · PRESUPUESTO" title={`Venta vs. presupuesto ${year ?? ""}`} description={`Venta y presupuesto de cada mes, con su valor encima de cada barra. Debajo, el cumplimiento: verde si llega al 100 %, rojo si no. El presupuesto de cada mes va completo, también el del mes en curso.`}>
-      {data?.budgetLoaded && monthlyCompliance.count > 0 && <div className="junta-ticket-cards">
-        <MetricCard label="Cumplimiento promedio mensual" value={formatPercent(monthlyCompliance.average)} detail={`Promedio simple del cumplimiento de ${monthlyCompliance.count} ${monthlyCompliance.count === 1 ? "mes" : "meses"}${monthlyCompliance.includesCurrent ? ", con el mes en curso sin cerrar" : ""}`} icon={Target} />
-        <MetricCard label={`Cumplimiento acumulado ${year ?? ""}`} value={data.summary.compliance === null ? "—" : formatPercent(data.summary.compliance)} detail={`${formatCompactCurrency(data.summary.sales)} vendidos de ${formatCompactCurrency(data.summary.budget ?? 0)} presupuestados`} icon={TrendingUp} />
+      {data?.budgetLoaded && monthlyCompliance.year.count > 0 && <div className="junta-ticket-cards junta-compliance-cards">
+        <MetricCard label="Cumplimiento promedio mensual" value={formatPercent(monthlyCompliance.year.average ?? 0)} detail={complianceDetail(monthlyCompliance.year)} icon={Target} />
+        <MetricCard label={`Promedio semestre 1 ${year ?? ""}`} value={monthlyCompliance.first.average === null ? "—" : formatPercent(monthlyCompliance.first.average)} detail={complianceDetail(monthlyCompliance.first, "enero a junio")} icon={TrendingUp} />
+        <MetricCard label={`Promedio semestre 2 ${year ?? ""}`} value={monthlyCompliance.second.average === null ? "—" : formatPercent(monthlyCompliance.second.average)} detail={complianceDetail(monthlyCompliance.second, "julio a diciembre")} icon={TrendingUp} />
       </div>}
+      {data?.budgetLoaded && monthRows.length > 0 && <AverageCards caption={averageCaption(monthRows.length)} items={[{ label: "Venta", value: averageOf(monthRows, "sales"), format: formatCompactCurrency, color: currentFill }, { label: "Presupuesto", value: averageOf(monthRows, "budget"), format: formatCompactCurrency, color: compareFill }]} />}
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !data?.budgetLoaded ? <Empty text="El presupuesto aún no está cargado en SQL Server (tabla Presupuesto_canal_propio)." /> : <>
         <ChartFrame label="Venta frente a presupuesto por mes" minWidth={width(monthRows.length, 72)}>
           <ComposedChart data={trendMonthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
@@ -465,6 +475,7 @@ export default function FacturacionJuntaDashboard() {
 
     <Panel kicker="TICKET PROMEDIO" title={`Ticket promedio por mes, ${year ?? ""} vs. ${compareYear}`} description="Venta neta del mes dividida entre los clientes distintos facturados ese mes. Un cliente que solo tiene notas crédito no cuenta.">
       {data && data.summary.bySubgroup.length > 0 && <div className="junta-ticket-cards">{data.summary.bySubgroup.map((item) => <MetricCard key={item.subgroup} label={`Ticket ${item.subgroup === "Firplak Home" ? "salas" : "e-commerce"} ${year}`} value={item.ticket === null ? "—" : formatCompactCurrency(item.ticket)} detail={item.previousTicket === null ? `Sin base en ${compareYear}` : `${formatCompactCurrency(item.previousTicket)} en ${compareYear} al mismo corte · ${signedPercent(item.ticket === null ? null : (item.ticket - item.previousTicket) / Math.abs(item.previousTicket))}`} icon={item.subgroup === "Firplak Home" ? Store : ShoppingCart} />)}</div>}
+      {monthRows.length > 0 && <AverageCards caption={averageCaption(monthRows.length)} items={[{ label: String(year), value: averageOf(monthRows, "ticket"), format: formatCompactCurrency, color: currentFill }, { label: String(compareYear), value: averageOf(monthRows, "previousTicket"), format: formatCompactCurrency, color: compareFill }]} />}
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !monthRows.length ? <Empty text="No hay meses para los filtros seleccionados." /> : <ChartFrame label="Ticket promedio por mes frente al año anterior" minWidth={width(monthRows.length, 72)}>
         <ComposedChart data={trendMonthRows} margin={chartMargin} barCategoryGap="24%" barGap={2}>
           <CartesianGrid vertical={false} stroke={chartColors.grid} />
@@ -481,21 +492,23 @@ export default function FacturacionJuntaDashboard() {
     </Panel>
 
     <div className="junta-two-column">{advisorGroups.length ? advisorGroups.map((group) => <Panel key={group.subgroup} kicker="F4 · ASESORES" title={`Ranking de ${group.subgroup === "Firplak Home" ? "salas" : "e-commerce"} ${year}`} description="Venta neta de cada asesor y su participación en el periodo.">
+      {data && group.items.length > 0 && <AverageCards caption="Promedios del periodo" items={[{ label: `Por mes · ${data.months.length} ${data.months.length === 1 ? "mes" : "meses"}`, value: group.items.reduce((sum, item) => sum + item.value, 0) / Math.max(1, data.months.length), format: formatCompactCurrency }, { label: `Por asesor · ${group.items.length}`, value: group.items.reduce((sum, item) => sum + item.value, 0) / group.items.length, format: formatCompactCurrency }]} />}
       <div className="junta-scroll-list"><ShareList items={group.items} emptyText="Sin ventas en el periodo." shareLabel="de la venta" /></div>
     </Panel>) : !loading && <Panel kicker="F4 · ASESORES" title="Ranking de asesores" description="Venta neta de cada asesor en el periodo."><Empty text="No hay ventas para los filtros seleccionados." /></Panel>}</div>
 
-    <Panel kicker="F4 · PICOS POR ASESOR" title={`Venta por asesor y mes ${year ?? ""}`} description="Venta neta de cada asesor mes a mes, para ver si viene subiendo o bajando. Elige el canal y prende o apaga cada asesor con su botón (hasta 6 a la vez); al abrir, los 3 que más venden.">
+    <Panel kicker="F4 · PICOS POR ASESOR" title={`Venta por asesor y mes ${year ?? ""}`} description="Venta neta de cada asesor mes a mes, para ver si viene subiendo o bajando. Elige el canal y prende o apaga cada asesor con su botón (hasta 6 a la vez). Sin asesores prendidos se ve la venta de todos los asesores del canal en una sola línea.">
       <div className="junta-tab-row">
         {appliedFilters.subgrupo === "todos" && <ScopeTabs label="Canal de los picos por asesor" value={peakScope} onChange={(value) => { setPeakScope(value); setPeakAdvisors([]); }} />}
       </div>
-      {peakOptions.length > 0 && <div className="junta-chip-list" role="group" aria-label="Asesores de la gráfica">{peakOptions.map((option) => {
+      {peakOptions.length > 0 && <div className="junta-chip-list" role="group" aria-label="Asesores de la gráfica"><button type="button" className={`junta-chip ${peakAll ? "active" : ""}`} aria-pressed={peakAll} onClick={() => setPeakAdvisors([])}>{peakAll && <i style={{ background: chartCategoricalColors[0] }} />}{allAdvisorsLabel}</button>{peakOptions.map((option) => {
         const slot = peakSlots.indexOf(option.value);
         const active = slot >= 0;
         const full = !active && !peakSlots.includes("");
         return <button key={option.value} type="button" className={`junta-chip ${active ? "active" : ""}`} aria-pressed={active} disabled={full} title={full ? "Ya hay 6 asesores en la gráfica: apaga uno para prender otro." : undefined} onClick={() => togglePeakAdvisor(option.value)}>{active && <i style={{ background: chartCategoricalColors[slot] }} />}{option.label}</button>;
       })}</div>}
+      {peakReady && peakRows.length > 0 && <AverageCards caption={averageCaption(peakRows.length)} items={peakChosen.map((name, index) => ({ label: name, value: averageOf(peakRows, name), format: formatCompactCurrency, color: peakColors[index] }))} />}
       {peakError && <div className="billing-alert"><Database size={16} /><span>{peakError}</span></div>}
-      {(loading && !data) || (peakLoading && !peakReady) ? <div className="junta-chart-skeleton billing-skeleton" /> : !peakChosen.length ? <Empty text="No hay asesores con venta para los filtros seleccionados." /> : <TrendChart label="Venta por asesor y mes" rows={peakRows} series={peakChosen} minWidth={width(peakRows.length, 72)} colors={peakColors} dashes={solidLines} trend={false} />}
+      {(loading && !data) || (peakLoading && !peakReady) ? <div className="junta-chart-skeleton billing-skeleton" /> : !peakOptions.length ? <Empty text="No hay asesores con venta para los filtros seleccionados." /> : <TrendChart label="Venta por asesor y mes" rows={peakRows} series={peakChosen} minWidth={width(peakRows.length, 72)} colors={peakColors} dashes={solidLines} trend={false} />}
     </Panel>
 
     <Panel kicker="F5 · CATEGORÍAS" title={`Venta por categoría y mes, ${year ?? ""} vs. ${compareYear}`} description="Una gráfica por categoría, de mayor a menor venta, cada una con su propia escala. Elige aquí cuáles ver (al elegir, cada gráfica muestra sus valores); las que se consultan salen del filtro de categorías.">
@@ -503,6 +516,7 @@ export default function FacturacionJuntaDashboard() {
       <div className="junta-legend" aria-hidden="true"><span><i style={{ background: compareFill }} />{compareYear}</span><span><i style={{ background: currentFill }} />{year}</span><span><i className="junta-legend-trend" />Tendencia {year}</span></div>
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !categoryPanels.length ? <Empty text="No hay ventas de las categorías elegidas." /> : <div className={`junta-multiples ${categoryPanels.length <= 2 ? "junta-multiples-wide" : ""}`}>{categoryPanels.map((panel) => <figure key={panel.category} className="junta-multiple">
         <figcaption><strong>{panel.category}</strong><span>{formatCompactCurrency(panel.sales)} · {signedPercent(panel.variation)} vs. {compareYear}</span></figcaption>
+        <AverageCards caption={averageCaption(panel.rows.length)} items={[{ label: String(year), value: averageOf(panel.rows, "sales"), format: formatCompactCurrency, color: currentFill }, { label: String(compareYear), value: averageOf(panel.rows, "previousSales"), format: formatCompactCurrency, color: compareFill }]} />
         <div className="junta-multiple-chart" role="img" aria-label={`Venta de ${panel.category} por mes`}><ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={addTrends(panel.rows, ["sales"])} margin={{ top: 22, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%" barGap={2}>
             <CartesianGrid vertical={false} stroke={chartColors.grid} />
@@ -521,14 +535,15 @@ export default function FacturacionJuntaDashboard() {
     <Panel kicker="F6 · HIDROMASAJES" title="Indoor y outdoor por mes" description="Tendencia de las dos categorías de hidromasajes en pesos y en unidades vendidas, del canal completo, solo salas o solo e-commerce.">
       <ScopeTabs label="Subgrupo de F6" value={zoomScope} onChange={setZoomScope} />
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !zoomCategories.length ? <Empty text="Incluye Indoor y Outdoor en el filtro de categorías para ver esta gráfica." /> : <div className="junta-f6">
-        <div><h3 className="junta-subtitle">En pesos</h3><TrendChart label="Venta de indoor y outdoor por mes en pesos" rows={zoomRows} series={zoomCategories} minWidth={0} colors={chartCategoricalColors} dashes={solidLines} /></div>
-        <div><h3 className="junta-subtitle">En unidades</h3><TrendChart label="Unidades de indoor y outdoor por mes" rows={zoomUnitRows} series={zoomCategories} minWidth={0} units colors={chartCategoricalColors} dashes={solidLines} /></div>
+        <div><h3 className="junta-subtitle">En pesos</h3><AverageCards caption={averageCaption(zoomRows.length)} items={zoomCategories.map((name, index) => ({ label: name, value: averageOf(zoomRows, name), format: formatCompactCurrency, color: chartCategoricalColors[index] }))} /><TrendChart label="Venta de indoor y outdoor por mes en pesos" rows={zoomRows} series={zoomCategories} minWidth={0} colors={chartCategoricalColors} dashes={solidLines} /></div>
+        <div><h3 className="junta-subtitle">En unidades</h3><AverageCards caption={averageCaption(zoomUnitRows.length)} items={zoomCategories.map((name, index) => ({ label: name, value: averageOf(zoomUnitRows, name), format: formatAverageCount, color: chartCategoricalColors[index] }))} /><TrendChart label="Unidades de indoor y outdoor por mes" rows={zoomUnitRows} series={zoomCategories} minWidth={0} units colors={chartCategoricalColors} dashes={solidLines} /></div>
       </div>}
     </Panel>
 
     <Panel kicker="F7 · CATEGORÍAS POR SALA" title={`Venta por categoría ${year ?? ""}`} description="Todas las categorías, de mayor a menor venta en el periodo, para el canal completo, cada sala o el e-commerce. La tabla abre la venta por mes con el total de cada categoría y de cada mes.">
       {f7Tabs.length > 0 && <div className="billing-tabs junta-room-tabs" role="tablist" aria-label="Sala">{f7Tabs.map((name) => <button key={name} type="button" role="tab" aria-selected={activeRoom === name} className={activeRoom === name ? "active" : ""} onClick={() => setRoom(name)}>{roomLabel(name)}</button>)}</div>}
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !roomCategoryTable.length ? <Empty text="No hay ventas por categoría para los filtros seleccionados." /> : <>
+        <AverageCards caption="Promedios del periodo" items={[{ label: `Por mes · ${roomMonthTotals.length} ${roomMonthTotals.length === 1 ? "mes" : "meses"}`, value: roomMonthTotals.length ? roomGrandTotal / roomMonthTotals.length : null, format: formatCompactCurrency }, { label: `Por categoría · ${roomCategoryTable.length}`, value: roomGrandTotal / roomCategoryTable.length, format: formatCompactCurrency }]} />
         <div className="junta-chart-scroll"><div className="junta-chart" style={{ height: Math.max(220, roomCategoryTable.length * 34 + 24) }} role="img" aria-label={`Venta por categoría en ${roomLabel(activeRoom ?? "")}`}><ResponsiveContainer width="100%" height="100%">
           <BarChart data={roomCategoryTable} layout="vertical" margin={{ top: 4, right: 88, left: 0, bottom: 4 }} barCategoryGap="22%">
             <CartesianGrid horizontal={false} stroke={chartColors.grid} />
@@ -547,10 +562,11 @@ export default function FacturacionJuntaDashboard() {
 
     {showRooms && <Panel kicker="F8 · SALAS" title={`Venta total por sala y mes ${year ?? ""}`} description="Todas las categorías. La tabla repite las cifras con el total de cada sala y de cada mes.">
       {loading && !data ? <div className="junta-chart-skeleton billing-skeleton" /> : !roomNames.length ? <Empty text="No hay ventas de salas para los filtros seleccionados." /> : <>
+        <AverageCards caption={averageCaption(roomTotals.length)} items={[...roomNames.map((name) => ({ label: name, value: averageOf(roomTotals, name), format: formatCompactCurrency, color: chartRoomColors[roomOrder.indexOf(name)] ?? chartRoomColors[3] })), { label: "Total salas", value: roomTotals.length ? roomTotals.reduce((sum, row) => sum + monthTotal(row), 0) / roomTotals.length : null, format: formatCompactCurrency }]} />
         <TrendChart label="Venta total por sala y mes" rows={roomTotals} series={roomNames} minWidth={width(roomTotals.length, 64)} colors={roomNames.map((name) => chartRoomColors[roomOrder.indexOf(name)] ?? chartRoomColors[3])} dashes={roomNames.map(() => "")} />
         <p className="junta-table-note">Cifras en millones de pesos.</p>
         <div className="billing-table-scroll junta-room-table junta-compact-table"><table className="billing-data-table"><thead><tr><th>Sala</th>{roomTotals.map((row) => <th key={String(row.month)} className="align-right">{String(row.mes)}</th>)}<th className="align-right">Total</th></tr></thead><tbody>
-          {roomNames.map((name) => <tr key={name}><td>{name}</td>{roomTotals.map((row) => <td key={String(row.month)} className="align-right number-cell">{millions(Number(row[name]) || 0)}</td>)}<td className="align-right number-cell"><strong>{millions(roomTotal(name))}</strong></td></tr>)}
+          {[...roomNames].sort((a, b) => roomTotal(b) - roomTotal(a)).map((name) => <tr key={name}><td>{name}</td>{roomTotals.map((row) => <td key={String(row.month)} className="align-right number-cell">{millions(Number(row[name]) || 0)}</td>)}<td className="align-right number-cell"><strong>{millions(roomTotal(name))}</strong></td></tr>)}
         </tbody><tfoot><tr><th scope="row">Total</th>{roomTotals.map((row) => <td key={String(row.month)} className="align-right number-cell"><strong>{millions(monthTotal(row))}</strong></td>)}<td className="align-right number-cell"><strong>{millions(roomNames.reduce((sum, name) => sum + roomTotal(name), 0))}</strong></td></tr></tfoot></table></div>
       </>}
     </Panel>}
@@ -560,4 +576,9 @@ export default function FacturacionJuntaDashboard() {
       <span><button className="billing-secondary-button small" type="button" onClick={() => void loadData(appliedFilters)} disabled={loading}><RefreshCw size={15} className={loading ? "billing-spin" : ""} /> Actualizar</button></span>
     </footer>
   </DashboardShell>;
+}
+
+function complianceDetail(item: { count: number; includesCurrent: boolean }, range?: string) {
+  if (item.count === 0) return `Sin meses con presupuesto${range ? ` de ${range}` : ""} en el periodo`;
+  return `Promedio simple de ${item.count} ${item.count === 1 ? "mes" : "meses"}${range ? ` de ${range}` : ""}${item.includesCurrent ? ", con el mes en curso sin cerrar" : ""}`;
 }

@@ -119,6 +119,10 @@
 @media (min-width: 768px) {
   .junta-ticket-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* F2: cumplimiento promedio del año y de cada semestre, tres tarjetas en pantallas anchas. */
+@media (min-width: 1024px) {
+  .junta-compliance-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 /* Tablas de F7 y F8 (2026-12-22): en millones y compactas, para verlas completas sin desplazarse en pantallas anchas. */
 .junta-table-note { color: var(--color-text-muted); font-size: .75rem; margin: var(--space-4) 0 0; }
@@ -140,3 +144,14 @@
 .junta-chip:disabled { cursor: not-allowed; opacity: .5; }
 .junta-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .junta-chip i { border-radius: 50%; display: inline-block; height: 10px; width: 10px; }
+
+/* Tarjetas pequeñas de promedio de cada gráfica (2026-12-22). */
+.junta-avg { margin: var(--space-2) 0 var(--space-3); }
+.junta-avg-caption { color: var(--color-text-muted); display: block; font-size: .6875rem; font-weight: 600; letter-spacing: .06em; margin-bottom: var(--space-2); text-transform: uppercase; }
+.junta-avg-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.junta-avg-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 132px; padding: 6px 12px; }
+.junta-avg-label { align-items: center; color: var(--color-text-muted); display: inline-flex; font-size: .75rem; gap: 6px; }
+.junta-avg-label i { border-radius: 50%; display: inline-block; flex: none; height: 8px; width: 8px; }
+.junta-avg-card strong { color: var(--color-text); font-size: .9375rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.junta-multiple .junta-avg { margin: var(--space-1) 0 var(--space-2); }
+.junta-multiple .junta-avg-card { min-width: 0; padding: 4px 10px; }
