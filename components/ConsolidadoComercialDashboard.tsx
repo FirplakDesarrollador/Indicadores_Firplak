@@ -174,7 +174,9 @@ function readStoredFilters(): StoredState | null {
   }
 }
 const breakdownPreviewCount = 10;
-const yearOptions = Array.from({ length: 3 }, (_, index) => currentDate.getFullYear() - index);
+// Año siguiente, el actual y los dos anteriores: el siguiente sirve para ofertas, OV y tránsito con fechas futuras
+// y para facturar desde enero sin esperar un cambio en el portal (pedido de la solicitante, 2026-12-23).
+const yearOptions = Array.from({ length: 4 }, (_, index) => currentDate.getFullYear() + 1 - index);
 const months = Array.from({ length: 12 }, (_, index) => index + 1);
 
 const stageInfo: Record<CommercialStage, { label: string; short: string; icon: LucideIcon }> = {

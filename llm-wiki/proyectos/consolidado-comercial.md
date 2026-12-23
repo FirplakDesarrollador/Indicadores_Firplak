@@ -56,6 +56,7 @@ Desglose por asesor, canal, subgrupo, tienda física / ecommerce, centro de cost
 | 19 | **Las OV no autorizadas** (`Confirmed = N`) **no cuentan** en la vista acordada. | 2026-11-28 | Solicitante |
 | 20 | **El filtro de periodo no aplica a las ofertas:** con “Filtrar por el periodo” encendido, A muestra todas las ofertas abiertas que pasan los demás filtros; OV y tránsito siguen filtrados por su fecha. Reemplaza el filtro de A por fecha de cierre (`U_FechaCierre`) del 2026-11-24. | 2026-12-14 | Desarrollador |
 | 21 | **Elegir qué suma en todas las etapas y detalle de facturación:** la selección de documentos de las ofertas (2026-11-30) se extiende a OV, tránsito y facturación; cada tarjeta elige *Todo*, *Elegidos (N)* o *Nada*, por sesión como los filtros. El detalle suma la pestaña **Facturación** (una fila por factura o nota crédito del periodo, de `Informe_ventas`) y un **orden por fecha del documento** (creación en A–C, contabilización en D), de más reciente a más antigua o al revés; por defecto, más recientes primero. | 2026-12-17 | Solicitante |
+| 22 | **El filtro Periodo incluye el año siguiente:** la lista va del año siguiente a dos años atrás (en 2026: 2027, 2026, 2025 y 2024), para ver ofertas, OV y tránsito con fechas futuras y facturar desde enero sin cambiar el portal. La API ya aceptaba cualquier año. Cambio en `yearOptions` de [`components/ConsolidadoComercialDashboard.tsx`](../../components/ConsolidadoComercialDashboard.tsx). | 2026-12-23 | Solicitante |
 
 ## Inventario de insumos (sección 14 de la guía)
 
