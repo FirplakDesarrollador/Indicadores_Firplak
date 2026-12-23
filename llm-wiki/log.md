@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-23] feat | Consolidado comercial: el filtro Periodo incluye el año siguiente
+
+- Decisión 22 en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md). Solo portal; `tsc` y eslint limpios.
+
 ## [2026-12-22] feat | Informe de junta: picos con todos los asesores, tarjetas de promedio y tablas de mayor a menor
 
 - Decisiones D25, D26 y D27 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal; `tsc` y eslint limpios.
