@@ -1,5 +1,54 @@
 # Registro de mantenimiento
 
+## [2026-12-29] feat | Indicadores de Manufactura: módulo Supervisores y fin del esquema transitorio
+
+- Informe reservado `manufactura-supervisores` con proxies `/api/manufactura/supervisores/sb` (16 tablas, las `sup_*` solo aquí), `/th` (columnas fijas) y `/ns-plantas` (la ruta del informe `ns-plantas` bajo este permiso). Sin cerrar mes, configurar ni editar; la calidad IFI depende de SharePoint y queda pendiente. Página [proyectos/manufactura/supervisores.md](proyectos/manufactura/supervisores.md).
+- Con los 8 módulos listos se quitaron el informe `tablero-manufactura`, los proxies comunes `/api/manufactura/sb` y `/th` y `lib/manufactura/tablas.ts`. Ya no hay ruta de lectura sin el permiso de un módulo.
+- Prueba: Supervisores con 566 valores, nivel de servicio de 5 meses por la Reporting API y un solo aviso (calidad pendiente). Se repitieron las pruebas de los 8 módulos sin los proxies comunes: todos responden igual. `tsc`, lint y build en verde.
+- Página del proyecto reescrita como índice de los módulos: [proyectos/indicadores-manufactura.md](proyectos/indicadores-manufactura.md).
+
+## [2026-12-29] feat | Indicadores de Manufactura: módulo Variación
+
+- Informe `manufactura-variacion` con su proxy `/api/manufactura/variacion/sb` (`variacion_mensual`, `variacion_detalle` y `prod_dia_planta`). Lee lo que la app ya trajo de SAP; sin "Traer de SAP" ni edición. Página [proyectos/manufactura/variacion.md](proyectos/manufactura/variacion.md).
+- Hallazgo: la última consulta a SAP guardada por la app es del 15-dic, así que diciembre está incompleto hasta que se vuelva a traer.
+- Prueba: 625 filas mensuales, 833 artículos y producción por el proxy del módulo; escritura rechazada (405); otra tabla rechazada (403). `tsc`, lint y build en verde.
+
+## [2026-12-29] feat | Indicadores de Manufactura: módulo RMOLD
+
+- Informe `manufactura-rmold` con su proxy `/api/manufactura/rmold/sb`, que solo lee las 3 tablas `rmold_*`. `RmoldDashboard` y `rmold.ts` pasan a las carpetas del módulo; no cambiaron en la app entre `a42d8b6` y `7fc1aec`. Página [proyectos/manufactura/rmold.md](proyectos/manufactura/rmold.md).
+- Prueba: 516 cierres, 466 paros y 8 metas por el proxy del módulo; upsert rechazado (405); otra tabla rechazada (403). `tsc`, lint y build en verde (el primer build falló en `next/font` por la red y pasó al repetirlo).
+
+## [2026-12-29] feat | Indicadores de Manufactura: módulo Sistema de Producción
+
+- Informe `manufactura-sistema-produccion` con sus proxies `/api/manufactura/sistema-produccion/sb` (19 tablas) y `/th` (empleados, vacaciones e HILU con columnas fijas). Página [proyectos/manufactura/sistema-produccion.md](proyectos/manufactura/sistema-produccion.md).
+- Copiado de nuevo desde la app al día (`7fc1aec`): buscador de persona, filtro de roles, pantalla completa y semana ISO 53 en diciembre. Trabajo y Entrenamiento Estandarizado no cambiaron y siguen sin guardar la foto semanal.
+- Prueba: lecturas, TE (128), EE (90) y supervisores (56) por los proxies del módulo, todo GET; rechazos 403 y 405. Siguen sin permiso `seguimiento_bitacora` y `plantas` (GRANT pendiente). `tsc`, lint y build en verde.
+
+## [2026-12-29] feat | Indicadores de Manufactura: módulo Calidad
+
+- Regla del desarrollador: solo se pasa lo que no necesita SharePoint. Informe `manufactura-calidad` con Calidad IFI de MS y RMOLD, Saldos y Destrucciones y Plan de Vigilancia; Calidad FV e IFI general quedan pendientes. Página [proyectos/manufactura/calidad.md](proyectos/manufactura/calidad.md).
+- Proxies del módulo: `/api/manufactura/calidad/sb` (26 tablas) y `/api/manufactura/calidad/th` (solo nombre y planta de `empleados`). La elección del proxy por página pasa a `lib/manufactura/proxyPorModulo.ts`, para Manufactura y Talento Humano.
+- Hallazgo: FV se registra a diario en Power Apps, que escribe en la lista de SharePoint. La tabla nueva de la app `fv_reporte_defectos` tiene solo 12 registros (3-dic y 17-dic), y los indicadores de la app siguen leyendo SharePoint.
+- Prueba: MS 118 407 piezas en 2026, RMOLD 5 521, 966 eventos de saldos, 2 143 registros de vigilancia y 335 empleados, todo por los proxies del módulo; rechazos 403 y 405 donde corresponde. `tsc`, lint y build en verde.
+
+## [2026-12-29] feat | Indicadores de Manufactura: módulo Paros
+
+- Informe `manufactura-paros` con su proxy `/api/manufactura/paros/sb`, que solo lee `prod_paros`. `TablaParos`, `clasificarParo` y `listasParos` pasan a las carpetas del módulo; no cambiaron en la app entre `a42d8b6` y `7fc1aec`. Página [proyectos/manufactura/paros.md](proyectos/manufactura/paros.md).
+- Hallazgo: en la app, Paros es ahora la subpestaña "Editar Tablas" y solo la ven 5 editores (`lib/productividad/permisos.ts`, 28-dic). En el portal es solo consulta; quién la ve lo decide el permiso.
+- Prueba: 1 016 paros de diciembre y 15 658 en total por el proxy del módulo; POST y PATCH rechazados (405); otra tabla rechazada (403). `tsc`, lint y build en verde.
+
+## [2026-12-29] feat | Indicadores de Manufactura: módulo Productividad
+
+- La app de Manufactura se actualizó a `origin/main` (`7fc1aec`, 71 commits). Productividad se copió de nuevo desde ahí, con filtros cruzados, "Seleccionar todo", pantalla completa, Top de paros y lunes a sábado por defecto. Se actualizaron también las copias compartidas `calculo.ts` y `FiltroPbi.tsx`.
+- Informe `manufactura-productividad` con su proxy `/api/manufactura/productividad/sb`, que solo lee las 4 tablas `prod_*`. `lib/manufactura/client.ts` elige el proxy según la página abierta. Página [proyectos/manufactura/productividad.md](proyectos/manufactura/productividad.md).
+- Prueba: 4 692 días y 14 195 paros por el proxy del módulo; escritura rechazada (405); otra tabla rechazada (403). `tsc`, lint y build en verde.
+
+## [2026-12-23] refactor | Indicadores de Manufactura: un informe por módulo, empieza Tiempo Real
+
+- Pedido del desarrollador: cada pestaña de la app pasa como informe propio del portal, de a una y con su confirmación antes de la siguiente. Área nueva `manufactura` ("Indicadores de manufactura") en `lib/reports.ts`; `tablero-manufactura` queda ahí mientras falten módulos.
+- Tiempo Real es el primer módulo: informe `manufactura-tiempo-real`, API movida a `/api/manufactura/tiempo-real/hora-a-hora` y carpetas propias. Página [proyectos/manufactura/tiempo-real.md](proyectos/manufactura/tiempo-real.md). El menú de manufactura muestra solo los módulos permitidos.
+- Prueba en la ruta nueva: 200 en 0,3 a 0,5 s, mismos números que antes. `tsc` y lint en verde.
+
 ## [2026-12-17] feat | Indicadores de Manufactura: Calidad (partes de Supabase)
 
 - `/manufactura/calidad` con Calidad IFI de MS y RMOLD, Saldos y Destrucciones y Plan de Vigilancia, en solo lectura y probados con datos ([proyectos/indicadores-manufactura.md](proyectos/indicadores-manufactura.md#calidad)).

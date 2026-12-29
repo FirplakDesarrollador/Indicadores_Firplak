@@ -1,7 +1,8 @@
 import ManufacturaShell from "@/components/manufactura/ManufacturaShell";
-import RmoldDashboard from "@/components/manufactura/app/indicadores/RmoldDashboard";
+import RmoldDashboard from "@/components/manufactura/rmold/RmoldDashboard";
 
-// Pestaña "RMOLD" del Tablero de Control de la app de Manufactura (solo lectura: sin "Registrar cierre").
+// Módulo RMOLD (informe manufactura-rmold): copia de la pestaña "RMOLD" del Tablero de Control de la app de Manufactura.
+// Solo lectura: sin "Registrar cierre". Ver llm-wiki/proyectos/manufactura/rmold.md.
 export default function RmoldPage() {
   return <ManufacturaShell activeHref="/manufactura/rmold" title="RMOLD">
     <RmoldDashboard />

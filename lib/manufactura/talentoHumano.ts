@@ -8,10 +8,4 @@ export function talentoHumanoConfig() {
   return { url, key };
 }
 
-// Tablas y columnas que leen las pestañas traspasadas. Son datos de personas: el proxy no deja pedir otras.
-export const columnasTalentoHumano: Readonly<Record<string, readonly string[]>> = {
-  // Sistema de Producción (CumplimientoSPDashboard, ausenciasSP, entrenamientoEstandarizado, trabajoEstandarizado)
-  empleados: ["id", "nombreCompleto", "correo_electronico", "cargo", "planta", "jefe", "nivelCargo", "activo"],
-  query_vacaciones: ["Cedula", "FechaInicial", "FechaFinal", "Aprobacion_Jefe"],
-  query_hilu: ["cedula", "fh_cargo", "fh_completado", "fi_completado", "fl_completado", "fu_completado"],
-};
+// Las tablas y columnas que puede leer cada módulo están en lib/manufactura/<módulo>/tablas.ts.

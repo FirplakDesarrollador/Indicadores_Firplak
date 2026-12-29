@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Boxes, Building2, CalendarRange, ChartColumnStacked, ClipboardList, Clock, Factory, FileCheck, FileMinus, Gauge, Hammer, Handshake, ListOrdered, OctagonPause, ShieldCheck, Warehouse, Table2, Target, TrendingUp, Truck, Wrench, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Boxes, Building2, CalendarRange, ChartColumnStacked, ClipboardList, Clock, Factory, FileCheck, FileMinus, Gauge, Hammer, Handshake, ListOrdered, OctagonPause, ShieldCheck, Table2, Target, TrendingUp, Truck, UsersRound, Warehouse, Wrench, type LucideIcon } from "lucide-react";
 
 export type DashboardNavItem = { href: string; label: string; icon: LucideIcon };
 export type DashboardNavGroup = { label: string; items: DashboardNavItem[] };
@@ -107,6 +107,7 @@ export const manufacturaNavigation: DashboardNavGroup[] = [
       { href: "/manufactura/sistema-produccion", label: "Sistema de Producción", icon: Building2 },
       { href: "/manufactura/rmold", label: "RMOLD", icon: Hammer },
       { href: "/manufactura/variacion", label: "Variación", icon: Activity },
+      { href: "/manufactura/supervisores", label: "Supervisores", icon: UsersRound },
     ],
   },
 ];

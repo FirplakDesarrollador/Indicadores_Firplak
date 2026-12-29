@@ -1,4 +1,4 @@
-// Copia de lib/productividad/calculo.ts de la app de Manufactura (commit a42d8b6). Ver llm-wiki/proyectos/indicadores-manufactura.md.
+// Copia de lib/productividad/calculo.ts de la app de Manufactura (commit 7fc1aec). Ver llm-wiki/proyectos/indicadores-manufactura.md.
 // Productividad de las plantas: mismas fórmulas del Excel "Nivel de productividad" (hojas BD_* y BD_FPK).
 // Porcentajes como fracción (0,956 = 95,6 %).
 
@@ -119,6 +119,25 @@ export function indicadoresFirplak(dias: DiaPlanta[], activas: Map<string, strin
         salida.push({ fecha, prod, phh, perdidas: perd, totalPerdidas: FAMILIAS.reduce((s, f) => s + perd[f], 0), pesos })
     }
     return salida
+}
+
+/** Procesos con los que BD_MS reparte las averías reales en la disponibilidad (hoja LISTAS, columna C). */
+const PROCESOS_DISPONIBILIDAD_MS = 6
+/**
+ * OEE de MS como en BD_MS: disponibilidad (averías reales ÷ 6 procesos × tiempo), rendimiento (piezas × TCp ÷ tiempo) y calidad (IFI del día).
+ * Sin calidad registrada no hay OEE: el Excel deja 0 y eso baja el promedio del mes.
+ */
+export function oeeMs(d: DiaPlanta) {
+    const t = d.tiempo_min
+    const c = d.detalle?.calidad
+    const calidad = c == null || c === '' || !isFinite(Number(c)) ? null : Number(c)
+    const disponibilidad = t ? Math.max(0, 1 - (Number(d.min_averia_real) || 0) / (PROCESOS_DISPONIBILIDAD_MS * t)) : null
+    // TCp con 2 decimales, igual que el Excel; antes de 2026 se usaba otro tiempo de ciclo, que viene guardado con el día
+    const tcpGuardado = d.fecha < '2026-01-01' ? Number(d.detalle?.tcp_min) || null : null
+    const tcp = tcpGuardado ?? (t && d.obj_piezas ? Math.round((t / d.obj_piezas) * 100) / 100 : null)
+    const rendimiento = t && tcp != null && d.real_piezas != null ? (d.real_piezas * tcp) / t : null
+    const oee = disponibilidad == null || rendimiento == null || calidad == null ? null : disponibilidad * rendimiento * calidad
+    return { disponibilidad, rendimiento, calidad, oee }
 }
 
 export const promedio = (v: (number | null | undefined)[]) => {

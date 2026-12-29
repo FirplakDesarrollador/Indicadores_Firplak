@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 // Proxy de solo lectura a un PostgREST de Supabase para los componentes copiados de la app de Manufactura.
-// Lo usan /api/manufactura/sb (Supabase de Manufactura) y /api/manufactura/th (Talento Humano).
+// Lo usan los proxies de cada módulo: /api/manufactura/<módulo>/sb (Supabase de Manufactura) y /th (Talento Humano).
 // Solo GET y HEAD sobre /rest/v1/<tabla> de la lista permitida: sin escrituras, sin RPC, sin auth ni storage.
 // Con `columnas`, además, el select solo puede pedir esas columnas (datos personales de Talento Humano).
 

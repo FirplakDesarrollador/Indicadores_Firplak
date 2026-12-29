@@ -1,117 +1,131 @@
 ---
 status: draft
-updated: 2026-12-17
+updated: 2026-12-29
 sources:
   - ../../app/manufactura/
   - ../../app/api/manufactura/
   - ../../components/manufactura/
   - ../../lib/manufactura/
   - ../../lib/reports.ts
+  - ../../lib/dashboard/navigation.ts
   - ../../postcss.config.mjs
-  - "App de Manufactura (repositorio FirplakDesarrollador/Manufactura, carpeta Desktop/Manufactura, commit a42d8b6): app/indicadores-productividad/page.tsx"
+  - "App de Manufactura (repositorio FirplakDesarrollador/Manufactura, carpeta Desktop/Manufactura, commits a42d8b6 y 7fc1aec): app/indicadores-productividad/page.tsx"
 ---
 
 # Indicadores de la app de Manufactura
 
-Traspaso al portal, una por una, de las pestañas del **Tablero de Control** de la app de Manufactura (`/indicadores-productividad` en la app). No es una migración de Power BI: no usa la skill `migrar-bi`. Pedido del desarrollador el 2026-12-17. Rama `proyecto/indicadores-manufactura`, creada desde `main`.
+Traspaso al portal de las pestañas del **Tablero de Control** de la app de Manufactura (`/indicadores-productividad` en la app). No es una migración de Power BI: no usa la skill `migrar-bi`. Pedido del desarrollador el 2026-12-17. Rama `proyecto/indicadores-manufactura`, creada desde `main`.
+
+**Un informe por módulo (pedido del 2026-12-23):** cada pestaña pasó como un informe propio del portal, con:
+- su permiso en `/admin/permisos`;
+- su tarjeta en el área "Indicadores de manufactura";
+- sus proxies;
+- sus carpetas;
+- su página en esta wiki.
+
+Se pasaron de a una, con la confirmación del desarrollador antes de cada siguiente. El 2026-12-29 quedaron los 8 módulos y se quitaron el informe transitorio `tablero-manufactura` y los proxies comunes.
+
+## Módulos
+
+| Módulo | Informe | Página de la wiki | Estado |
+|---|---|---|---|
+| Tiempo Real | `manufactura-tiempo-real` | [tiempo-real.md](manufactura/tiempo-real.md) | Listo; falta la revisión visual con sesión |
+| Productividad | `manufactura-productividad` | [productividad.md](manufactura/productividad.md) | Listo (copia de la app al 2026-12-29, `7fc1aec`); falta la revisión visual |
+| Paros | `manufactura-paros` | [paros.md](manufactura/paros.md) | Listo, solo consulta (en la app es "Editar Tablas"); falta la revisión visual |
+| Calidad | `manufactura-calidad` | [calidad.md](manufactura/calidad.md) | Listo sin Calidad FV ni IFI general (SharePoint, pendientes); falta la revisión visual |
+| Sistema de Producción | `manufactura-sistema-produccion` | [sistema-produccion.md](manufactura/sistema-produccion.md) | Listo (copia al 2026-12-29); faltan el GRANT de 3 tablas y la revisión visual |
+| RMOLD | `manufactura-rmold` | [rmold.md](manufactura/rmold.md) | Listo, sin "Registrar cierre"; falta la revisión visual |
+| Variación | `manufactura-variacion` | [variacion.md](manufactura/variacion.md) | Listo con lo que la app ya trajo de SAP (hasta el 15-dic); sin "Traer de SAP"; falta la revisión visual |
+| Supervisores | `manufactura-supervisores` | [supervisores.md](manufactura/supervisores.md) | Listo, reservado, sin la calidad IFI (SharePoint, pendiente); falta la revisión visual |
 
 ## Origen
 
-- Repositorio de la app: `FirplakDesarrollador/Manufactura`, carpeta `Desktop/Manufactura`. El 2026-12-17 la rama local `Milton` iba 127 commits detrás de `origin/main` y sin commits propios; se actualizó por avance rápido (`Milton` y `main` en `a42d8b6`, PR #195).
+- Repositorio de la app: `FirplakDesarrollador/Manufactura`, carpeta `Desktop/Manufactura`.
+  - 2026-12-17: la rama local `Milton` iba 127 commits detrás de `origin/main`, sin commits propios. Se actualizó por avance rápido a `a42d8b6` (PR #195).
+  - 2026-12-29: se actualizó de nuevo a `7fc1aec`, 71 commits después. Desde entonces, cada módulo se copió o se comparó contra esa versión.
 - Página de origen: `app/indicadores-productividad/page.tsx` de la app, 13 pestañas.
 
-## Inventario y estado
+## Inventario
 
-| # | Pestaña en la app | Componente de origen | Fuentes | Estado en el portal |
+| # | Pestaña en la app | Componente de origen | Fuentes | En el portal |
 |---|---|---|---|---|
-| 1 | Tiempo Real | `components/indicadores/HoraAHoraPlantasView.tsx` + `app/api/indicadores/hora-a-hora` | Supabase Manufactura (`trazabilidad_dia`, `query_trazabilidad_ms`, `query_trazabilidad_fv`) | Traspasada: [`/manufactura/tiempo-real`](../../app/manufactura/tiempo-real/page.tsx). Ruta probada con datos el 2026-12-17; falta la revisión visual con sesión |
-| 2 | Tablero de Control (tarjetas por planta) | La misma página + `app/api/indicadores/nivel-servicio`, `app/api/indicadores/calidad`, `lib/informe-turno/rmoldTablero.ts` | API del Semáforo, Supabase, SharePoint (Calidad FV), tablas `rmold_*` | Pendiente |
+| 1 | Tiempo Real | `components/indicadores/HoraAHoraPlantasView.tsx` + `app/api/indicadores/hora-a-hora` | Supabase Manufactura | [Módulo](manufactura/tiempo-real.md) |
+| 2 | Tablero de Control (tarjetas por planta) | La misma página + `app/api/indicadores/nivel-servicio`, `app/api/indicadores/calidad`, `lib/informe-turno/rmoldTablero.ts` | API del Semáforo, Supabase, SharePoint (Calidad FV), tablas `rmold_*`; además, valores fijos | Pendiente (Semáforo y SharePoint) |
 | 3 | Control de Piso | iframe de Power BI | Power BI | No se traspasa (D1) |
-| 4 | Nivel de Servicio | `components/indicadores/ns-plantas/` | Reporting API `/api/v1/ns-plantas` | No se traspasa: ya está en [`/ns-plantas`](../bi/ns-plantas.md) (D1) |
-| 5 | Productividad | `components/productividad/ProductividadView.tsx` | Supabase (`prod_*`) | Traspasada: [`/manufactura/productividad`](../../app/manufactura/productividad/page.tsx), sin la pestaña "Registrar día". Probada con datos |
-| 6 | Paros | `components/productividad/TablaParos.tsx` | Supabase (`prod_*`) | Traspasada: [`/manufactura/paros`](../../app/manufactura/paros/page.tsx), sin agregar, corregir, quitar, editar varios ni completar vacíos |
-| 7 | Calidad | `components/calidad/IndicadoresCalidadView.tsx` (26 archivos, ~9 600 líneas) | Supabase, SharePoint (Calidad FV) | Traspasada en parte: [`/manufactura/calidad`](../../app/manufactura/calidad/page.tsx) con MS, RMOLD, Saldos y Destrucciones y Plan de Vigilancia. IFI general y FV, pendientes de SharePoint. Probada con datos |
-| 8 | Sistema de Producción | `components/sistema-produccion/CumplimientoSPDashboard.tsx` | Supabase Manufactura y Supabase Talento Humano | Traspasada: [`/manufactura/sistema-produccion`](../../app/manufactura/sistema-produccion/page.tsx). Probada con datos; 3 tablas sin permiso (`pendiente`, ver abajo) |
+| 4 | Nivel de Servicio | `components/indicadores/ns-plantas/` | Reporting API `/api/v1/ns-plantas` | No se traspasa: ya está en `/ns-plantas` (D1) |
+| 5 | Productividad | `components/productividad/ProductividadView.tsx` | Supabase (`prod_*`) | [Módulo](manufactura/productividad.md) |
+| 6 | Paros ("Editar Tablas") | `components/productividad/TablaParos.tsx` | Supabase (`prod_paros`) | [Módulo](manufactura/paros.md) |
+| 7 | Calidad | `components/calidad/IndicadoresCalidadView.tsx` (26 archivos) | Supabase, SharePoint (Calidad FV) | [Módulo](manufactura/calidad.md); IFI general y FV pendientes |
+| 8 | Sistema de Producción | `components/sistema-produccion/CumplimientoSPDashboard.tsx` | Supabase Manufactura y Talento Humano | [Módulo](manufactura/sistema-produccion.md) |
 | 9 | Mantenimiento | — | — | No se traspasa: "En construcción" en la app (D1) |
-| 10 | RMOLD | `components/indicadores/RmoldDashboard.tsx` | Supabase (`rmold_*`) | Traspasada: [`/manufactura/rmold`](../../app/manufactura/rmold/page.tsx), sin "Registrar cierre". Probada con datos |
-| 11 | Variación | `components/indicadores/VariacionDashboard.tsx` | Supabase + **SAP Service Layer** | Pendiente; la parte de SAP va a la Reporting API (D2) |
-| 12 | Indicadores Supervisores | `components/indicadores/SupervisoresDashboard.tsx` | Supabase + Variación (SAP) + NS + Calidad IFI | Pendiente; reservada en la app (`puedeVerSupervisores`) |
+| 10 | RMOLD | `components/indicadores/RmoldDashboard.tsx` | Supabase (`rmold_*`) | [Módulo](manufactura/rmold.md) |
+| 11 | Variación | `components/indicadores/VariacionDashboard.tsx` | Supabase (lo traído de SAP Service Layer) | [Módulo](manufactura/variacion.md); SAP desde el portal pendiente (D2) |
+| 12 | Indicadores Supervisores | `components/indicadores/SupervisoresDashboard.tsx` | Supabase, Talento Humano, Reporting API (NS), Calidad IFI | [Módulo](manufactura/supervisores.md); calidad IFI pendiente |
 | 13 | Ausentismo | iframe de Power BI | Power BI | No se traspasa (D1) |
 
 ## Decisiones
 
 - **D1 (2026-12-17):** no se traspasan Control de Piso ni Ausentismo (iframes de Power BI), Nivel de Servicio (ya está en `/ns-plantas`) ni Mantenimiento (en construcción).
 - **D2 (2026-12-17):** lo que la app lee de Supabase se lee igual, desde el servidor del portal con la service role. Lo que la app consulta por SAP Service Layer se organiza en la Reporting API (por definir con el desarrollador).
-- **D3 (2026-12-17):** solo lectura. El portal no escribe en Manufactura; la captura y las correcciones (paros, variación, supervisores, saldos de calidad, cierre de RMOLD) siguen en la app. Las ediciones en memoria del Tablero, que no guardan nada, sí se pueden conservar.
+- **D3 (2026-12-17):** solo lectura. El portal no escribe en Manufactura. La captura y las correcciones (paros, variación, supervisores, saldos de calidad, cierre de RMOLD) siguen en la app.
 - **D4 (2026-12-17):** solo datos reales. Donde la app muestra valores fijos de ejemplo, el portal muestra "Sin dato".
+- **D5 (2026-12-23):** un informe por módulo, de a uno y con confirmación.
+- **D6 (2026-12-29):** solo se pasa lo que no necesita SharePoint; lo que lo necesita queda pendiente.
 
 ## Arquitectura en el portal
 
-- Informe `tablero-manufactura` (área Operaciones) en [`lib/reports.ts`](../../lib/reports.ts): páginas `/manufactura/*`, API `/api/manufactura/*`. Nadie lo ve hasta asignarlo en `/admin/permisos`. Menú lateral: `manufacturaNavigation` en [`lib/dashboard/navigation.ts`](../../lib/dashboard/navigation.ts). `/manufactura` abre por ahora Tiempo Real; cuando se traspase el Tablero, será la página por defecto, como en la app.
-- **Estilos:** los componentes se copian con sus clases de Tailwind. Tailwind v4 está instalado (dependencias de desarrollo y [`postcss.config.mjs`](../../postcss.config.mjs)), pero solo lo importa [`app/manufactura/manufactura.css`](../../app/manufactura/manufactura.css). Esa hoja se carga solo en `/manufactura` y genera únicamente las clases de `components/manufactura` y `app/manufactura`. No usa el preflight de Tailwind; `.mf-root` aplica un reinicio mínimo. Verificado en el build del 2026-12-17: las hojas del resto del portal no cambian.
-- **Datos de Supabase:** [`lib/manufactura/server.ts`](../../lib/manufactura/server.ts) es el cliente de servidor (service role) para las rutas copiadas. Para los componentes que en la app consultan desde el navegador, [`lib/manufactura/client.ts`](../../lib/manufactura/client.ts) apunta supabase-js al proxy [`/api/manufactura/sb`](../../app/api/manufactura/sb/[...path]/route.ts). El proxy acepta solo GET y HEAD sobre las tablas de [`lib/manufactura/tablas.ts`](../../lib/manufactura/tablas.ts); POST, PATCH, PUT y DELETE responden 405, y las rutas RPC, auth y storage responden 404.
-- **Variables nuevas** ([`.env.example`](../../.env.example)): `SUPABASE_MANUFACTURA_URL` y `SUPABASE_MANUFACTURA_SERVICE_ROLE_KEY`. `pendiente`: el desarrollador debe ponerlas en `.env.local` (el 2026-12-17 no estaban).
-- **ESLint:** en `components/manufactura/indicadores/**` y `lib/manufactura/app/**` no se exigen `no-explicit-any`, `no-unused-vars` ni `exhaustive-deps`, para que las copias sigan iguales al original ([`eslint.config.mjs`](../../eslint.config.mjs)).
+- **Informes:** cada módulo es un informe en [`lib/reports.ts`](../../lib/reports.ts), área `manufactura` ("Indicadores de manufactura"), con página `/manufactura/<módulo>` y API `/api/manufactura/<módulo>`. Nadie los ve hasta asignarlos en `/admin/permisos`. `/manufactura` no es un informe: redirige a Tiempo Real.
+- **Menú lateral:** `manufacturaNavigation` en [`lib/dashboard/navigation.ts`](../../lib/dashboard/navigation.ts). [`ManufacturaShell`](../../components/manufactura/ManufacturaShell.tsx) muestra solo los módulos que la persona puede abrir. Es presentación; quien bloquea es el middleware.
+- **Datos de Supabase:**
+  - Cada módulo que lee desde el navegador tiene su proxy de solo lectura `/api/manufactura/<módulo>/sb` y, si lee Talento Humano, `/api/manufactura/<módulo>/th`.
+  - Cada uno con su lista de tablas y columnas en `lib/manufactura/<módulo>/tablas.ts`.
+  - La lógica común está en [`lib/manufactura/proxy.ts`](../../lib/manufactura/proxy.ts): solo GET y HEAD sobre `/rest/v1/<tabla>` permitida; POST, PATCH, PUT y DELETE responden 405; RPC, auth y storage, 404.
+  - [`lib/manufactura/client.ts`](../../lib/manufactura/client.ts) y [`clientTalentoHumano.ts`](../../lib/manufactura/clientTalentoHumano.ts) son los clientes supabase-js de las copias. [`proxyPorModulo.ts`](../../lib/manufactura/proxyPorModulo.ts) los manda, en cada consulta, al proxy del módulo de la página abierta. Ya no hay proxy común.
+- **Lectura en el servidor:** Tiempo Real lee en su ruta con [`lib/manufactura/server.ts`](../../lib/manufactura/server.ts). El nivel de servicio de Supervisores reutiliza la ruta del informe `ns-plantas`.
+- **Carpetas:**
+  - Lo de cada módulo va en `app/manufactura/<módulo>`, `app/api/manufactura/<módulo>`, `components/manufactura/<módulo>` y `lib/manufactura/<módulo>`.
+  - Las copias que usan varios módulos están en `components/manufactura/app` (`FiltroPbi`) y `lib/manufactura/app`: productividad, variación, sistema de producción, `ficha-rcc`, festivos y `escalaColor`.
+- **Estilos:**
+  - Los componentes se copian con sus clases de Tailwind. Tailwind v4 está instalado (dependencias de desarrollo y [`postcss.config.mjs`](../../postcss.config.mjs)), pero solo lo importa [`app/manufactura/manufactura.css`](../../app/manufactura/manufactura.css).
+  - Esa hoja se carga solo en `/manufactura` y genera únicamente las clases de `components/manufactura` y `app/manufactura`.
+  - No usa el preflight de Tailwind; `.mf-root` aplica un reinicio mínimo. Verificado en el build del 2026-12-17: las hojas del resto del portal no cambian.
+- **Variables** ([`.env.example`](../../.env.example)): `SUPABASE_MANUFACTURA_URL` y `SUPABASE_MANUFACTURA_SERVICE_ROLE_KEY` (nuevas). Talento Humano usa `SUPABASE_PLANNER_*` y el nivel de servicio `REPORTING_API_*`, que el portal ya tenía.
+- **ESLint:** en las subcarpetas de `components/manufactura` y `lib/manufactura` (copias de la app) no se exigen `no-explicit-any`, `no-unused-vars` ni `exhaustive-deps`, para que las copias sigan iguales al original ([`eslint.config.mjs`](../../eslint.config.mjs)).
 
 ## Copia de archivos
 
-Los archivos de la app se copian con su misma ruta bajo [`components/manufactura/app/`](../../components/manufactura/app/) y [`lib/manufactura/app/`](../../lib/manufactura/app/), con una línea de cabecera que dice de dónde vienen. Los imports se reescriben: `@/lib/supabase` pasa a [`lib/manufactura/client.ts`](../../lib/manufactura/client.ts), `@/lib/supabase_talento_humano` pasa a [`lib/manufactura/clientTalentoHumano.ts`](../../lib/manufactura/clientTalentoHumano.ts), y `@/components/…` y `@/lib/…` pasan a las carpetas `app/`. Lo demás queda igual, salvo los cambios de solo lectura de cada pestaña. Las descargas a Excel usan `xlsx` (SheetJS 0.20.3 del CDN, el mismo origen que la app).
+- Cada archivo copiado lleva una línea de cabecera con su ruta en la app y el commit de origen. "Sin cambios hasta 7fc1aec" quiere decir que se comparó y no cambió.
+- Los imports se reescriben:
+  - `@/lib/supabase` pasa a `lib/manufactura/client.ts`;
+  - `@/lib/supabase_talento_humano` y `@/lib/mtto-autonomo/supabaseTH` pasan a `lib/manufactura/clientTalentoHumano.ts`;
+  - las demás rutas pasan a la carpeta del módulo o a la carpeta compartida.
+- Lo demás queda igual, salvo los cambios de solo lectura que cada página de módulo describe.
+- Las descargas a Excel usan `xlsx` (SheetJS 0.20.3 del CDN, el mismo origen que la app).
 
 ## Talento Humano
 
-Sistema de Producción lee `empleados`, `query_vacaciones` y `query_hilu` del Supabase de Talento Humano. Es el proyecto "TH y TI" (`jdtjtkncptwqdhlxmzds`), el mismo del Planner: se verificó el 2026-12-17 comparando solo el identificador de la URL pública de la app. Por eso usa las variables `SUPABASE_PLANNER_*` que el portal ya tiene, sin variables nuevas. El proxy [`/api/manufactura/th`](../../app/api/manufactura/th/[...path]/route.ts) solo deja leer las columnas que la app pide ([`lib/manufactura/talentoHumano.ts`](../../lib/manufactura/talentoHumano.ts)), porque son datos de personas: `select=*` sobre `empleados` responde 403. La lógica de los dos proxies está en [`lib/manufactura/proxy.ts`](../../lib/manufactura/proxy.ts).
+- **Proyecto:** el Supabase de Talento Humano que lee la app es el proyecto "TH y TI" (`jdtjtkncptwqdhlxmzds`), el mismo del Planner. Se verificó el 2026-12-17 comparando solo el identificador de la URL pública de la app ([`lib/manufactura/talentoHumano.ts`](../../lib/manufactura/talentoHumano.ts)).
+- **Quién lo lee:** Calidad, Sistema de Producción y Supervisores, cada uno por su proxy `/th`.
+- **Columnas fijas:** cada proxy solo deja leer las columnas que pide su módulo, porque son datos de personas. Por ejemplo, `select=*` o `cargo` en Calidad responden 403.
 
-## Productividad, Paros, RMOLD y Sistema de Producción
+## Fuentes que no son Supabase
 
-- **Productividad:** igual que la app, sin la pestaña "Registrar día" (`RegistroProduccionDia`). Prueba del 2026-12-17: 4 639 días (2023-01-10 a 2026-12-16) en 1,8 s y 13 617 paros en 4,2 s. FIRPLAK: octubre 90,1 %, noviembre 89,6 %, diciembre 88,6 %. Un intento de insertar un paro respondió 405.
-- **Paros:** la tabla BD_PAROS con sus filtros y su búsqueda, sin los botones que escriben (agregar, corregir, quitar, editar varios y completar vacíos).
-- **RMOLD:** igual que la app, sin "Registrar cierre". `cargarRmold` ya no exige sesión de Supabase de la app (en el portal la sesión la exige el middleware). Prueba: 509 cierres hasta el 2026-12-16 y 459 paros en 0,4 s.
-- **Sistema de Producción:** al abrir el tablero, la app **guarda** la foto semanal de TE y EE (upsert en `sp_te_semanal`, `sp_ee_semanal` y `sp_ee_sup_semanal`) y luego lee el histórico. En el portal, `actualizarTrabajoEstandarizado`, `actualizarEntrenamientoEstandarizado` y `actualizarSupervisoresEE` no guardan: calculan la semana en curso, leen lo guardado por la app y los unen, con la misma regla de "gana la fecha más reciente". En pantalla queda lo mismo que en la app después del upsert. Prueba: 100 filas de TE y 72 de EE por semana y planta, 28 supervisores, ausencias sin error, todas las llamadas GET.
-- `pendiente` **(permisos en la base de Manufactura):** `seguimiento_bitacora`, `plantas` y `plantillas_actividades` responden 403 (`42501`) incluso con la service role: les falta el GRANT. Sin ellas, Sistema de Producción muestra el error y no cuenta las ejecuciones de la bitácora. El desarrollador decide si corre `GRANT SELECT ON public.seguimiento_bitacora, public.plantas, public.plantillas_actividades TO service_role;`.
-- `pendiente`: revisión visual con sesión. El portal usa recharts 2 y la app recharts 3; los tipos compilan, pero falta comparar las gráficas en pantalla.
-
-## Calidad
-
-Copia de `IndicadoresCalidadView` y de sus piezas de Supabase (`CalidadMsDashboard`, `CalidadSaldosDashboard`, `IndicadoresVigilanciaView`, `SelectorOperarioTH`, `msCalidad`, `saldosDestrucciones`, `vigilanciaIndicadores`, `plantasCalidadConfig` y `cacheMemoria`). Las subpestañas se muestran dentro de la vista, como cuando la app la usa sola.
-
-| Parte | En la app | En el portal |
-|---|---|---|
-| Calidad IFI · general plantas | `/api/calidad/ifi-general` (Supabase + SharePoint FV) | Aviso "Sin dato", pendiente de SharePoint |
-| Calidad IFI · MS y RMOLD | Supabase | Igual. Prueba del 2026-12-17: MS, 115 649 piezas revisadas en 2026 (7,9 s); RMOLD, 5 404 y calidad 91,5 % |
-| Calidad IFI · FV | Lista de SharePoint (`CalidadFVDashboard`) | Aviso "Sin dato", pendiente de SharePoint |
-| Calidad IFI · QZ, MBL y CEFI | **Valores fijos** en el código (p. ej. QZ 95,0 %, 128 inspeccionadas; MBL 94,8 %, 1 450; CEFI 95,2 %, 820) y opción de iframe de Power BI | "Sin dato" en los mismos recuadros (D4), sin iframe (D1) |
-| Saldos y Destrucciones | Supabase; registrar saldo; "+ AGREGAR EVENTO"; el panel de abajo arranca con `SALDOS_REAL_DATA` (4 registros fijos del 13-oct-2026) y en esa fecha | Sin registrar ni agregar (D3); sin los registros fijos y con todas las fechas (D4). Prueba: 954 eventos y 6 763 costos por SKU |
-| Plan de Vigilancia | Supabase (16 tablas `pv_*`) + empleados de Talento Humano (`supabaseTH`, mismo proyecto "TH y TI") | Igual. Prueba: 2 119 registros y 337 empleados |
-| RRC y QRQC | Tarjeta con enlace al módulo de fichas RRC de la app y tarjeta "en construcción" | No se traspasan (D1) |
-
-Las URL de Power BI de Calidad quedan vacías en el código copiado, para que no aparezca ningún iframe aunque se definan las variables.
-
-## Tiempo Real
-
-Copia de `HoraAHoraPlantasView.tsx` y de `app/api/indicadores/hora-a-hora/route.ts` de la app. En el portal: [componente](../../components/manufactura/indicadores/HoraAHoraPlantasView.tsx), [ruta](../../app/api/manufactura/hora-a-hora/route.ts) y [contrato](../../lib/manufactura/horaAHora.ts). Como en la app, abre en el día hábil anterior ([`lib/manufactura/fechas.ts`](../../lib/manufactura/fechas.ts)).
-
-Hallazgo en la app (2026-12-17): la mayor parte de Tiempo Real son valores fijos.
-
-| Dato | En la app | En el portal (D4) |
-|---|---|---|
-| MS, real por hora | `trazabilidad_dia` (fila `CEDI`, sin filtrar por fecha) o, si no está, `query_trazabilidad_ms` del día | `trazabilidad_dia` solo si la fecha es hoy (es la vista del día en curso: verificado el 2026-12-17); si no, `query_trazabilidad_ms` del día |
-| FV, real por hora | `query_trazabilidad_fv` desde la fecha, **sin límite superior** (contaba días posteriores); sin registros, una curva inventada | Solo el día elegido; sin registros, 0; si la consulta falla, sin dato |
-| RTM, MBL, CEFI y RMOLD | Curvas fijas escritas en el código | Sin dato |
-| Calidad de las 6 plantas | Fija (92; 88,5; 95; 94,2; 91,5; 96) | Sin dato |
-| Día y hora de cada registro | `cedi_fecha` y `vaciado_fecha` se guardan **en UTC sin zona**, y la app las lee como hora local: filtra el día de 00:00 a 23:59 UTC y, en Vercel, pone la hora en UTC (5 horas corrida) | Día de Colombia = 05:00 a 05:00 UTC; hora pasada a Colombia. Verificado el 2026-12-17: hoy, los 116 de CEDI dicen 13 h y `trazabilidad_dia` los pone en la hora 8 |
-| Metas del día | 500, 28, 15, 250, 200 y 24, fijas | Las mismas |
-
-Prueba de la ruta con datos (2026-12-17, ejecutando `GET` con las variables de `.env.local`): respuesta 200 en 0,3 a 1,6 s. MS del 16-dic: 469 entregas (todas las del día; con el corte de la app eran 255), en las horas 9, 10, 13 y 15; MS de hoy: 116 a las 8, igual que `trazabilidad_dia`; FV del 16-dic: 20; domingo 13-dic: 0.
-
-## Fuentes que no son Supabase (para la Reporting API)
-
-- **SAP Service Layer, Variación:** `app/api/sap/variacion/route.ts` de la app. Hace GET a `InventoryGenExits` (salidas) e `InventoryGenEntries` (entradas) con `$select=DocEntry,DocumentLines`, filtra `DocDate` entre desde y hasta (máximo 7 días por llamada) y excluye `JournalMemo` que empieza por `Emisi` o `Recibo`. Las líneas se agregan por planta, concepto y artículo con `agregar`/`unir` de `lib/variacion/reglas.ts`. Supervisores reutiliza esta misma consulta. `pendiente`: diseñar el endpoint con el desarrollador.
-- **API del Semáforo, nivel de servicio de las tarjetas del Tablero:** `app/api/indicadores/nivel-servicio/route.ts` de la app llama a `SEMAFORO_API_URL`, que por defecto es un túnel temporal de `trycloudflare.com`. Relación con el [Semáforo de producción](semaforo-produccion.md) (`dbo.SEMAFORO`): `pendiente` de decidir con el desarrollador.
-- **SharePoint (Microsoft Graph), Calidad FV:** `lib/calidad/fvSharepoint.ts` de la app lee una lista de SharePoint con credenciales de aplicación. La usan Calidad, Calidad IFI general y la calidad de las tarjetas del Tablero. `pendiente`.
+- **SAP Service Layer, Variación:**
+  - En la app, `app/api/sap/variacion/route.ts` consulta `InventoryGenExits` e `InventoryGenEntries` y guarda lo agregado en Supabase.
+  - El portal lee lo guardado.
+  - `pendiente`: diseñar con el desarrollador la consulta desde la Reporting API ([variacion.md](manufactura/variacion.md#pendiente-sap-desde-el-portal)).
+- **API del Semáforo, nivel de servicio de las tarjetas del Tablero:**
+  - En la app, `app/api/indicadores/nivel-servicio/route.ts` llama a `SEMAFORO_API_URL`, que por defecto es un túnel temporal de `trycloudflare.com`.
+  - Relación con el [Semáforo de producción](semaforo-produccion.md) (`dbo.SEMAFORO`): `pendiente` de decidir con el desarrollador.
+- **SharePoint (Microsoft Graph), Calidad FV:**
+  - `lib/calidad/fvSharepoint.ts` de la app lee en vivo la lista que llena la app de Power Apps "Registro de Calidad FV".
+  - La usan Calidad FV, Calidad IFI general (y por ella Supervisores) y la calidad de las tarjetas del Tablero.
+  - La tabla nueva `fv_reporte_defectos` de la app todavía casi no tiene registros. Detalle en [calidad.md](manufactura/calidad.md#por-qué-fv-e-ifi-general-dependen-de-sharepoint-verificado-el-2026-12-29).
 
 ## Pendientes
 
-- Revisión visual de Tiempo Real con sesión en el portal.
-- Asignar el informe `tablero-manufactura` a los cargos en `/admin/permisos`.
-- Permisos de lectura de `seguimiento_bitacora`, `plantas` y `plantillas_actividades` para `service_role`.
-- Traspasar Tablero de Control, Variación y Supervisores, y las secciones IFI general y FV de Calidad (dependen del Semáforo, SharePoint o SAP).
+- Asignar en `/admin/permisos` los 8 informes `manufactura-*`. `manufactura-supervisores` solo a quien deba ver esa información.
+- Revisión visual de cada módulo con sesión. El portal usa recharts 2 y la app recharts 3: los tipos compilan, pero falta comparar las gráficas en pantalla.
+- `GRANT SELECT ON public.seguimiento_bitacora, public.plantas, public.plantillas_actividades TO service_role;` en la base de Manufactura: sin él, Sistema de Producción no cuenta la bitácora.
+- Tablero de Control (tarjetas), Calidad FV, Calidad IFI general y la calidad de Supervisores: dependen del Semáforo o de SharePoint.
+- La consulta a SAP de Variación desde la Reporting API.
