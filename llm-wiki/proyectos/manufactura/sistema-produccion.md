@@ -56,13 +56,16 @@ Copiado de nuevo desde la app al 2026-12-29 (`7fc1aec`):
   - Rechazos: `select=*` en `empleados` (403), `prod_paros` (403) y un upsert en `sp_te_semanal` (405).
 - Permisos por ruta (`reportForPath`): página y proxies en `manufactura-sistema-produccion`.
 - `npx tsc --noEmit`, `npm run lint` y `npm run build` sin errores. El revisor de secretos no encontró nada.
-- `pendiente` **(permisos en la base de Manufactura):** `seguimiento_bitacora` y `plantas` siguen respondiendo `permission denied` incluso con la service role. La bitácora además trae `plantillas_actividades` embebida.
-  - Sin estas tablas, el tablero muestra el error y no cuenta las ejecuciones de la bitácora.
-  - El desarrollador decide si corre `GRANT SELECT ON public.seguimiento_bitacora, public.plantas, public.plantillas_actividades TO service_role;`.
+- **Permisos en la base de Manufactura (resuelto el 2026-12-29):** `seguimiento_bitacora`, `plantas` y `plantillas_actividades` respondían `permission denied` con la service role. La bitácora trae `plantillas_actividades` embebida.
+  - Verificado el 2026-12-29: en `public` son vistas con `security_invoker=on` sobre las tablas del esquema `Bitacora`. `service_role` ya puede leer las vistas, pero no tiene `USAGE` en el esquema `Bitacora` ni `SELECT` en sus tablas. Por eso el `GRANT` sobre `public` no alcanzó.
+  - Sin estas tablas, el tablero mostraba el error y no contaba las ejecuciones de la bitácora.
+  - El desarrollador corrió: `GRANT USAGE ON SCHEMA "Bitacora" TO service_role; GRANT SELECT ON "Bitacora".seguimiento_bitacora, "Bitacora".plantas, "Bitacora".plantillas_actividades TO service_role;` Rollback: los mismos `REVOKE`.
+  - Prueba después del permiso, por el proxy del módulo: 56 registros completados de la bitácora en 2026, 8 plantas, y ninguna consulta con error.
+  - Visto al revisar: en las tres tablas de `Bitacora`, `anon` y `authenticated` tienen todos los privilegios, con RLS activo y una política por tabla. Las políticas no se revisaron. Es de la app de Manufactura y no se cambia desde aquí.
 - `pendiente`: revisión visual con sesión. El portal usa recharts 2 y la app recharts 3.
 
 ## Diagnóstico y rollback
 
 - 403 "No tienes acceso a este informe": falta `manufactura-sistema-produccion` en `/admin/permisos`.
-- "permission denied for table …": falta el GRANT de arriba en la base de Manufactura; no es del portal.
+- "permission denied for table …": faltan los permisos de arriba en la base de Manufactura (el esquema `Bitacora`, no solo `public`); no es del portal.
 - Rollback: quitar el informe de [`lib/reports.ts`](../../../lib/reports.ts), `sistema-produccion` de `MODULOS_CON_PROXY` (sb y th) y las carpetas del módulo. No hay tablas ni escrituras que revertir.

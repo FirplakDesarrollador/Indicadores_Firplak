@@ -1,5 +1,10 @@
 # Registro de mantenimiento
 
+## [2026-12-29] fix | Indicadores de Manufactura: permiso de la bitácora en Sistema de Producción
+
+- El `GRANT` sobre `public` no alcanzó: `seguimiento_bitacora`, `plantas` y `plantillas_actividades` son vistas con `security_invoker=on` sobre el esquema `Bitacora`, donde `service_role` no tiene `USAGE` ni `SELECT`. Permiso correcto en [proyectos/manufactura/sistema-produccion.md](proyectos/manufactura/sistema-produccion.md).
+- El desarrollador corrió los permisos sobre `Bitacora`. Prueba por el proxy del módulo: 56 registros de la bitácora en 2026 y ninguna consulta con error.
+
 ## [2026-12-29] feat | Indicadores de Manufactura: módulo Supervisores y fin del esquema transitorio
 
 - Informe reservado `manufactura-supervisores` con proxies `/api/manufactura/supervisores/sb` (16 tablas, las `sup_*` solo aquí), `/th` (columnas fijas) y `/ns-plantas` (la ruta del informe `ns-plantas` bajo este permiso). Sin cerrar mes, configurar ni editar; la calidad IFI depende de SharePoint y queda pendiente. Página [proyectos/manufactura/supervisores.md](proyectos/manufactura/supervisores.md).

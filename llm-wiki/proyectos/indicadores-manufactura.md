@@ -33,7 +33,7 @@ Se pasaron de a una, con la confirmación del desarrollador antes de cada siguie
 | Productividad | `manufactura-productividad` | [productividad.md](manufactura/productividad.md) | Listo (copia de la app al 2026-12-29, `7fc1aec`); falta la revisión visual |
 | Paros | `manufactura-paros` | [paros.md](manufactura/paros.md) | Listo, solo consulta (en la app es "Editar Tablas"); falta la revisión visual |
 | Calidad | `manufactura-calidad` | [calidad.md](manufactura/calidad.md) | Listo sin Calidad FV ni IFI general (SharePoint, pendientes); falta la revisión visual |
-| Sistema de Producción | `manufactura-sistema-produccion` | [sistema-produccion.md](manufactura/sistema-produccion.md) | Listo (copia al 2026-12-29); faltan el GRANT de 3 tablas y la revisión visual |
+| Sistema de Producción | `manufactura-sistema-produccion` | [sistema-produccion.md](manufactura/sistema-produccion.md) | Listo (copia al 2026-12-29; permisos de la bitácora resueltos); falta la revisión visual |
 | RMOLD | `manufactura-rmold` | [rmold.md](manufactura/rmold.md) | Listo, sin "Registrar cierre"; falta la revisión visual |
 | Variación | `manufactura-variacion` | [variacion.md](manufactura/variacion.md) | Listo con lo que la app ya trajo de SAP (hasta el 15-dic); sin "Traer de SAP"; falta la revisión visual |
 | Supervisores | `manufactura-supervisores` | [supervisores.md](manufactura/supervisores.md) | Listo, reservado, sin la calidad IFI (SharePoint, pendiente); falta la revisión visual |
@@ -126,6 +126,5 @@ Se pasaron de a una, con la confirmación del desarrollador antes de cada siguie
 
 - Asignar en `/admin/permisos` los 8 informes `manufactura-*`. `manufactura-supervisores` solo a quien deba ver esa información.
 - Revisión visual de cada módulo con sesión. El portal usa recharts 2 y la app recharts 3: los tipos compilan, pero falta comparar las gráficas en pantalla.
-- `GRANT SELECT ON public.seguimiento_bitacora, public.plantas, public.plantillas_actividades TO service_role;` en la base de Manufactura: sin él, Sistema de Producción no cuenta la bitácora.
 - Tablero de Control (tarjetas), Calidad FV, Calidad IFI general y la calidad de Supervisores: dependen del Semáforo o de SharePoint.
 - La consulta a SAP de Variación desde la Reporting API.
