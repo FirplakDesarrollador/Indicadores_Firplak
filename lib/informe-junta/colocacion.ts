@@ -102,10 +102,13 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
   const lastDay = `${anios[anios.length - 1]}-12-31`;
   const to = lastDay < today ? lastDay : today;
   const base = `fase_id=in.(${closedIds})&and=(${notDeleted})`;
-  const [oportunidades, sinFechaCierre, primera] = await Promise.all([
+  // Tabla por mes de creación: todas las del canal creadas en el periodo (abiertas o cerradas) (día de Colombia, UTC-5 sin horario de verano).
+  const nextDay = new Date(Date.UTC(Number(to.slice(0, 4)), Number(to.slice(5, 7)) - 1, Number(to.slice(8, 10)) + 1)).toISOString().slice(0, 10);
+  const [oportunidades, sinFechaCierre, primera, creadasCerradas] = await Promise.all([
     fetchAll<Oportunidad>("CRM_Oportunidades", `select=owner_user_id,amount,fase_id,razon_perdida,fecha_cierre_estimada&${base}&fecha_cierre_estimada=gte.${from}&fecha_cierre_estimada=lte.${to}`),
     countRows("CRM_Oportunidades", `fase_id=in.(${closedIds})&and=(${notDeleted},or(fecha_cierre_estimada.is.null,fecha_cierre_estimada.gt.${today}))`),
     fetchAll<{ fecha_cierre_estimada: string }>("CRM_Oportunidades", `select=fecha_cierre_estimada&${base}&fecha_cierre_estimada=gte.2015-01-01&order=fecha_cierre_estimada.asc&limit=1`),
+    fetchAll<{ owner_user_id: string | null; fase_id: number; amount: number | null; created_at: string }>("CRM_Oportunidades", `select=owner_user_id,fase_id,amount,created_at&fase_id=in.(${fases.map((fase) => fase.id).join(",")})&and=(${notDeleted})&created_at=gte.${encodeURIComponent(`${from}T00:00:00-05:00`)}&created_at=lt.${encodeURIComponent(`${nextDay}T00:00:00-05:00`)}`),
   ]);
 
   const normalize = createRazonNormalizer(catalogo);
@@ -197,6 +200,21 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
   }
   const perdidas = filtered.length - ganadas;
 
+  const byCreation = new Map(monthKeys.map((key) => [key, { ingresadas: 0, valorIngresado: 0, ganadas: 0, valorGanado: 0, perdidas: 0 }]));
+  for (const row of creadasCerradas) {
+    const owner = row.owner_user_id ?? "";
+    if (query.medio !== "todos" && (medioByOwner.get(owner) ?? "Otros") !== query.medio) continue;
+    if (asesores.size && !asesores.has(owner)) continue;
+    const day = new Date(new Date(row.created_at).getTime() - 5 * 3600000).toISOString().slice(0, 7);
+    const cell = byCreation.get(day);
+    if (!cell) continue;
+    const amount = Number(row.amount) || 0;
+    cell.ingresadas += 1;
+    cell.valorIngresado += amount;
+    const outcome = outcomeByFase.get(row.fase_id);
+    if (outcome === "ganada") { cell.ganadas += 1; cell.valorGanado += amount; } else if (outcome === "perdida") cell.perdidas += 1;
+  }
+
   // C1: Pareto de razones de las perdidas (D3).
   const pareto: RazonPareto[] = [];
   let acumulado = 0;
@@ -233,6 +251,7 @@ export async function getColocacion(query: ColocacionQuery): Promise<ColocacionP
       }),
     },
     ganadasPerdidas: monthKeys.map((mes) => ({ mes, ...byMonth.get(mes)!, valorGanado: ticketCells.get(mes)?.valor ?? 0 })),
+    cerradasPorCreacion: monthKeys.map((mes) => ({ mes, ...byCreation.get(mes)! })),
     ganadasPorSemana: Array.from(weekCells.values()).sort((a, b) => a.anio - b.anio || a.semana - b.semana),
     asesoresPorMes: monthKeys.filter((mes) => ownerCells.has(mes)).map((mes) => {
       const asesoresMes = Array.from(ownerCells.get(mes)!, ([id, cell]) => ({ id, nombre: id ? nameById.get(id) ?? "Sin nombre" : "Sin asesor", ...cell }))

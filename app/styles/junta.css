@@ -106,3 +106,52 @@
 /* Ganadas por asesor: asesores en filas y meses en columnas; la primera columna queda fija al desplazar. */
 .junta-pivot-table th:first-child, .junta-pivot-table td:first-child { background: var(--color-surface); left: 0; position: sticky; z-index: 1; }
 .junta-pivot-table tfoot th, .junta-pivot-table tfoot td { background: var(--color-surface-muted); font-weight: 700; }
+
+/* Revisión del 2026-12-22. F5 con una o dos categorías: cada gráfica a todo el ancho y más alta, para leer sus cifras. */
+@media (min-width: 768px) {
+  .junta-multiples.junta-multiples-wide { grid-template-columns: minmax(0, 1fr); }
+}
+.junta-multiples-wide .junta-multiple-chart { height: 340px; }
+/* Muestra de la línea de tendencia en la leyenda propia de F5. */
+.junta-legend i.junta-legend-trend { background: none; border-radius: 0; border-top: 2px dotted var(--color-text-muted); height: 0; width: 18px; }
+/* Ticket promedio: una tarjeta por subgrupo (salas y e-commerce) frente al año anterior, dentro del panel. */
+.junta-ticket-cards { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-4); }
+@media (min-width: 768px) {
+  .junta-ticket-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* F2: cumplimiento promedio del año y de cada semestre, tres tarjetas en pantallas anchas. */
+@media (min-width: 1024px) {
+  .junta-compliance-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Tablas de F7 y F8 (2026-12-22): en millones y compactas, para verlas completas sin desplazarse en pantallas anchas. */
+.junta-table-note { color: var(--color-text-muted); font-size: .75rem; margin: var(--space-4) 0 0; }
+.junta-table-note + .junta-room-table { margin-top: var(--space-2); }
+.junta-compact-table .billing-data-table { min-width: 0; }
+.junta-compact-table .billing-data-table th { font-size: .6875rem; letter-spacing: .04em; padding: var(--space-2); }
+.junta-compact-table .billing-data-table td { font-size: .8125rem; height: 40px; padding: var(--space-1) var(--space-2); }
+.junta-compact-table .billing-data-table th:first-child, .junta-compact-table .billing-data-table td:first-child { padding-left: var(--space-3); }
+
+/* Cerradas por mes de creación (2026-12-22): tabla angosta, no hace falta que ocupe todo el ancho. */
+.junta-creation-table .billing-data-table { max-width: 1100px; }
+.junta-creation-table tfoot th, .junta-creation-table tfoot td { background: var(--color-surface-muted); font-weight: 700; }
+
+/* Picos por asesor (2026-12-22): un botón por asesor que prende o apaga su línea; el punto lleva el color de su línea. */
+.junta-chip-list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+.junta-chip { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: 999px; color: var(--color-text); cursor: pointer; display: inline-flex; font: inherit; font-size: .8125rem; gap: 6px; min-height: 32px; padding: 0 var(--space-3); }
+.junta-chip:hover:not(:disabled) { background: var(--navy-50); }
+.junta-chip.active { background: var(--navy-50); border-color: var(--color-text); font-weight: 600; }
+.junta-chip:disabled { cursor: not-allowed; opacity: .5; }
+.junta-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.junta-chip i { border-radius: 50%; display: inline-block; height: 10px; width: 10px; }
+
+/* Tarjetas pequeñas de promedio de cada gráfica (2026-12-22). */
+.junta-avg { margin: var(--space-2) 0 var(--space-3); }
+.junta-avg-caption { color: var(--color-text-muted); display: block; font-size: .6875rem; font-weight: 600; letter-spacing: .06em; margin-bottom: var(--space-2); text-transform: uppercase; }
+.junta-avg-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.junta-avg-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 132px; padding: 6px 12px; }
+.junta-avg-label { align-items: center; color: var(--color-text-muted); display: inline-flex; font-size: .75rem; gap: 6px; }
+.junta-avg-label i { border-radius: 50%; display: inline-block; flex: none; height: 8px; width: 8px; }
+.junta-avg-card strong { color: var(--color-text); font-size: .9375rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.junta-multiple .junta-avg { margin: var(--space-1) 0 var(--space-2); }
+.junta-multiple .junta-avg-card { min-width: 0; padding: 4px 10px; }

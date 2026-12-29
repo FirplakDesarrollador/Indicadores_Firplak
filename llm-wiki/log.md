@@ -49,6 +49,46 @@
 - Tiempo Real es el primer módulo: informe `manufactura-tiempo-real`, API movida a `/api/manufactura/tiempo-real/hora-a-hora` y carpetas propias. Página [proyectos/manufactura/tiempo-real.md](proyectos/manufactura/tiempo-real.md). El menú de manufactura muestra solo los módulos permitidos.
 - Prueba en la ruta nueva: 200 en 0,3 a 0,5 s, mismos números que antes. `tsc` y lint en verde.
 
+## [2026-12-23] feat | Consolidado comercial: el filtro Periodo incluye el año siguiente
+
+- Decisión 22 en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md). Solo portal; `tsc` y eslint limpios.
+
+## [2026-12-22] feat | Informe de junta: picos con todos los asesores, tarjetas de promedio y tablas de mayor a menor
+
+- Decisiones D25, D26 y D27 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal; `tsc` y eslint limpios.
+
+## [2026-12-22] feat | Informe de junta: cumplimiento promedio por semestre en F2
+
+- La tarjeta de cumplimiento acumulado se reemplaza por los promedios del semestre 1 y del semestre 2 (decisión D24 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md)). Solo portal; `tsc` y eslint limpios.
+
+## [2026-12-22] fix | Informe de junta: presupuesto completo del mes en curso y cumplimiento promedio mensual
+
+- Decisión D24 (reemplaza D16) en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). API en la rama `proyecto/junta-presupuesto-completo` de `reporting-api` (27 de 27 pruebas); requiere desplegarla. Portal: `tsc` y eslint limpios.
+
+## [2026-12-22] feat | Informe de junta: picos por asesor con botones y color, F6 con color
+
+- Decisión D23 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal. `tsc` y eslint limpios.
+
+## [2026-12-22] feat | Informe de junta: tasa de cierre por mes de creación
+
+- Decisión D22 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal; probado contra el CRM real. `tsc` y eslint limpios.
+
+## [2026-12-22] fix | Informe de junta: tendencia solo del año en curso
+
+- Decisión D21 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal.
+
+## [2026-12-22] feat | Informe de junta: F5 con valores al filtrar, tablas en millones y F8 con color
+
+- Decisión D20 en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal. `tsc` y eslint limpios.
+
+## [2026-12-22] feat | Informe de junta: picos de venta por asesor y fuente del histórico de la solicitante
+
+- Decisión D19 y fuente confirmada del consolidado histórico (su Excel guarda la clasificación del cliente al facturar; salas como «Be Home» hasta enero de 2025) en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal. `tsc` y eslint limpios.
+
+## [2026-12-22] feat | Informe de junta: cifras horizontales sin montarse, línea de tendencia y ticket por subgrupo
+
+- Decisión D18 y comparación de históricos en [proyectos/informe-junta-canal-propio.md](proyectos/informe-junta-canal-propio.md). Solo portal. `tsc` y eslint limpios; gráficas revisadas con datos reales en Chromium sin interfaz. `pendiente`: la fuente del consolidado histórico de la solicitante.
+
 ## [2026-12-17] feat | Indicadores de Manufactura: Calidad (partes de Supabase)
 
 - `/manufactura/calidad` con Calidad IFI de MS y RMOLD, Saldos y Destrucciones y Plan de Vigilancia, en solo lectura y probados con datos ([proyectos/indicadores-manufactura.md](proyectos/indicadores-manufactura.md#calidad)).
@@ -67,6 +107,10 @@
 - Informe `tablero-manufactura` (páginas `/manufactura`, API `/api/manufactura`); Tailwind v4 solo en `/manufactura`; proxy de solo lectura `/api/manufactura/sb`; variables `SUPABASE_MANUFACTURA_URL` y `SUPABASE_MANUFACTURA_SERVICE_ROLE_KEY`.
 - Tiempo Real traspasada: en la app, RTM, MBL, CEFI, RMOLD y todas las calidades son valores fijos, y en el portal se muestran como "Sin dato" (D4). Además, FV cuenta solo el día elegido y las horas se toman en hora de Colombia. Lint y build en verde.
 - Prueba con datos: `cedi_fecha` y `vaciado_fecha` están en UTC sin zona. Tiempo Real ahora corta el día de 05:00 a 05:00 UTC y convierte la hora a Colombia (MS del 16-dic: 469 en vez de 255). Ruta en 200 entre 0,3 y 1,6 s.
+
+## [2026-12-17] feat | Consolidado comercial: selección en todas las etapas, facturación en el detalle y orden por fecha
+
+- Decisión 21 en [proyectos/consolidado-comercial.md](proyectos/consolidado-comercial.md). Requiere desplegar `reporting-api`. `tsc` y eslint del portal limpios; API 27 de 27 pruebas. `pendiente`: validar la pestaña Facturación contra la tarjeta D en el despliegue.
 
 ## [2026-12-17] fix | Estados Financieros: asientos sin área de valoración como Común
 
@@ -333,14 +377,12 @@
 - Se optimizaron las etiquetas del eje X con formato adaptativo (`d.toLocaleDateString` sin conectores largos) y control de espaciado `minTickGap` para evitar colisiones visuales.
 - Se validó la compilación sin errores con `npx tsc --noEmit`.
 
-
 ## [2026-10-29] merge | Integración de main en Ale
 
 - Se sincronizó la rama local `main` con `origin/main` y se fusionó en `Ale`.
 - Se adoptó la arquitectura de `main`: portal de accesos (`/`), autenticación Supabase SSR, middleware protector y módulos independientes.
 - El módulo de Planner/Capacidad WIPL se integró como ruta `/carga` (con redirección desde `/planner`) y tarjeta de acceso en el portal de inicio.
 - Se resolvió conflicto de dependencias instalando `@supabase/ssr` y verificando `npm run build` exitoso.
-
 
 ## [2026-10-26] ux | Resumen diario compacto
 

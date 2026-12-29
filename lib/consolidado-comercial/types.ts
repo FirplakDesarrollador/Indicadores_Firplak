@@ -30,7 +30,12 @@ export type CommercialSummary = {
 
 export type CommercialRow = {
   id: string;
-  stage: CommercialOpenStage;
+  // D_FACTURACION solo en la pestaña Facturación del detalle (etapa=D_FACTURACION, API desde 2026-12-17).
+  stage: CommercialStage;
+  // Clave del documento en su etapa: DocEntry en A–C y "TipoDocumento|DocEntry" en D. La API anterior no la envía.
+  documentKey?: string;
+  // Solo en D: Factura o Nota crédito.
+  documentType?: string;
   docEntry: number;
   lineNum: number;
   docNum: number;
