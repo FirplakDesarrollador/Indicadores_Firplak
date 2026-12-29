@@ -1,4 +1,4 @@
-import { Boxes, ClipboardCheck, Factory, FileCheck, FileMinus, Gauge, Handshake, Layers, Presentation, ReceiptText, Target, Warehouse, Wrench, type LucideIcon } from "lucide-react";
+import { Activity, Boxes, Building2, ClipboardCheck, Clock, Factory, FileCheck, FileMinus, Gauge, Hammer, Handshake, Layers, OctagonPause, Presentation, ReceiptText, ShieldCheck, Target, TrendingUp, UsersRound, Warehouse, Wrench, type LucideIcon } from "lucide-react";
 
 // Catálogo de informes del portal. El slug es el que se guarda en public.report_permissions.
 // Un informe nuevo no lo ve nadie hasta que un administrador lo agrega a un cargo o lo asigna a una persona en /admin/permisos.
@@ -9,6 +9,8 @@ export const reportAreas = [
   // Contabilidad y finanzas van juntas (decisión del desarrollador, 2026-11-23).
   { id: "contabilidad-finanzas", label: "Informes de contabilidad y finanzas", short: "Contabilidad y finanzas" },
   { id: "operaciones", label: "Informes de operaciones", short: "Operaciones" },
+  // Un informe por indicador del Tablero de Control de la app de Manufactura (pedido del 2026-12-23).
+  { id: "manufactura", label: "Indicadores de manufactura", short: "Manufactura" },
   { id: "logistica", label: "Informes de logística", short: "Logística" },
 ] as const;
 
@@ -128,6 +130,98 @@ export const reports: ReportDefinition[] = [
     icon: Factory,
     pagePaths: ["/ns-plantas"],
     apiPaths: ["/api/ns-plantas"],
+  },
+  {
+    // Módulo Tiempo Real del traspaso de la app de Manufactura: llm-wiki/proyectos/manufactura/tiempo-real.md.
+    slug: "manufactura-tiempo-real",
+    area: "manufactura",
+    title: "Tiempo real",
+    subtitle: "Hora a hora de las plantas: producción del día contra la meta",
+    href: "/manufactura/tiempo-real",
+    icon: Clock,
+    pagePaths: ["/manufactura/tiempo-real"],
+    apiPaths: ["/api/manufactura/tiempo-real"],
+  },
+  {
+    // Módulo Productividad del traspaso de la app de Manufactura: llm-wiki/proyectos/manufactura/productividad.md.
+    slug: "manufactura-productividad",
+    area: "manufactura",
+    title: "Productividad",
+    subtitle: "Productividad, pérdidas y paros por planta frente a la meta",
+    href: "/manufactura/productividad",
+    icon: TrendingUp,
+    pagePaths: ["/manufactura/productividad"],
+    apiPaths: ["/api/manufactura/productividad"],
+  },
+  {
+    // Módulo Paros del traspaso de la app de Manufactura: llm-wiki/proyectos/manufactura/paros.md.
+    // En la app es "Editar Tablas" y solo lo ven sus editores; aquí es solo consulta.
+    slug: "manufactura-paros",
+    area: "manufactura",
+    title: "Paros",
+    subtitle: "Base de paros de las plantas (BD_PAROS) con filtros y búsqueda",
+    href: "/manufactura/paros",
+    icon: OctagonPause,
+    pagePaths: ["/manufactura/paros"],
+    apiPaths: ["/api/manufactura/paros"],
+  },
+  {
+    // Módulo Calidad del traspaso de la app de Manufactura: llm-wiki/proyectos/manufactura/calidad.md.
+    // Sin Calidad FV ni IFI general (dependen de SharePoint, pendientes).
+    slug: "manufactura-calidad",
+    area: "manufactura",
+    title: "Calidad",
+    subtitle: "Calidad IFI de MS y RMOLD, saldos y destrucciones y plan de vigilancia",
+    href: "/manufactura/calidad",
+    icon: ShieldCheck,
+    pagePaths: ["/manufactura/calidad"],
+    apiPaths: ["/api/manufactura/calidad"],
+  },
+  {
+    // Módulo Sistema de Producción del traspaso de la app de Manufactura: llm-wiki/proyectos/manufactura/sistema-produccion.md.
+    slug: "manufactura-sistema-produccion",
+    area: "manufactura",
+    title: "Sistema de Producción",
+    subtitle: "Cumplimiento de las herramientas del sistema de producción por planta y persona",
+    href: "/manufactura/sistema-produccion",
+    icon: Building2,
+    pagePaths: ["/manufactura/sistema-produccion"],
+    apiPaths: ["/api/manufactura/sistema-produccion"],
+  },
+  {
+    // Módulo RMOLD del traspaso de la app de Manufactura: llm-wiki/proyectos/manufactura/rmold.md.
+    slug: "manufactura-rmold",
+    area: "manufactura",
+    title: "RMOLD",
+    subtitle: "Cierres diarios de la planta de moldes: producción, productividad, nivel de servicio y paros",
+    href: "/manufactura/rmold",
+    icon: Hammer,
+    pagePaths: ["/manufactura/rmold"],
+    apiPaths: ["/api/manufactura/rmold"],
+  },
+  {
+    // Módulo Variación del traspaso de la app de Manufactura: llm-wiki/proyectos/manufactura/variacion.md.
+    // Lee lo que la app ya trajo de SAP y guardó en Supabase; sin "Traer de SAP".
+    slug: "manufactura-variacion",
+    area: "manufactura",
+    title: "Variación",
+    subtitle: "Ajuste de inventario, destrucción y entregas de indirectos por planta frente a la producción",
+    href: "/manufactura/variacion",
+    icon: Activity,
+    pagePaths: ["/manufactura/variacion"],
+    apiPaths: ["/api/manufactura/variacion"],
+  },
+  {
+    // Módulo Supervisores del traspaso de la app de Manufactura: llm-wiki/proyectos/manufactura/supervisores.md.
+    // Información reservada (en la app, puedeVerSupervisores): asignarlo solo a quien deba verla.
+    slug: "manufactura-supervisores",
+    area: "manufactura",
+    title: "Indicadores Supervisores",
+    subtitle: "Nota mensual de cada supervisor por indicador, con sus pesos y su meta",
+    href: "/manufactura/supervisores",
+    icon: UsersRound,
+    pagePaths: ["/manufactura/supervisores"],
+    apiPaths: ["/api/manufactura/supervisores"],
   },
   {
     // Migración del Power BI "PKT" (dueño: Dirección Financiera): llm-wiki/bi/pkt.md.
