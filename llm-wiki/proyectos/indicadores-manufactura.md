@@ -71,6 +71,7 @@ Se pasaron de a una, con la confirmación del desarrollador antes de cada siguie
 - **D4 (2026-12-17):** solo datos reales. Donde la app muestra valores fijos de ejemplo, el portal muestra "Sin dato".
 - **D5 (2026-12-23):** un informe por módulo, de a uno y con confirmación.
 - **D6 (2026-12-29):** solo se pasa lo que no necesita SharePoint; lo que lo necesita queda pendiente.
+- **D7 (2026-12-29):** Calidad FV queda pendiente hasta que esté en Supabase (`fv_reporte_defectos`). El portal no leerá la lista de SharePoint. Con ella esperan Calidad IFI general y la calidad de Supervisores.
 
 ## Arquitectura en el portal
 
@@ -126,5 +127,6 @@ Se pasaron de a una, con la confirmación del desarrollador antes de cada siguie
 
 - Asignar en `/admin/permisos` los 8 informes `manufactura-*`. `manufactura-supervisores` solo a quien deba ver esa información.
 - Revisión visual de cada módulo con sesión. El portal usa recharts 2 y la app recharts 3: los tipos compilan, pero falta comparar las gráficas en pantalla.
-- Tablero de Control (tarjetas), Calidad FV, Calidad IFI general y la calidad de Supervisores: dependen del Semáforo o de SharePoint.
+- Calidad FV, Calidad IFI general y la calidad de Supervisores: esperan a que FV esté en Supabase (D7).
+- Tablero de Control (tarjetas): depende del Semáforo y de Calidad FV.
 - La consulta a SAP de Variación desde la Reporting API.

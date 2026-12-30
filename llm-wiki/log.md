@@ -1,5 +1,9 @@
 # Registro de mantenimiento
 
+## [2026-12-29] decisión | Indicadores de Manufactura: Calidad FV espera a Supabase
+
+- D7 en [proyectos/indicadores-manufactura.md](proyectos/indicadores-manufactura.md): Calidad FV queda pendiente hasta que esté en `fv_reporte_defectos`. No se leerá SharePoint desde el portal. Con ella esperan IFI general y la calidad de Supervisores.
+
 ## [2026-12-29] fix | Indicadores de Manufactura: permiso de la bitácora en Sistema de Producción
 
 - El `GRANT` sobre `public` no alcanzó: `seguimiento_bitacora`, `plantas` y `plantillas_actividades` son vistas con `security_invoker=on` sobre el esquema `Bitacora`, donde `service_role` no tiene `USAGE` ni `SELECT`. Permiso correcto en [proyectos/manufactura/sistema-produccion.md](proyectos/manufactura/sistema-produccion.md).

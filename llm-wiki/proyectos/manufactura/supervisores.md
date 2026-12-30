@@ -33,6 +33,7 @@ Sin la calidad calculada por la app:
 - Se usa el valor que ya esté guardado en `sup_valores`: del Excel, del cierre de mes o escrito a mano.
 - Si no hay ninguno, el peso de calidad se reparte entre los demás indicadores, igual que hace la app cuando falta un dato.
 - La vista muestra el aviso "Calidad: pendiente…".
+- Espera a que Calidad FV esté en Supabase (decisión del 2026-12-29, ver [calidad.md](calidad.md#por-qué-fv-e-ifi-general-dependen-de-sharepoint-verificado-el-2026-12-29)).
 
 ## En el portal
 
