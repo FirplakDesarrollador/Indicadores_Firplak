@@ -37,7 +37,8 @@ Regla del desarrollador (2026-12-29): solo se pasa lo que no necesita SharePoint
 - **Los indicadores siguen en SharePoint:** los de FV en la app leen SharePoint, no esa tabla.
 - **IFI general, vista por mes:** lee FV en vivo de SharePoint y guarda el resultado por día en `calidad_ifi_diaria` (`fuente = sharepoint_fv`).
 - **IFI general, vista anual:** usa solo lo guardado en `calidad_ifi_diaria` y `calidad_ifi_mensual`. Esa tabla diaria también tiene lo digitado a mano de MBL, CEFI y RTM.
-- `pendiente`: cuando calidad deje Power Apps y registre en la app, FV se podrá leer de `fv_reporte_defectos` como MS, sin SharePoint. Confirmar con calidad y con el equipo de la app cuándo pasa y si la app moverá sus indicadores a esa tabla.
+- **Decisión del desarrollador (2026-12-29):** FV e IFI general quedan pendientes hasta que FV esté en Supabase. El portal no leerá la lista de SharePoint.
+- `pendiente`: cuando calidad deje Power Apps y registre en la app, FV se leerá de `fv_reporte_defectos` como MS, sin SharePoint. Falta confirmar con calidad y con el equipo de la app cuándo pasa y si la app moverá sus indicadores a esa tabla.
 
 ## En el portal
 
